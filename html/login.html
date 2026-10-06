@@ -6,47 +6,69 @@
 <title>Switch Login</title>
 <style>
 :root{
-  --bg:#f4f6f8;--panel:#ffffff;--bd:#d7dde4;--fg:#1a222c;--fg2:#5c6773;
-  --ac:#0969da;--acfg:#ffffff;--bad:#cf222e;
+  --bg:#f2f5f7;--panel:#ffffff;--panel2:#e9eef2;--bd:#dbe2e8;--fg:#1b2732;--fg2:#5d6b78;
+  --ac:#0c7a99;--acfg:#ffffff;--bad:#c94a40;
+  --sel:rgba(12,122,153,.10);
+  --shadow:0 1px 2px rgba(16,34,44,.05),0 4px 14px rgba(16,34,44,.06);
+  --shadow-pop:0 2px 6px rgba(16,34,44,.08),0 16px 40px rgba(16,34,44,.16);
+  --r-sm:6px;--r-md:8px;--r-xl:16px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,
+         "PingFang SC","Hiragino Sans","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --t1:.14s;--ease:cubic-bezier(.4,0,.2,1);
 }
 :root[data-theme="dark"]{
-  --bg:#0e1116;--panel:#161b22;--bd:#2c333c;--fg:#e6edf3;--fg2:#8d96a0;
-  --ac:#4c8ef7;--acfg:#ffffff;--bad:#f85149;
+  --bg:#0c1116;--panel:#141b22;--panel2:#1c242c;--bd:#2a333d;--fg:#dfe7ee;--fg2:#8a97a4;
+  --ac:#4cc4e4;--acfg:#04252e;--bad:#ef6f66;
+  --sel:rgba(76,196,228,.13);
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 4px 14px rgba(0,0,0,.38);
+  --shadow-pop:0 2px 6px rgba(0,0,0,.5),0 16px 40px rgba(0,0,0,.55);
 }
 :root[data-theme="sel-dark"]{
-  --bg:#103c48;--panel:#184956;--bd:#2d5b69;--fg:#adbcbc;--fg2:#72898f;
-  --ac:#4695f7;--acfg:#ffffff;--bad:#fa5750;
+  --bg:#103c48;--panel:#184956;--panel2:#1f505e;--bd:#2e5d6b;--fg:#b2c5c5;--fg2:#7f949a;
+  --ac:#62b6d9;--acfg:#06222b;--bad:#fb6450;
+  --sel:rgba(98,182,217,.15);
+  --shadow:0 1px 2px rgba(0,10,14,.5),0 4px 14px rgba(0,10,14,.35);
+  --shadow-pop:0 2px 6px rgba(0,10,14,.5),0 16px 40px rgba(0,10,14,.5);
 }
 :root[data-theme="sel-light"]{
-  --bg:#fbf3db;--panel:#ece3cc;--bd:#d5cdb6;--fg:#53676d;--fg2:#909995;
-  --ac:#0072d4;--acfg:#ffffff;--bad:#d2212d;
+  --bg:#fbf3db;--panel:#fffaef;--panel2:#f0e8d2;--bd:#ddd3b9;--fg:#46565c;--fg2:#82908f;
+  --ac:#0b6f8e;--acfg:#ffffff;--bad:#c33c42;
+  --sel:rgba(11,111,142,.10);
+  --shadow:0 1px 2px rgba(90,75,40,.10),0 4px 14px rgba(90,75,40,.10);
+  --shadow-pop:0 2px 6px rgba(90,75,40,.12),0 16px 40px rgba(90,75,40,.16);
 }
 *{box-sizing:border-box;margin:0}
 body{
-  font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  background:var(--bg);color:var(--fg);
+  font:15px/1.5 var(--font);color:var(--fg);
+  background:radial-gradient(1200px 800px at 50% -10%,color-mix(in srgb,var(--ac) 7%,var(--bg)),var(--bg));
   min-height:100vh;display:flex;align-items:center;justify-content:center;
 }
 .card{
-  background:var(--panel);border:1px solid var(--bd);border-radius:12px;
-  padding:36px 32px;width:min(360px,92vw);
-  box-shadow:0 8px 30px rgba(0,0,0,.12);
+  background:var(--panel);border:1px solid var(--bd);border-radius:var(--r-xl);
+  padding:40px 36px;width:min(360px,92vw);
+  box-shadow:var(--shadow-pop);
 }
-.logo{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-h1{font-size:19px;font-weight:650}
+.logo{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.logo svg{flex:none;stroke:var(--ac);background:var(--sel);border-radius:10px;padding:6px;box-sizing:content-box}
+h1{font-size:19px;font-weight:600;letter-spacing:-.01em}
 p.sub{color:var(--fg2);font-size:13px;margin-bottom:24px}
 label{display:block;font-size:13px;color:var(--fg2);margin-bottom:6px}
 input[type=password]{
   width:100%;padding:10px 12px;font-size:15px;color:var(--fg);
-  background:var(--bg);border:1px solid var(--bd);border-radius:8px;outline:none;
+  background:var(--panel);border:1px solid var(--bd);border-radius:var(--r-md);outline:none;
+  transition:border-color var(--t1) var(--ease),box-shadow var(--t1) var(--ease);
 }
-input[type=password]:focus{border-color:var(--ac)}
+input[type=password]:hover{border-color:color-mix(in srgb,var(--fg2) 45%,var(--bd))}
+input[type=password]:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--sel)}
 button{
   width:100%;margin-top:18px;padding:10px;font-size:15px;font-weight:600;
-  color:var(--acfg);background:var(--ac);border:0;border-radius:8px;cursor:pointer;
+  color:var(--acfg);background:var(--ac);border:0;border-radius:var(--r-md);cursor:pointer;
+  transition:background var(--t1) var(--ease),transform var(--t1) var(--ease);
 }
-button:hover{filter:brightness(1.1)}
-#err{color:var(--bad);font-size:13px;min-height:20px;margin-top:14px;text-align:center}
+button:hover{background:color-mix(in srgb,var(--ac) 88%,var(--fg))}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#err{color:var(--bad);font-size:13px;font-weight:600;min-height:20px;margin-top:14px;text-align:center}
 </style>
 <script>
 (function(){
@@ -87,9 +109,7 @@ button:hover{filter:brightness(1.1)}
     es:["Inicio de sesión del switch","Interfaz de gestión de RTLPlayground","Contraseña","Iniciar sesión","Contraseña incorrecta, inténtalo de nuevo."],
     fr:["Utilisateur du commutateur","Interface de management RTLPlayground","Mot de passe","Se connecter","Mot de passe erronné, essayez à nouveau."]
   };
-  var l=null;
-  try{l=localStorage.getItem("rtl_lang");}catch(e){}
-  if(!L[l])l=(navigator.language||"en").slice(0,2);
+  var l="zh";
   var s=L[l]||L.en;
   document.title=s[0];
   document.getElementById("hn").textContent=s[0];
