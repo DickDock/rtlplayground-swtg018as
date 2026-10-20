@@ -102,6 +102,9 @@ for name, size, start in entries:
 ```
 
 `tools/httpd_sim output/html_min` serves the minified files over plain
-HTTP for local UI work (it does not exercise the gzip path); a browser
-session against a flashed switch (or `curl --compressed`) is the final
-check.
+HTTP for local UI work (it does not exercise the gzip path).  Query
+strings in the request path (`?theme=light` and friends) are stripped,
+matching the firmware httpd; pass `--no-auth` to skip the session gate
+for headless screenshot runs (the login page is always reachable).  A
+browser session against a flashed switch (or `curl --compressed`) is
+the final check.

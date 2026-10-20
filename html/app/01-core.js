@@ -63,8 +63,12 @@ function navCount(id,v){
   if(el&&v!=null)el.textContent=String(v);
 }
 function applyTheme(){
-  var pref="auto";
-  try{pref=localStorage.getItem("theme")||"auto";}catch(e){}
+  /* priority matches the anti-FOUC script in <head>: ?theme= query
+   * (screenshots/testing) > localStorage 'theme' > system */
+  var pref="auto",q=null;
+  try{q=new URLSearchParams(location.search).get("theme");}catch(e){}
+  if(q==="light"||q==="dark")pref=q;
+  else{try{pref=localStorage.getItem("theme")||"auto";}catch(e){}}
   var dark=false;
   try{dark=window.matchMedia("(prefers-color-scheme: dark)").matches;}catch(e){}
   document.documentElement.dataset.theme=pref==="dark"||(pref!=="light"&&dark)?"dark":"light";

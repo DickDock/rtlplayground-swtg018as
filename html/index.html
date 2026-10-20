@@ -7,57 +7,70 @@
 <link rel="icon" href="/favicon.ico">
 <script>
 (function(){
-  var pref="auto";
-  try{pref=localStorage.getItem("theme")||"auto";}catch(e){}
+  /* anti-FOUC theme resolve — same priority as login.html:
+   * ?theme= query (screenshots/testing) > localStorage 'theme' > system */
+  var pref="auto",q=null;
+  try{q=new URLSearchParams(location.search).get("theme");}catch(e){}
+  if(q==="light"||q==="dark")pref=q;
+  else{try{pref=localStorage.getItem("theme")||"auto";}catch(e){}}
   var dark=false;
   try{dark=window.matchMedia("(prefers-color-scheme: dark)").matches;}catch(e){}
   document.documentElement.dataset.theme=pref==="dark"||(pref!=="light"&&dark)?"dark":"light";
 })();
 </script>
 <style>
-/* ===== Obsidian · precision dark engineering console · dark-first ===== */
+/* ===== fnOS-style · soft light cards + periwinkle→violet accent · light-first =====
+ * Design language borrowed from the fnOS SWITCH 8 PRO product page: light gray
+ * canvas, pure-white large-radius cards, soft shadows, and a blue→violet
+ * gradient as the brand accent. Dark theme follows the teaser poster: near
+ * black, periwinkle glow. */
 :root{
   color-scheme:dark;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,
          "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
   --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
-  --bg:#0B0E14;--glass:rgba(11,14,20,.82);--bg-side:#07090D;
-  --s1:#10141C;--s2:#161C27;--s3:#1D2532;--s4:#283244;--s-in:#0C1018;
-  --bd:#1B2230;--bd2:#2A3547;--grid:#151C28;
-  --fg:#E8ECF4;--fg2:#A6B0C1;--fg3:#7A8596;--fg4:#5D697A;
-  --ac:#3FB9E8;--ac2:#6ACCF2;--ac-ink:#062433;
-  --ac-strong:#3FB9E8;--ac-strong-h:#6ACCF2;
-  --sel:rgba(63,185,232,.13);--ac-bd:rgba(63,185,232,.40);--ring:rgba(63,185,232,.22);
+  --bg:#0A0A0E;--glass:rgba(10,10,14,.82);--bg-side:#060609;
+  --s1:#121218;--s2:#191920;--s3:#212129;--s4:#2B2B36;--s-in:#0E0E13;
+  --bd:#20202B;--bd2:#34344A;--grid:#1B1B25;
+  --fg:#F4F4F8;--fg2:#ADAEBF;--fg3:#83859B;--fg4:#66687B;
+  --ac:#8A93FF;--ac2:#A7AEFF;--ac-ink:#0D0E2A;
+  --ac-strong:#8A93FF;--ac-strong-h:#9DA4FF;
+  --p1:#6673FF;--p2:#9163FF;--p1h:#7B85FF;--p2h:#A175FF;
+  --sel:rgba(138,147,255,.14);--ac-bd:rgba(138,147,255,.42);--ring:rgba(138,147,255,.24);
   --ok:#3ED598;--up:var(--ok);--ok-bd:rgba(62,213,152,.35);--ok-dim:rgba(62,213,152,.12);
   --warn:#E8A33D;--warn-bd:rgba(232,163,61,.38);--warn-dim:rgba(232,163,61,.13);
   --err:#E5484D;--err-bd:rgba(229,72,77,.40);--err-dim:rgba(229,72,77,.13);
   --bad:var(--err);
   --down:#7B889C;--down-bd:rgba(123,136,156,.32);--down-dim:rgba(123,136,156,.12);
-  --mask:rgba(4,7,12,.58);
-  --shadow-pop:0 18px 50px rgba(0,0,0,.5);
+  --mask:rgba(4,4,8,.58);
+  --shadow-pop:0 18px 50px rgba(0,0,0,.55);
+  --card-sh:none;--nav-act-bg:var(--s3);--nav-act-sh:none;
   /* link-speed palette — names referenced by app.js LINKC / chart legend */
   --s10:#E0916B;--s100:#D2AE55;--s1g:#45C98C;--s2g5:#38CFC0;--s5g:#6DA7E8;--s10g:#B49AEE;
   --pc:var(--s1g);
-  --r-s:6px;--r:10px;--r-l:14px;
+  --r-s:7px;--r:11px;--r-l:16px;
   --t1:.14s;--t2:.2s;--ease:cubic-bezier(.4,0,.2,1);--pop:cubic-bezier(.34,1.4,.64,1);
 }
 [data-theme="light"]{
   color-scheme:light;
-  --bg:#F2F4F8;--glass:rgba(242,244,248,.85);--bg-side:#E8ECF2;
-  --s1:#FFFFFF;--s2:#F5F7FA;--s3:#EBEFF5;--s4:#DCE3EC;--s-in:#FFFFFF;
-  --bd:#E1E6EE;--bd2:#C8D2E0;--grid:#EDF1F6;
-  --fg:#17202C;--fg2:#3E4C63;--fg3:#525F75;--fg4:#5C6B80;
-  --ac:#0B82B0;--ac2:#0A7199;--ac-ink:#FFFFFF;
-  /* solid controls need white ink ≥4.5:1: #0B82B0 is only ~4.0, so filled
-   * buttons/segments use the darker --ac-strong tier (#0A7199 ≈ 5.5:1) */
-  --ac-strong:#0A7199;--ac-strong-h:#095F82;
-  --sel:rgba(11,130,176,.10);--ac-bd:rgba(11,130,176,.35);--ring:rgba(11,130,176,.16);
+  --bg:#F3F5F8;--glass:rgba(243,245,248,.85);--bg-side:#EDEFF4;
+  --s1:#FFFFFF;--s2:#F6F8FA;--s3:#ECF0F5;--s4:#DDE3EB;--s-in:#FFFFFF;
+  --bd:#E7EAEF;--bd2:#D2D8E1;--grid:#EDF0F4;
+  --fg:#181B22;--fg2:#454B5A;--fg3:#6A7180;--fg4:#98A0AD;
+  --ac:#4A52DE;--ac2:#3B43CE;--ac-ink:#FFFFFF;
+  /* gradient buttons keep white ink ≥4.5:1 at BOTH gradient stops
+   * (#4653E8 ≈ 5.7:1, #7A3FF0 ≈ 5.5:1); solid controls use --ac-strong */
+  --ac-strong:#434BD6;--ac-strong-h:#3A42C8;
+  --p1:#4653E8;--p2:#7A3FF0;--p1h:#3D4AE0;--p2h:#6E33E2;
+  --sel:rgba(74,82,222,.10);--ac-bd:rgba(74,82,222,.35);--ring:rgba(74,82,222,.16);
   --ok:#137345;--ok-bd:rgba(19,115,69,.32);--ok-dim:rgba(19,115,69,.09);
   --warn:#9A6700;--warn-bd:rgba(154,103,0,.30);--warn-dim:rgba(154,103,0,.09);
   --err:#C4383E;--err-bd:rgba(196,56,62,.32);--err-dim:rgba(196,56,62,.08);
   --down:#5C6B80;--down-bd:rgba(92,107,128,.32);--down-dim:rgba(92,107,128,.10);
   --mask:rgba(24,32,46,.38);
-  --shadow-pop:0 18px 50px rgba(23,34,51,.16);
+  --shadow-pop:0 18px 50px rgba(23,32,58,.16);
+  --card-sh:0 1px 2px rgba(23,32,58,.04),0 8px 24px rgba(23,32,58,.05);
+  --nav-act-bg:#FFFFFF;--nav-act-sh:0 1px 3px rgba(23,32,58,.08);
   /* light-theme speed inks darkened so 10px badge text clears 4.5:1 on its
    * own dim fill (old #8F7012/#7A57C4 measured 3.79/4.32) */
   --s10:#8F4A22;--s100:#6F570E;--s1g:#156B3F;--s2g5:#0D6A62;--s5g:#28619F;--s10g:#6440BE;
@@ -100,9 +113,10 @@ svg{display:block;flex:none}
 }
 #brand{display:flex;align-items:center;gap:10px;height:54px;padding:0 14px;border-bottom:1px solid var(--bd);flex:none}
 .bmark{
-  width:28px;height:28px;border-radius:var(--r-s);flex:none;
-  background:var(--sel);border:1px solid var(--ac-bd);color:var(--ac);
+  width:28px;height:28px;border-radius:8px;flex:none;
+  background:linear-gradient(135deg,var(--p1),var(--p2));border:0;color:#fff;
   display:grid;place-items:center;
+  box-shadow:0 2px 8px rgba(110,100,255,.35);
 }
 .bmark svg{stroke:currentColor;stroke-width:1.5}
 .btxt{min-width:0;line-height:1.25}
@@ -118,7 +132,7 @@ svg{display:block;flex:none}
 #navlist li svg{color:var(--fg3);stroke:currentColor;stroke-width:1.5;transition:color var(--t1) var(--ease)}
 #navlist li:hover{background:var(--s2);color:var(--fg)}
 #navlist li:hover svg{color:var(--fg2)}
-#navlist li.act{background:var(--s3);color:var(--fg);font-weight:600}
+#navlist li.act{background:var(--nav-act-bg);color:var(--fg);font-weight:600;box-shadow:var(--nav-act-sh)}
 #navlist li.act svg{color:var(--ac)}
 #navlist li.act::before{
   content:"";position:absolute;left:-10px;top:7px;bottom:7px;width:2.5px;
@@ -175,8 +189,14 @@ button.ctl,select.ctl{
 }
 button.ctl:hover,select.ctl:hover{background:var(--s2);color:var(--fg)}
 button.ctl:active{transform:translateY(.5px)}
-button.pri{background:var(--ac-strong);border-color:var(--ac-strong);color:var(--ac-ink)}
-button.pri:hover{background:var(--ac-strong-h);border-color:var(--ac-strong-h);color:var(--ac-ink)}
+button.pri{
+  background:linear-gradient(135deg,var(--p1),var(--p2));
+  border-color:transparent;color:var(--ac-ink);
+}
+button.pri:hover{
+  background:linear-gradient(135deg,var(--p1h),var(--p2h));
+  border-color:transparent;color:var(--ac-ink);
+}
 button.danger{background:var(--err-dim);border-color:var(--err-bd);color:var(--err)}
 button.danger:hover{background:var(--err);border-color:var(--err);color:#fff}
 /* compact row-action icon button (✕ delete in MAC/VLAN tables): quiet ghost,
@@ -184,7 +204,7 @@ button.danger:hover{background:var(--err);border-color:var(--err);color:#fff}
 button.ctl.iconb{width:28px;min-width:28px;height:28px;padding:0;color:var(--fg3)}
 button.ctl.iconb:hover{background:var(--err-dim);border-color:var(--err-bd);color:var(--err)}
 button:disabled{opacity:.45;cursor:not-allowed;transform:none}
-button.pri:disabled:hover{background:var(--ac-strong);border-color:var(--ac-strong)}
+button.pri:disabled:hover{background:linear-gradient(135deg,var(--p1),var(--p2));border-color:transparent}
 /* ===== inputs ===== */
 input.in,select.in,textarea.in{
   height:30px;padding:0 10px;background:var(--s-in);
@@ -287,6 +307,7 @@ section.tab.act{display:block}
 .card{
   background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-l);
   padding:14px 16px 16px;margin-bottom:14px;min-width:0;
+  box-shadow:var(--card-sh);
 }
 .card h2{
   display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;

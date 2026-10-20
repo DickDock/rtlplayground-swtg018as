@@ -48,10 +48,13 @@
     area is the second half); boards with smaller flashes keep working but can only be
     reflashed through the SOIC-8 fixture or the serial installer.
 - Web UI
-  - 界面全面重做为「Obsidian」精密暗色设计系统：dark-first 令牌体系（#0B0E14 深灰蓝底、
-    侧栏再深一档、hairline 细边框分层、青蓝 #3FB9E8 单一强调）、全站 tabular-nums 等宽数字、
-    圆角收敛为 6/10/14 三档；亮色主题完整适配，正文三级文字与全部状态徽章对比度 ≥4.5:1。
-    JS 逻辑层、HTTP 端点与数据流零变化——仅重构视觉层与 DOM/render 输出，56 项宿主测试全绿。
+  - 界面视觉重做为 fnOS 风格设计系统（对齐飞牛万兆交换机发布页的视觉语言）：浅色优先——
+    浅灰 #F3F5F8 画布、纯白大圆角卡片（16px）配柔和阴影、侧栏活动项白底浮起；蓝→紫渐变
+    #4653E8→#7A3FF0 作为品牌强调（品牌块、主按钮、登录按钮），图表 RX/TX 线改靛蓝/天蓝；
+    深色主题对齐预告海报：近纯黑 #0A0A0E、长春花紫 #8A93FF 强调、渐变辉光。圆角收敛为
+    7/11/16 三档，全站 tabular-nums 保留；两套主题下正文三级文字、状态徽章与渐变按钮两端点
+    对比度均 ≥4.5:1。JS 逻辑层、HTTP 端点与数据流零变化——仅重构视觉层与 DOM/render 输出，
+    56 项宿主测试全绿。
   - 登录页：简约居中卡片，以手绘 8+2 口交换机正视图为视觉锚点（PWR/SYS 指示灯、每口链路
     灯、SFP+ 口微光），保留密码显隐切换、提交 spinner、错误 shake 与中英文案；页面不再出现
     "RTLPlayground" 品牌字样（取代本版本早先的玻璃拟态"网络地平线"设计）。

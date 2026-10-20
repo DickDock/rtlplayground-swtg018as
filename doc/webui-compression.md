@@ -59,4 +59,4 @@ for name, size, start in entries:
         open('output/html_min/' + name, 'rb').read()
 ```
 
-`tools/httpd_sim output/html_min` 通过纯 HTTP 提供压缩后的文件，便于本地调试 UI（它不走 gzip 路径）；对着已刷机的交换机进行浏览器访问（或使用 `curl --compressed`）才是最终检验。
+`tools/httpd_sim output/html_min` 通过纯 HTTP 提供压缩后的文件，便于本地调试 UI（它不走 gzip 路径）。请求路径里的查询串（`?theme=light` 这类）会被剥掉，行为与固件 httpd 一致；加 `--no-auth` 可关掉会话校验，方便无头浏览器批量截图（登录页本身始终可访问）。对着已刷机的交换机进行浏览器访问（或使用 `curl --compressed`）才是最终检验。

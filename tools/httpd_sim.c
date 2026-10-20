@@ -15,6 +15,9 @@
 #define PASSWORD "1234"
 #define SESSION_TIMEOUT 2000
 
+/* --no-auth: serve everything without the session gate (UI screenshots) */
+static int no_auth = 0;
+
 #define PORTS 6
 #define NSFP 1
 
@@ -636,6 +639,8 @@ void launch(struct Server *server)
 
 			if (is_word(buffer, "GET")) {
 				scan_header(buffer);
+				if (no_auth)
+					authenticated = true;
 				if (!strncmp(&buffer[4], "/status.json", 12)) {
 					printf("Status request\n");
 					if (!authenticated)
@@ -737,6 +742,11 @@ void launch(struct Server *server)
 					i++;
 				buffer[4+i] = '\0';
 
+				// strip any query string ("?theme=…") from the path: the
+				// firmware httpd ignores it, and fopen()ing it verbatim 404s
+				for (char *q = &buffer[4]; q < &buffer[4 + i]; q++)
+					if (*q == '?') { i = (int)(q - &buffer[4]); *q = '\0'; break; }
+
 				printf("Serving file: >%s<, name length %d\n", &buffer[5], i);
 				if (i > 1)
 					inptr = fopen(&buffer[5], "rb");
@@ -775,6 +785,8 @@ void launch(struct Server *server)
 				char *p = buffer;
 				boundary[0] ='\0';
 				p = scan_header(p);
+				if (no_auth)
+					authenticated = true;
 				printf("Boundary: >%s<\n", boundary);
 				if (!*p || !content_type) {
 					printf("Bad request, no content type!\n");
@@ -920,6 +932,9 @@ int main(int argc, char **argv)
 		perror("chdir");
 		return 1;
 	}
+	for (int i = 1; i < argc; i++)
+		if (!strcmp(argv[i], "--no-auth"))
+			no_auth = 1;
 
 	struct Server server = serverConstructor(8080, launch);
 	server.launch(&server);
