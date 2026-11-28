@@ -105,6 +105,16 @@
     `rx_irq` or `link_irq`, stopping frame receive or link change handling until reboot. The
     four flags are ordinary bits now and `idle()` tests all four, at the cost of one byte of
     stack headroom.  Port of upstream logicog/RTLPlayground#880.
+- TCP
+  - Three defects in the TCP input path, each reachable by one unauthenticated segment to the
+    web server (upstream logicog/RTLPlayground#902). A SYN whose option list carries a
+    length of 255 wrapped the 8-bit option cursor instead of ending the walk, so the walk
+    never returned and neither did the main loop (ping, ARP and the console dead until a
+    power cycle): the options are parsed by `process_tcp_options()`, bounded by the option
+    area. A data offset larger than the segment underflowed `uip_len` to ~65500 and handed
+    httpd a pointer past `uip_buf`: such a segment is dropped. A SYN advertising an MSS of
+    0 left a connection that could never send and held its slot until the timeout: an MSS
+    of 0 is ignored, and a passive open defaults the MSS as `uip_connect` does.
 
 ## Breaking changes
 
