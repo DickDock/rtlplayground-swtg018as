@@ -261,8 +261,10 @@ static uint16_t d_len(const uint8_t *m, uint16_t n, uint16_t *pos)
 		return b;
 	if (b == 0x81)
 		return m[(*pos)++];
-	if (b == 0x82)
-		return ((uint16_t)m[(*pos)++] << 8) | m[(*pos)++];
+	if (b == 0x82) {
+		uint8_t hi = m[(*pos)++];
+		return ((uint16_t)hi << 8) | m[(*pos)++];
+	}
 	(void)n;
 	return 0xffff;   /* caller treats as error */
 }
