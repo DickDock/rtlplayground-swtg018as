@@ -115,6 +115,13 @@
     httpd a pointer past `uip_buf`: such a segment is dropped. A SYN advertising an MSS of
     0 left a connection that could never send and held its slot until the timeout: an MSS
     of 0 is ignored, and a passive open defaults the MSS as `uip_connect` does.
+  - A segment with the URG flag set moved `uip_appdata` forward and cut `uip_len` by the
+    urgent pointer with no bounds check (CVE-2020-17437). On the web server's connection,
+    which needs no login, a one-byte segment with an urgent pointer past the payload
+    underflowed `uip_len` and handed httpd a pointer outside `uip_buf`, and the stack
+    acknowledged 65535 bytes it never received. Nothing in this build consumes urgent data
+    (`UIP_URGDATA` is 0), so the urgent pointer is ignored and the segment is delivered
+    inline, as RFC 6093 recommends.  Port of upstream logicog/RTLPlayground#901.
 
 ## Breaking changes
 
