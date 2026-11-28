@@ -97,6 +97,14 @@
     `static inline`: without `static` a C99 inline definition provides no external
     definition, so the host unit tests only linked on compilers that happened to inline
     every call.
+- Main loop
+  - The event flags `link_irq`, `rx_irq`, `tick_pending` and `cmd_available` were absolute
+    bits 0x00-0x03, with `evflags` as their shadow byte at 0x20. The linker does not reserve
+    absolute bits, so the spilled bit locals of `cmd_parser` and `page_impl` were allocated on
+    top of them: `idle()` saw a stale spill bit and never slept, and a command could clear
+    `rx_irq` or `link_irq`, stopping frame receive or link change handling until reboot. The
+    four flags are ordinary bits now and `idle()` tests all four, at the cost of one byte of
+    stack headroom.  Port of upstream logicog/RTLPlayground#880.
 
 ## Breaking changes
 
