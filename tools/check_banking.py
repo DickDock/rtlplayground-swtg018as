@@ -17,9 +17,12 @@ Checks:
      HOME area and eats the last bytes of the 157-byte stack headroom.
   3. __interrupt handlers only live in HOME-allowlisted files; an ISR
      must never execute from (or depend on) a swappable bank.
-  4. From the linker map plus the SDCC-generated .asm: no plain
-     lcall/ljmp crosses areas.  Cross-bank calls must go through
-     __sdcc_banked_call.
+  4. From the linker map plus the SDCC-generated .asm: no plain lcall
+     crosses areas, from a bank into another bank and from HOME into any
+     bank.  Cross-bank calls must go through __sdcc_banked_call.  A module
+     with plain calls but no code area this script recognises fails too:
+     an empty caller area set is what let rtl837x_stp.c call BANK3 from
+     BANK5 through CI.
 
 Usage: check_banking.py --build-dir output/<machine> [--src-dir .]
 Exit status 0 = clean.
@@ -39,7 +42,10 @@ HOME_ALLOW = {
 # Public HOME symbols that are safe to plain-call from any bank.
 HOME_PREFIXES = tuple()
 
-AREA_RE = re.compile(r"^\.area\s+(\S+)")
+# SDCC indents every directive with a tab.  Without the leading \s* this
+# never matched: the caller's area set was always empty and check (4) could
+# not report a single cross-bank call.
+AREA_RE = re.compile(r"^\s*\.area\s+(\S+)")
 LCALL_RE = re.compile(r"^\s*(lcall|ljmp)\s+(_\w+|__sdcc_banked_call)")
 MODULE_RE = re.compile(r"^\.module\s+(\S+)")
 
@@ -140,6 +146,7 @@ def main():
                 continue
             module = fname[:-4]
             areas = set()
+            plain = 0
             with open(os.path.join(args.build_dir, fname),
                       encoding="latin-1") as f:
                 for line in f:
@@ -150,6 +157,7 @@ def main():
                     if m and m.group(1) == "lcall" and m.group(2) != "__sdcc_banked_call":
                         sym = m.group(2)
                         stats["lcall"] += 1
+                        plain += 1
                         addr = syms.get(sym)
                         if addr is None:
                             continue
@@ -161,14 +169,25 @@ def main():
                         if is_home_area(tgt):
                             stats["home"] += 1
                             continue  # resident area: plain call is fine
+                        # The target must be in the caller's own bank.  A
+                        # module whose code is all in HOME has no bank, and
+                        # testing "own and ..." skipped it as well.
                         own = {a for a in areas if not is_home_area(a)}
-                        if own and tgt not in own:
+                        if tgt not in own:
                             failures.append(
                                 f"{fname}: plain lcall {sym} -> {tgt} from "
-                                f"{sorted(own)}; cross-bank calls must use "
+                                f"{sorted(own) or 'HOME'}; cross-bank calls must use "
                                 f"__sdcc_banked_call")
                         else:
                             stats["same"] += 1
+            # An empty area set means the directives were not recognised,
+            # so nothing above was checked.  That is a broken check, not a
+            # clean build.
+            if plain and not areas:
+                failures.append(
+                    f"{fname}: {plain} plain call(s) but no code area "
+                    f"recognised; its bank is unknown and none of them "
+                    f"was checked")
         print(f"banking: {stats['lcall']} plain calls "
               f"({stats['home']} to HOME, {stats['same']} same-bank)")
 
