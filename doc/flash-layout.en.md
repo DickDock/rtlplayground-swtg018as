@@ -22,11 +22,11 @@ image, the second 1 MB is the upload staging area for Web upgrades:
 0x10000 ├────────────────────────────┤ ← ihx link base 0x14000
         │ bank 2                      │  page generation: page_impl
 0x1C000 ├────────────────────────────┤ ← 0x24000
-        │ bank 3                      │  command parser: cmd_parser/cmd_editor
+        │ bank 3                      │  command parser: cmd_parser/cmd_editor/stp
 0x28000 ├────────────────────────────┤ ← 0x44000
         │ bank 4                      │  switch drivers A: port/init/phy/pins
 0x34000 ├────────────────────────────┤ ← 0x54000
-        │ bank 5                      │  switch features: stp/leds/bandwidth/qos/storm/igmp/lacp
+        │ bank 5                      │  switch features: leds/bandwidth/qos/storm/igmp/lacp
 0x40000 ├────────────────────────────┤ ← 0x64000
         │ bank 6                      │  services: boot/sfp/dhcp/syslog
 0x4C000 ├────────────────────────────┤ ← 0x74000

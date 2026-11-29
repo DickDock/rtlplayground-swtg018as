@@ -16,11 +16,11 @@ SWTG018AS-A V2.0 板载 2 MB SPI NOR flash(容量由固件启动时读 JEDEC ID 
 0x10000 ├────────────────────────────┤ ← ihx 链接基址 0x14000
         │ bank 2                      │  页面生成:page_impl
 0x1C000 ├────────────────────────────┤ ← 0x24000
-        │ bank 3                      │  命令解析:cmd_parser/cmd_editor
+        │ bank 3                      │  命令解析:cmd_parser/cmd_editor/stp
 0x28000 ├────────────────────────────┤ ← 0x44000
         │ bank 4                      │  芯片驱动 A:port/init/phy/pins
 0x34000 ├────────────────────────────┤ ← 0x54000
-        │ bank 5                      │  芯片功能 B:stp/leds/bandwidth/qos/storm/igmp/lacp
+        │ bank 5                      │  芯片功能 B:leds/bandwidth/qos/storm/igmp/lacp
 0x40000 ├────────────────────────────┤ ← 0x64000
         │ bank 6                      │  服务:boot/sfp/dhcp/syslog
 0x4C000 ├────────────────────────────┤ ← 0x74000

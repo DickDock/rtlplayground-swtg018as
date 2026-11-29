@@ -18,13 +18,16 @@
 extern __xdata uint8_t err_status;
 
 // All entry points are __banked and nothing here runs from an interrupt,
-// so the module does not need to stay in the resident bank
+// so the module does not need to stay in the resident bank.  stp_parse()
+// plain-calls cmd_compare(), atoi_byte() and cmd_parse_port_separator()
+// and hands them __code string literals that cmd_compare() reads with MOVC,
+// which does not follow PSBANK: the module has to share cmd_parser.c's bank.
 #ifdef BRIDGE_LAYOUT
 #pragma codeseg BANK2
 #pragma constseg BANK2
 #else
-#pragma codeseg BANK5
-#pragma constseg BANK5
+#pragma codeseg BANK3
+#pragma constseg BANK3
 #endif
 
 extern __code const struct machine machine;
