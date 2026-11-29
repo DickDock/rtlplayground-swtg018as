@@ -78,7 +78,19 @@
   - dhcp.c declared its string literals in a different bank than its code, so DHCP log
     messages printed garbage; code and literals now share one bank and a CI check
     (`tools/check_banking.py`) rejects cross-bank plain calls and literal mismatches.
+  - Since e434169 (the 1 MB image, 2026-10) `rtl837x_stp.c` lived in BANK5 while `cmd_parser.c`
+    lives in BANK3, and `stp_parse()` called three of its helpers there with plain `lcall`s.
+    The 8051 does not relocate the address: every `stp ...` command - console, web and startup
+    config replay alike - jumped into unrelated code in its own bank and restarted the 8051
+    without a SoC reset. STP could not be enabled at all, and any `stp ...` line in a startup
+    configuration boot-looped the switch. The module is in BANK3 now, next to the helpers.
 - Tools and CI
+  - `tools/check_banking.py` reported "clean" for every build since e434169. The pattern that
+    reads a module's code area did not match the tab-indented `.area` lines of SDCC's
+    assembler output, so the caller's bank was always unknown and the cross-bank check could
+    never fire: it passed the 39 calls above. On an unmodified `44aff27` build it reports them
+    now. A module in HOME may not plain-call into a bank either, and a module whose code area
+    cannot be read fails the check instead of passing it.
   - The bridge-era config "recovery" in the update installer checked 0x170000 — an address
     inside the upload staging area — so installing any 1 MB image found image bytes there
     and copied 4 KiB of code over the active configuration sector (observed as the board
@@ -122,6 +134,28 @@
     acknowledged 65535 bytes it never received. Nothing in this build consumes urgent data
     (`UIP_URGDATA` is 0), so the urgent pointer is ignored and the segment is delivered
     inline, as RFC 6093 recommends.  Port of upstream logicog/RTLPlayground#901.
+- UDP
+  - A UDP datagram whose IP length ends inside its own header (any length below 28) was handed
+    to the application with a data length of 65532, the subtraction having underflowed. On
+    this firmware that path leads to the SNMP agent (UDP 161). The datagram is dropped before
+    any application is called.  Port of upstream logicog/RTLPlayground#989.
+- Commands
+  - `atoi_hex()`, which converts the hex arguments of `regget`, `regset`, `sdsget`, `sdsset`,
+    `phyget`, `physet` and `bw`, stored every pair of digits into a four-byte array with no
+    bound. The ninth digit of an argument landed in whatever xdata follows the array: on
+    SWTG018AS_A_V_2_0 that is `session_timeout`, which read 55762 and 51200 on two live
+    switches. The conversion stops at eight digits and at the first character that is not a
+    hex digit; `.` and `-` used to be taken for digits.  Port of upstream
+    logicog/RTLPlayground#630.
+- Web server
+  - `session_timeout` was seen changing on its own on live switches (200 became 51200 a few
+    minutes after a boot); whatever writes it is not identified. A guard word travels with the
+    value now and every HTTP request checks the pair. When they disagree the default (200 s)
+    goes back, and `/information.json` reports how many times it happened, the value that was
+    found and the uptime at that moment, as `session_timeout_corruptions`,
+    `session_timeout_corrupt_value` and `session_timeout_corrupt_uptime`; the evidence lasts
+    until the next reboot and is readable on a switch that has neither a serial cable nor a
+    syslog server. The console line is kept.
 
 ## Breaking changes
 
