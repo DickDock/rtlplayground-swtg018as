@@ -47,6 +47,7 @@ fires — so it drops straight into CI.
 | Test binary | TU under test | Findings exercised |
 |-------------|---------------|--------------------|
 | `test_cmd_editor` | `cmd_editor.c` | **C4** — full-line hang + `cmd_buffer` 1-byte overflow; basic entry & backspace regressions |
+| `test_atoi_hex` | `atoi_hex()`, cut out of `cmd_parser.c` at build time | eight hex digits still convert; a longer token, and any non-hex character, is refused without writing behind `hexvalue[4]` (upstream #630) |
 | `test_port_tables` | `rtl837x_port.c` | VLAN/L2/PVID/trunk round trips; EEE advertisement replacement at every speed, NORESET, SFP rejection and default copper-port coverage |
 | `test_page_json` | `httpd/page_impl.c` + `rtl837x_port.c` | `/vlan.json`, `/vlanlist`, `/l2.json` (walk, wrap marker, paging inside `outbuf`), 64-bit counters in `/status.json` and `/counters.json` |
 | `test_httpd_tx` | `httpd/httpd.c` + `uip/uip.c` | window changes, ACK/FIN progression, fast-poll stale-length protection, slow RTO/idle/TIME_WAIT and POST timeout/wrap |

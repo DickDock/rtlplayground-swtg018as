@@ -24,6 +24,7 @@ make clean
 | 测试二进制 | 被测编译单元 | 验证的缺陷 |
 |-------------|---------------|--------------------|
 | `test_cmd_editor` | `cmd_editor.c` | **C4** — 整行输入挂死 + `cmd_buffer` 1 字节溢出;基本输入与退格回归 |
+| `test_atoi_hex` | 构建时从 `cmd_parser.c` 原样截取的 `atoi_hex()` | 8 位十六进制照常转换;更长的 token 和任何非十六进制字符都被拒绝,且不会写到 `hexvalue[4]` 之后(上游 #630) |
 | `test_port_tables` | `rtl837x_port.c` | VLAN/L2/PVID/trunk 往返读写；各速率 EEE 通告完整替换、NORESET、SFP 拒绝与默认铜口覆盖 |
 | `test_page_json` | `httpd/page_impl.c` + `rtl837x_port.c` | `/vlan.json`、`/vlanlist`、`/l2.json`(遍历、回绕标记、`outbuf` 内分页),`/status.json` 和 `/counters.json` 中的 64 位计数器 |
 | `test_httpd_tx` | `httpd/httpd.c` + `uip/uip.c` | 窗口变化、ACK/FIN 推进、快 poll 旧长度保护、慢 RTO/idle/TIME_WAIT、POST 超时及回绕 |

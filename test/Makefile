@@ -26,6 +26,7 @@ BUILDDIR = build
 
 # One binary per subsystem under test.
 TESTS = $(BUILDDIR)/test_cmd_editor \
+        $(BUILDDIR)/test_atoi_hex \
         $(BUILDDIR)/test_port_tables \
         $(BUILDDIR)/test_page_json \
         $(BUILDDIR)/test_httpd_tx \
@@ -48,6 +49,15 @@ $(BUILDDIR):
 # cmd_editor.c is compiled UNMODIFIED from the firmware tree.
 $(BUILDDIR)/test_cmd_editor: test_cmd_editor.c support.c $(SRCROOT)/cmd_editor.c | $(BUILDDIR)
 	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
+
+# atoi_hex() is cut UNMODIFIED out of cmd_parser.c at build time; the rest of
+# the command parser does not compile on the host.  The function is written for
+# SDCC, so this target alone does not ask for parentheses in h_idx & 1 == 1.
+$(BUILDDIR)/atoi_hex.inc: $(SRCROOT)/cmd_parser.c | $(BUILDDIR)
+	awk '/^uint8_t atoi_hex\(uint8_t idx\)$$/,/^}/' $< > $@
+	@grep -q '^uint8_t atoi_hex' $@ || { echo "atoi_hex() not found in cmd_parser.c" >&2; exit 1; }
+$(BUILDDIR)/test_atoi_hex: test_atoi_hex.c $(BUILDDIR)/atoi_hex.inc | $(BUILDDIR)
+	$(CC) $(CFLAGS) -Wno-parentheses test_atoi_hex.c -o $@ $(LDFLAGS)
 
 # rtl837x_port.c and httpd/page_impl.c are compiled UNMODIFIED from the firmware tree.
 $(BUILDDIR)/test_port_tables: test_port_tables.c $(TABLE_ENV) hw_mock.h | $(BUILDDIR)
