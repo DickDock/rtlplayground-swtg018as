@@ -120,7 +120,10 @@ void cmd_parser(void) { }
 void execute_config(void) { }
 void execute_commands(uint8_t *p) { (void)p; }
 void clear_command_history(void) { }
-void udp_callbacks(void) { }
+/* The UDP application, here only a counter with the data length uIP handed it. */
+static unsigned udp_calls;
+static uint16_t udp_datalen;
+void udp_callbacks(void) { udp_calls++; udp_datalen = uip_datalen(); }
 void tcpip_output(void) { }
 void get_random_32(void) { }
 void read_reg_timer(uint32_t *tmr) { *tmr = 0; }
@@ -815,6 +818,59 @@ static void scenario_bad_l4_checksum(void)
 	      "bad checksum control: the file that follows is intact");
 }
 
+#define UDPH		((struct uip_udpip_hdr *)&uip_buf[UIP_LLH_LEN])
+
+/* Lay a bare IPv4/UDP header into uip_buf with four payload bytes behind it,
+ * and an IP total length of the caller's choice. */
+static void put_udp(uint16_t total_len)
+{
+	memset(uip_buf, 0, UIP_LLH_LEN + 20 + 8 + 4);
+	UDPH->vhl = 0x45;
+	UDPH->len[0] = (uint8_t)(total_len >> 8);
+	UDPH->len[1] = (uint8_t)(total_len & 0xff);
+	UDPH->ttl = 64;
+	UDPH->proto = UIP_PROTO_UDP;
+	UDPH->srcipaddr[0] = hton16(0x0a00); UDPH->srcipaddr[1] = hton16(0x0002);
+	UDPH->destipaddr[0] = hton16(0x0a00); UDPH->destipaddr[1] = hton16(0x0001);
+	UDPH->srcport = hton16(40000);
+	UDPH->destport = hton16(5353);
+	uip_len = UIP_LLH_LEN + 20 + 8 + 4;
+}
+
+/* An IP length that ends inside the UDP header. uIP hands the application the
+ * IP length minus both headers as the data length; unguarded that is 65532
+ * for a length of 24, and the application reads that many bytes from
+ * uip_appdata. Such a datagram is dropped before any UDP application runs; a
+ * whole one still arrives with its length. */
+static void scenario_udp_shorter_than_its_header(void)
+{
+	uip_ipaddr_t any = { 0, 0 };
+	struct uip_udp_conn *c;
+	uip_stats_t drop_before;
+
+	uip_init();
+	c = uip_udp_new(&any, 0);
+	uip_udp_bind(c, hton16(5353));
+
+	udp_calls = 0;
+	put_udp(20 + 8 + 4);
+	uip_input();
+	CHECK(udp_calls == 1 && udp_datalen == 4,
+	      "short UDP control: a whole datagram reaches the application with its length");
+
+	udp_calls = 0;
+	drop_before = uip_stat.udp.drop;
+	put_udp(20 + 4);
+	uip_input();
+	if (udp_calls)
+		printf("      the application was called with a data length of %u\n", udp_datalen);
+	CHECK(udp_calls == 0,
+	      "short UDP: a datagram that ends inside its header is dropped before the application");
+	CHECK(uip_len == 0 && uip_stat.udp.drop == drop_before + 1,
+	      "short UDP: nothing goes back out and the drop is counted");
+	uip_udp_remove(c);
+}
+
 /* Lay a bare IPv4/TCP header into uip_buf with a chosen data offset and option
  * bytes, so a malformed header can be fed to uip_input() directly. */
 static void put_tcp(uint8_t flags, uint8_t offset_words, const uint8_t *opt, int optlen,
@@ -986,6 +1042,7 @@ int main(int argc, char **argv)
 	scenario_fin_wait_timeout();
 	scenario_post_timeout();
 	scenario_bad_l4_checksum();
+	scenario_udp_shorter_than_its_header();
 	scenario_malformed_tcp_options();
 	scenario_oversized_data_offset();
 	scenario_mss_zero();
