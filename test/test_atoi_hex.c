@@ -10,9 +10,14 @@
  * hexvalue[] holds four bytes. Nothing bounded h_idx, so the ninth digit of a
  * hex argument (regget, regset, sdsget, sdsset, phyget, physet, bw) was
  * written into whatever xdata follows the array. On SWTG018AS_A_V_2_0 that is
- * session_timeout, which read 51200 and 55762 on two live switches. Here the
- * ASan redzone behind hexvalue[] stands in for that neighbour: with the old
- * loop the over-long cases abort with a global-buffer-overflow.
+ * session_timeout. One switch showed session_timeout at 51200 (on the
+ * instance flashed that day, minutes after a boot) and at 55762 (on an
+ * instance that had run 34 days). A twelve-digit argument reproduces those
+ * two values - 01234567d2d9 gives 55762, 0123456700c8 gives 51200 - which is
+ * why the over-long cases below start from the first; nothing shows that such
+ * a command was ever run on the switch. Here the ASan redzone behind
+ * hexvalue[] stands in for that neighbour: with the old loop the over-long
+ * cases abort with a global-buffer-overflow.
  *
  * A character below '0' was taken for a digit as well ("1.2", "-1"), because
  * c - '0' is signed.

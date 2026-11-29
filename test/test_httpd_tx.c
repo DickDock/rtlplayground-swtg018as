@@ -1022,10 +1022,12 @@ static void scenario_urg_get(void)
 	      "URG GET: the request is read inline and the file is served");
 }
 
-/* The session timeout has been seen changing on its own on live switches. A
- * guard word travels with it and scan_header() checks the pair at the start of
- * every request: when they disagree the default goes back and the event, the
- * value found and the uptime are recorded for /information.json. */
+/* The session timeout has been seen changing on its own on a live switch, on
+ * two instances: the instance flashed that day (200 became 51200 a few minutes
+ * after a boot) and one that had run 34 days (55762). A guard word travels with
+ * it and scan_header() checks the pair at the start of every request: when they
+ * disagree the default goes back and the event, the value found and the uptime
+ * are recorded for /information.json. */
 extern uint16_t session_timeout, session_timeout_guard, session_timeout_corruptions,
 	session_timeout_corrupt_value, session_timeout_corrupt_days;
 extern uint8_t session_timeout_corrupt_hours, session_timeout_corrupt_mins,

@@ -18,13 +18,13 @@
  * Configurable with the "session" command, see cmd_parser.c. */
 __xdata uint16_t session_timeout = SESSION_TIMEOUT_DEFAULT;
 
-/* session_timeout has been seen changing on its own on live switches: 200
- * became 51200 a few minutes after a boot, and an instance that had run 34
- * days showed 55762. Whoever writes it is not identified. A guard word
- * travels with the value; when the two disagree scan_header() puts the default
- * back and records what it found, because the switch may have neither a serial
- * cable nor a syslog server. The record is plain xdata and lasts until the
- * next reboot. */
+/* session_timeout has been seen changing on its own on a live switch, on two
+ * instances: on the instance flashed that day 200 became 51200 a few minutes
+ * after a boot, and an instance that had run 34 days showed 55762. Whoever
+ * writes it is not identified. A guard word travels with the value; when the
+ * two disagree scan_header() puts the default back and records what it found,
+ * because the switch may have neither a serial cable nor a syslog server.
+ * The record is plain xdata and lasts until the next reboot. */
 __xdata uint16_t session_timeout_guard = SESSION_TIMEOUT_DEFAULT ^ SESSION_GUARD_XOR;
 __xdata uint16_t session_timeout_corruptions = 0;	/* how many times */
 __xdata uint16_t session_timeout_corrupt_value = 0;	/* the last value found */

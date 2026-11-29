@@ -149,11 +149,12 @@
     character that is not a hex digit; `.` and `-` used to be taken for digits.  Port of
     upstream logicog/RTLPlayground#630.
 - Web server
-  - `session_timeout` was seen changing on its own on live switches (200 became 51200 a few
-    minutes after a boot); whatever writes it is not identified. A guard word travels with the
-    value now and every HTTP request checks the pair. When they disagree the default (200 s)
-    goes back, and `/information.json` reports how many times it happened, the value that was
-    found and the uptime at that moment, as `session_timeout_corruptions`,
+  - `session_timeout` was seen changing on its own on a live switch, on two instances: on the
+    instance flashed that day 200 became 51200 a few minutes after a boot, and an instance that
+    had run 34 days showed 55762; whatever writes it is not identified. A guard word travels
+    with the value now and every HTTP request checks the pair. When they disagree the default
+    (200 s) goes back, and `/information.json` reports how many times it happened, the value
+    that was found and the uptime at that moment, as `session_timeout_corruptions`,
     `session_timeout_corrupt_value` and `session_timeout_corrupt_uptime`; the evidence lasts
     until the next reboot and is readable on a switch that has neither a serial cable nor a
     syslog server. The console line is kept.
