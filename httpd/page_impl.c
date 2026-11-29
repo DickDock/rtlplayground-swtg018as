@@ -37,6 +37,14 @@ extern __xdata uint8_t outbuf[TCP_OUTBUF_SIZE];
 extern __xdata uint16_t slen;
 extern __xdata uint16_t management_vlan;
 extern __xdata uint16_t session_timeout;
+/* What httpd.c's guard word found in session_timeout, for a switch that has
+ * neither a serial cable nor a syslog server. */
+extern __xdata uint16_t session_timeout_corruptions;
+extern __xdata uint16_t session_timeout_corrupt_value;
+extern __xdata uint16_t session_timeout_corrupt_days;
+extern __xdata uint8_t session_timeout_corrupt_hours;
+extern __xdata uint8_t session_timeout_corrupt_mins;
+extern __xdata uint8_t session_timeout_corrupt_secs;
 extern __xdata uint16_t cont_len;
 extern __xdata uint32_t cont_addr;
 extern __code const uint8_t * __code const hex;
@@ -122,6 +130,13 @@ void itoa_html(uint8_t v)
 	if (print_zeros)
 		char_to_html('0' + t);
 	char_to_html('0' + (v % 10));
+}
+
+/* Two decimal digits with the leading zero kept: the fields of an uptime. */
+static void two_digits_to_html(uint8_t v)
+{
+	char_to_html('0' + v / 10);
+	char_to_html('0' + v % 10);
 }
 
 void itoa16_html(uint16_t v) /* up to five digits (65535) */
@@ -292,6 +307,22 @@ void send_basic_info(void) __banked
 	itoa16_html(syslog_state.server_port);
 	slen += strtox(outbuf + slen, "\",\"session_timeout\":");
 	itoa16_html(session_timeout);
+	/* How often the guard word found the timeout changed behind the web
+	 * server's back, the last value it found and the uptime at that moment,
+	 * in the form the syslog lines stamp: 0d 00:05:19. */
+	slen += strtox(outbuf + slen, ",\"session_timeout_corruptions\":");
+	itoa16_html(session_timeout_corruptions);
+	slen += strtox(outbuf + slen, ",\"session_timeout_corrupt_value\":");
+	itoa16_html(session_timeout_corrupt_value);
+	slen += strtox(outbuf + slen, ",\"session_timeout_corrupt_uptime\":\"");
+	itoa16_html(session_timeout_corrupt_days);
+	slen += strtox(outbuf + slen, "d ");
+	two_digits_to_html(session_timeout_corrupt_hours);
+	char_to_html(':');
+	two_digits_to_html(session_timeout_corrupt_mins);
+	char_to_html(':');
+	two_digits_to_html(session_timeout_corrupt_secs);
+	char_to_html('"');
 	slen += strtox(outbuf + slen, ",\"mac_address\":\"");
 	byte_to_html(uip_ethaddr.addr[0]); char_to_html(':');
 	byte_to_html(uip_ethaddr.addr[1]); char_to_html(':');

@@ -54,8 +54,6 @@ extern __xdata struct flash_region_t flash_region;
 
 extern __xdata char passwd[21];
 
-extern __xdata uint16_t session_timeout;
-
 extern __xdata struct dhcp_state dhcp_state;
 
 __xdata uint8_t vlan_names[VLAN_NAMES_SIZE];
@@ -1816,6 +1814,7 @@ void parse_session(void)
 			return;
 		}
 		session_timeout = atoi_results_short;
+		session_timeout_guard = atoi_results_short ^ SESSION_GUARD_XOR;
 	}
 	/* Also the confirmation after setting: one message for both. */
 	print_string("Session timeout: ");

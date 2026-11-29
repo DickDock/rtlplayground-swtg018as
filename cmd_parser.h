@@ -9,6 +9,13 @@ extern __xdata uint8_t cmd_buffer[CMD_BUF_SIZE];
 extern __bit cmd_available;
 extern __xdata uint8_t err_status;
 
+/* Web session timeout in seconds (httpd/httpd.c) and the guard word that
+ * travels with it: session_timeout ^ SESSION_GUARD_XOR. Whatever writes the
+ * one writes the other; httpd.c restores the default when they disagree. */
+extern __xdata uint16_t session_timeout;
+extern __xdata uint16_t session_timeout_guard;
+#define SESSION_GUARD_XOR	0x5A5A
+
 /* Health instrumentation, built with HEALTH=1. Without it the hooks below
  * compile to nothing and the "health" command does not exist. */
 #ifdef HEALTH

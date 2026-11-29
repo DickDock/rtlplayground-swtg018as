@@ -203,6 +203,44 @@ static void t_status_counters(void)
 	CHECK(balanced(), "valid JSON");
 }
 
+/* /information.json carries what the guard word in httpd.c found in
+ * session_timeout, next to the timeout itself: a switch with neither a serial
+ * cable nor a syslog server has no other way to show it. */
+static void t_information_session(void)
+{
+	extern uint16_t session_timeout_corruptions, session_timeout_corrupt_value,
+		session_timeout_corrupt_days;
+	extern uint8_t session_timeout_corrupt_hours, session_timeout_corrupt_mins,
+		session_timeout_corrupt_secs;
+
+	printf("[test] /information.json reports the session timeout and its guard record\n");
+	hw_reset(); out_reset();
+	session_timeout_corruptions = 0;
+	session_timeout_corrupt_value = 0;
+	session_timeout_corrupt_days = 0;
+	session_timeout_corrupt_hours = session_timeout_corrupt_mins = session_timeout_corrupt_secs = 0;
+	send_basic_info();
+	CHECK(has("\"session_timeout\":200,\"session_timeout_corruptions\":0,"
+		  "\"session_timeout_corrupt_value\":0,\"session_timeout_corrupt_uptime\":\"0d 00:00:00\","),
+	      "an untouched record reads as zeros right behind the timeout");
+	CHECK(balanced(), "valid JSON");
+
+	session_timeout_corruptions = 3;
+	session_timeout_corrupt_value = 51200;
+	session_timeout_corrupt_days = 34;
+	session_timeout_corrupt_hours = 9;
+	session_timeout_corrupt_mins = 5;
+	session_timeout_corrupt_secs = 19;
+	out_reset();
+	send_basic_info();
+	CHECK(has("\"session_timeout\":200,\"session_timeout_corruptions\":3,"
+		  "\"session_timeout_corrupt_value\":51200,"
+		  "\"session_timeout_corrupt_uptime\":\"34d 09:05:19\",\"mac_address\":"),
+	      "the record is printed in full, in the form the syslog lines stamp");
+	CHECK(count("\"session_timeout") == 4 && balanced(), "the timeout and three record fields, valid JSON");
+	CHECK(slen <= TCP_OUTBUF_SIZE, "fits the buffer");
+}
+
 int main(void)
 {
 	printf("== httpd/page_impl.c JSON tests ==\n");
@@ -211,6 +249,7 @@ int main(void)
 	t_l2();
 	t_l2_page();
 	t_status_counters();
+	t_information_session();
 	printf("\n%d checks, %d failed\n", tests_run, tests_failed);
 	return tests_failed ? 1 : 0;
 }

@@ -18,6 +18,21 @@
  * Configurable with the "session" command, see cmd_parser.c. */
 __xdata uint16_t session_timeout = SESSION_TIMEOUT_DEFAULT;
 
+/* session_timeout has been seen changing on its own on live switches: 200
+ * became 51200 a few minutes after a boot, and an instance that had run 34
+ * days showed 55762. Whoever writes it is not identified. A guard word
+ * travels with the value; when the two disagree scan_header() puts the default
+ * back and records what it found, because the switch may have neither a serial
+ * cable nor a syslog server. The record is plain xdata and lasts until the
+ * next reboot. */
+__xdata uint16_t session_timeout_guard = SESSION_TIMEOUT_DEFAULT ^ SESSION_GUARD_XOR;
+__xdata uint16_t session_timeout_corruptions = 0;	/* how many times */
+__xdata uint16_t session_timeout_corrupt_value = 0;	/* the last value found */
+__xdata uint16_t session_timeout_corrupt_days = 0;	/* and the uptime then */
+__xdata uint8_t session_timeout_corrupt_hours = 0;
+__xdata uint8_t session_timeout_corrupt_mins = 0;
+__xdata uint8_t session_timeout_corrupt_secs = 0;
+
 #define CMARK_S 6
 
 #pragma codeseg BANK1
@@ -293,10 +308,35 @@ void send_ok(void)
 }
 
 
+/* Runs once per request, at the top of scan_header(): before the timeout is
+ * compared with the session's age, and before /information.json reports it.
+ * The "session" command writes the value and the guard together, so a
+ * disagreement means something else wrote one of them. */
+static void session_timeout_check(void)
+{
+	if ((session_timeout ^ session_timeout_guard) == SESSION_GUARD_XOR)
+		return;
+
+	session_timeout_corrupt_value = session_timeout;
+	session_timeout_corrupt_days = uptime_days;
+	session_timeout_corrupt_hours = uptime_hours;
+	session_timeout_corrupt_mins = uptime_mins;
+	session_timeout_corrupt_secs = uptime_secs;
+	if (session_timeout_corruptions != 0xffff)
+		session_timeout_corruptions++;
+	/* print_string() also puts the line into the syslog ring */
+	print_string("Web session timeout corrupted: ");
+	itoa_short(session_timeout);
+	print_string(" s, back to the default\n");
+	session_timeout = SESSION_TIMEOUT_DEFAULT;
+	session_timeout_guard = SESSION_TIMEOUT_DEFAULT ^ SESSION_GUARD_XOR;
+}
+
 __xdata uint8_t *scan_header(__xdata uint8_t * __xdata p)
 {
 	__xdata uint8_t *v;
 
+	session_timeout_check();
 	content_type = 0;
 	content_length = 0;
 	session = 0;

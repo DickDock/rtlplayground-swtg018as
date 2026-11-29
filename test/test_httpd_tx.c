@@ -38,6 +38,11 @@
 #define TCP_PSH 0x08
 #define TCP_ACK 0x10
 
+/* Uptime counters (rtlplayground.c): the session timeout guard stamps an
+ * event with them. */
+uint16_t uptime_days;
+uint8_t uptime_hours, uptime_mins, uptime_secs;
+
 /* Private HTTP states; the bench observes the real application's transitions. */
 #define TSTATE_NONE 0
 #define TSTATE_TX 1
@@ -114,6 +119,7 @@ void write_char_no_syslog(char c) { (void)c; }
 void print_string(const char *p) { (void)p; }
 void print_string_x(char *p) { (void)p; }
 void itoa(uint8_t v) { (void)v; }
+void itoa_short(uint16_t v) { (void)v; }
 void print_string_newline_no_syslog(const char *p) { (void)p; }
 void set_sys_led_state(uint8_t state) { (void)state; }
 void cmd_parser(void) { }
@@ -1016,6 +1022,86 @@ static void scenario_urg_get(void)
 	      "URG GET: the request is read inline and the file is served");
 }
 
+/* The session timeout has been seen changing on its own on live switches. A
+ * guard word travels with it and scan_header() checks the pair at the start of
+ * every request: when they disagree the default goes back and the event, the
+ * value found and the uptime are recorded for /information.json. */
+extern uint16_t session_timeout, session_timeout_guard, session_timeout_corruptions,
+	session_timeout_corrupt_value, session_timeout_corrupt_days;
+extern uint8_t session_timeout_corrupt_hours, session_timeout_corrupt_mins,
+	session_timeout_corrupt_secs;
+
+static void scenario_session_timeout_guard(void)
+{
+	/* The server closes the connection after every response, so each
+	 * request below gets a handshake of its own; the timeout, its guard and
+	 * the record live outside the connection and carry over. */
+#define SERVED() (first_body_mismatch() == -1)
+#define REPAIRED() (session_timeout == 200 && (session_timeout ^ session_timeout_guard) == 0x5A5A)
+
+	/* Control: nothing changed, nothing recorded. */
+	session_start(MSS_FULL);
+	session_timeout = 200;
+	session_timeout_guard = 200 ^ 0x5A5A;
+	session_timeout_corruptions = 0;
+	request_file(MSS_FULL);
+	drain(MSS_FULL);
+	CHECK(REPAIRED() && session_timeout_corruptions == 0,
+	      "session guard: an untouched timeout is left alone");
+	CHECK(SERVED(), "session guard: the control request is served");
+
+	/* Something writes the value behind the web server's back (51200 was
+	 * read on a live switch). The next request is served with the default
+	 * back, and the event is recorded. */
+	session_timeout = 51200;
+	uptime_days = 1; uptime_hours = 2; uptime_mins = 3; uptime_secs = 4;
+	session_start(MSS_FULL);
+	CHECK(session_timeout == 51200, "session guard: a handshake alone does not look at the pair");
+	request_file(MSS_FULL);
+	drain(MSS_FULL);
+	CHECK(REPAIRED(),
+	      "session guard: a changed timeout is back at the default with a matching guard");
+	CHECK(session_timeout_corruptions == 1 && session_timeout_corrupt_value == 51200,
+	      "session guard: the event and the value found are recorded");
+	CHECK(session_timeout_corrupt_days == 1 && session_timeout_corrupt_hours == 2 &&
+	      session_timeout_corrupt_mins == 3 && session_timeout_corrupt_secs == 4,
+	      "session guard: with the uptime of that moment");
+	CHECK(SERVED(), "session guard: the request that found it is served, file intact");
+
+	/* A wrong guard alone is a corruption too, even though the value looks
+	 * right: one of the two was overwritten. */
+	session_timeout_guard = 0;
+	session_start(MSS_FULL);
+	request_file(MSS_FULL);
+	drain(MSS_FULL);
+	CHECK(REPAIRED() && session_timeout_corruptions == 2 && session_timeout_corrupt_value == 200,
+	      "session guard: a wrong guard alone is counted once and repaired");
+
+	/* Written the way the "session" command writes it, with its guard: kept. */
+	session_timeout = 600;
+	session_timeout_guard = 600 ^ 0x5A5A;
+	session_start(MSS_FULL);
+	request_file(MSS_FULL);
+	drain(MSS_FULL);
+	CHECK(session_timeout == 600 && session_timeout_corruptions == 2,
+	      "session guard: a timeout written with its guard is kept, nothing recorded");
+
+	/* One corruption counts once, not once per request that follows. */
+	session_timeout = 0;
+	session_start(MSS_FULL);
+	request_file(MSS_FULL);
+	drain(MSS_FULL);
+	session_start(MSS_FULL);
+	request_file(MSS_FULL);
+	drain(MSS_FULL);
+	CHECK(REPAIRED() && session_timeout_corruptions == 3 && session_timeout_corrupt_value == 0,
+	      "session guard: one corruption counts once, not once per request");
+	CHECK(SERVED(), "session guard: still serving after all of it");
+
+#undef SERVED
+#undef REPAIRED
+}
+
 int main(int argc, char **argv)
 {
 	if (argc > 1 && !strcmp(argv[1], "-v"))
@@ -1048,6 +1134,7 @@ int main(int argc, char **argv)
 	scenario_mss_zero();
 	scenario_urg_inline();
 	scenario_urg_get();
+	scenario_session_timeout_guard();
 
 	printf("\n%s (%d failure%s)\n",
 	       failures ? "BENCH: FAILURES" : "BENCH: ALL PASS",
