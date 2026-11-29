@@ -143,10 +143,11 @@
   - `atoi_hex()`, which converts the hex arguments of `regget`, `regset`, `sdsget`, `sdsset`,
     `phyget`, `physet` and `bw`, stored every pair of digits into a four-byte array with no
     bound. The ninth digit of an argument landed in whatever xdata follows the array: on
-    SWTG018AS_A_V_2_0 that is `session_timeout`, which read 55762 and 51200 on two live
-    switches. The conversion stops at eight digits and at the first character that is not a
-    hex digit; `.` and `-` used to be taken for digits.  Port of upstream
-    logicog/RTLPlayground#630.
+    SWTG018AS_A_V_2_0 that is `session_timeout`. A twelve-digit argument reproduces, in the
+    emulator, the 55762 and 51200 that were read on the switch; there is no evidence that
+    such a command was ever run on it. The conversion stops at eight digits and at the first
+    character that is not a hex digit; `.` and `-` used to be taken for digits.  Port of
+    upstream logicog/RTLPlayground#630.
 - Web server
   - `session_timeout` was seen changing on its own on live switches (200 became 51200 a few
     minutes after a boot); whatever writes it is not identified. A guard word travels with the
