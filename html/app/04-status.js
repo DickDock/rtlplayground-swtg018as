@@ -73,6 +73,8 @@ function pollStatus(){
   }).catch(function(e){
     linkGap=true;
     statusNote(t(S.n?"d_stale":"d_fail"),true);
+    var hk=tabHooks[curTab];
+    if(hk&&hk.statusError)hk.statusError();
     throw e;
   });
 }

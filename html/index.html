@@ -689,6 +689,25 @@ button.caution:hover{background:var(--warn-dim);color:var(--warn);border-color:v
   .event-list li>.badge{max-width:100%;overflow-wrap:anywhere;white-space:normal;height:auto;min-height:22px}
 }
 
+/* Link status comes first; write controls and raw diagnostics stay folded. */
+.ls-overview{margin:0 0 15px}.ls-overview h2{margin:0 0 4px;font-size:21px;letter-spacing:-.02em}.ls-overview .note{margin:0}
+.ls-layout{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.ls-layout>*{min-width:0}
+.ls-panel-title{display:flex;align-items:center;gap:11px;padding-bottom:14px;border-bottom:1px solid var(--bd);margin-bottom:14px}
+.ls-panel-title h2{margin:0 0 3px;font-size:16px}.ls-panel-title p{margin:0;color:var(--fg2);font-size:12px;line-height:1.45}
+.ls-icon{display:grid;place-items:center;width:38px;height:38px;flex:none;border:1px solid var(--ac-bd);border-radius:11px;color:var(--ac);background:var(--sel)}
+.ls-icon svg{width:20px;height:20px}
+.ls-head,.ls-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px 9px;margin:0 0 9px;min-width:0}.ls-head strong{font-size:14px}
+.ls-group{background:var(--s2);border:1px solid var(--bd);padding:11px;border-radius:9px;margin-bottom:9px}.ls-group:last-child{margin-bottom:0}
+.ls-ports{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:7px;margin:8px 0 0}
+.ls-port{display:flex;flex-direction:column;gap:5px;align-items:flex-start;min-width:0;padding:8px 9px;background:var(--bg);border:1px solid var(--bd);border-radius:7px;line-height:1.35;overflow-wrap:anywhere}
+.ls-port .badge,.ls-head .badge{white-space:normal;line-height:1.35}
+.ls-port.ok{border-left:2px solid var(--ok)}.ls-port.warn{border-left:2px solid var(--warn)}.ls-port.bad{border-left:2px solid var(--bad)}
+.ls-port strong{font-size:12px}.ls-speed{font-size:11px;color:var(--fg2)}.ls-note{margin:6px 0;color:var(--fg2);font-size:12px;line-height:1.5}.ls-note.warning{color:var(--warn)}
+.ls-secondary{display:grid;gap:8px;margin:12px 0}.ls-fold{border:1px solid var(--bd);border-radius:9px;background:var(--s1)}
+.ls-fold > summary{min-height:42px;padding:11px 14px;font-weight:650;cursor:pointer;color:var(--fg2)}.ls-fold[open] > summary{border-bottom:1px solid var(--bd);margin-bottom:10px;color:var(--fg)}
+.ls-fold > .card,.ls-fold > .grid2{margin:0 10px 10px}
+@media(max-width:930px){.ls-layout{grid-template-columns:1fr}}
+@media(max-width:480px){.ls-ports{grid-template-columns:repeat(2,minmax(0,1fr))}.ls-overview h2{font-size:18px}.ls-panel-title{align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -861,29 +880,34 @@ button.caution:hover{background:var(--warn-dim);color:var(--warn);border-color:v
     </section>
 
     <section class="tab" id="tab-links">
-      <div class="section-links" role="group" data-i18n-a="c_jump">
-        <span class="section-hint" data-i18n="c_jump">On this page</span>
-        <button type="button" data-jump="link-groups" data-i18n="nav_lag">Link aggregation</button>
-        <button type="button" data-jump="link-lacp" data-i18n="lacp_heading">LACP (802.3ad)</button>
-        <button type="button" data-jump="link-stp" data-i18n="stp_title">Spanning tree</button>
-        <button type="button" data-jump="link-state" data-i18n="stp_status">Port status</button>
+      <div class="ls-overview">
+        <h2 data-i18n="ls_overview">Live link status</h2>
+        <p class="note" data-i18n="ls_overview_hint">See what is active before opening settings.</p>
       </div>
-      <div class="card"><h2 data-i18n="nav_lag" id="link-groups" tabindex="-1">Link aggregation</h2>
+      <div class="ls-layout">
+        <section class="card ls-panel" aria-labelledby="lag-summary-title">
+          <div class="ls-panel-title"><span class="ls-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7H6a5 5 0 0 0 0 10h3m6-10h3a5 5 0 0 1 0 10h-3M8 12h8"/></svg></span>
+          <div><h2 id="lag-summary-title" data-i18n="nav_lag">Link aggregation</h2><p data-i18n="ls_lag_hint">Which ports are contributing to each aggregated link.</p></div></div>
+          <div id="lag-summary"><p class="ls-note" data-i18n="c_loading">Loading…</p></div>
+        </section>
+        <section class="card ls-panel" aria-labelledby="stp-summary-title">
+          <div class="ls-panel-title"><span class="ls-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v7m-7 6v-6h14v6M9 4h6m-13 13h6v4H2zm14 0h6v4h-6z"/></svg></span>
+          <div><h2 id="stp-summary-title" data-i18n="stp_title">Spanning tree</h2><p data-i18n="ls_stp_hint">Root bridge, port roles, and loop prevention.</p></div></div>
+          <div id="stp-summary"><p class="ls-note" data-i18n="c_loading">Loading…</p></div>
+        </section>
+      </div>
+      <div class="ls-secondary">
+      <details class="ls-fold" id="link-groups"><summary data-i18n="ls_edit_lag">Aggregation settings</summary>
+      <div class="card"><h2 data-i18n="nav_lag">Link aggregation</h2>
         <p class="note" style="margin:0 0 12px" data-i18n="lag_desc">Bundle several ports into one logical link for more bandwidth and redundancy.</p>
-        <button class="ctl pri" id="lagnew" data-i18n="lag_new">New aggregation group</button>
+        <button class="ctl pri" id="lagnew" disabled data-i18n="lag_new">New aggregation group</button>
       </div>
       <div id="lagwrap" class="grid2"></div>
-      <div class="card"><h2 data-i18n="lacp_heading" id="link-lacp" tabindex="-1">LACP (802.3ad)</h2>
-        <div class="scrollx"><table class="t" id="lacptbl">
-          <thead><tr><th data-i18n="c_port">Port</th><th>LAG</th><th data-i18n="lacp_actor">Actor</th><th data-i18n="lacp_partner">Partner</th><th data-i18n="lacp_rxstate">RX state</th><th class="num" data-i18n="lacp_rx">LACPDUs received</th><th data-i18n="lacp_psys">Partner system</th></tr></thead>
-          <tbody></tbody></table></div>
-        <p class="empt" id="lacpempty" style="display:none" data-i18n="lacp_off">LACP is not enabled on any group.</p>
-        <p class="note" data-i18n="lag_note">A LAG needs at least one member to be saved in the startup config; applying an empty group clears it.</p>
-      </div>
-
-      <div class="card"><h2 id="link-stp" tabindex="-1"><span data-i18n="stp_title">Spanning tree</span> <span class="hint" data-i18n="stp_h">RSTP, 802.1w</span></h2>
+      </details>
+      <details class="ls-fold" id="link-stp"><summary data-i18n="ls_edit_stp">Spanning tree settings</summary>
+      <div class="card"><h2><span data-i18n="stp_title">Spanning tree</span> <span class="hint" data-i18n="stp_h">RSTP, 802.1w</span></h2>
         <label class="row"><span class="lb" data-i18n="c_enabled">Enabled</span>
-          <span class="switch"><input type="checkbox" id="stpen"><i></i></span></label>
+          <span class="switch"><input type="checkbox" id="stpen" disabled><i></i></span></label>
         <p class="small mono" id="stpids" data-i18n="c_loading">loading…</p>
         <div class="hrow actionbar" id="stpbridge">
           <label><span class="small mut" data-i18n="stp_version">Version</span><br><select class="in" id="stpver"><option value="rstp">RSTP</option><option value="stp" data-i18n="stp_v_stp">STP compatible</option></select></label>
@@ -893,7 +917,7 @@ button.caution:hover{background:var(--warn-dim);color:var(--warn);border-color:v
           <label><span class="small mut" data-i18n="stp_fwd">Forward delay [s]</span><br><input class="in sm" id="stpfwd" type="number" min="4" max="30"></label>
           <label><span class="small mut" data-i18n="stp_txhold">TX hold</span><br><input class="in sm" id="stptxhold" type="number" min="1" max="10"></label>
         </div>
-        <div class="hrow" style="margin:10px 0 0"><button class="ctl pri" id="stpbapply" data-i18n="stp_bridge_apply">Apply bridge settings</button></div>
+        <div class="hrow" style="margin:10px 0 0"><button class="ctl pri" id="stpbapply" disabled data-i18n="stp_bridge_apply">Apply bridge settings</button></div>
         <p class="note" data-i18n="stp_prio_note">Lower priority wins the root election (default 8 = 32768). Settings apply immediately; use Save to flash to keep them.</p>
       </div>
       <div class="card"><h2 data-i18n="stp_portcfg">Port configuration</h2>
@@ -902,10 +926,22 @@ button.caution:hover{background:var(--warn-dim);color:var(--warn);border-color:v
           <tbody></tbody></table></div>
         <p class="note" data-i18n="stp_port_note">Edge ports forward immediately and cause no topology change; Auto treats a port as edge after 3 s without BPDUs, and any received BPDU revokes it. Path cost 0 = automatic.</p>
       </div>
-      <div class="card"><h2 data-i18n="stp_status" id="link-state" tabindex="-1">Port status</h2>
+      </details>
+      <details class="ls-fold" id="link-diagnostics"><summary data-i18n="ls_diagnostics">Protocol diagnostics</summary>
+      <div class="card"><h2 data-i18n="lacp_heading">LACP (802.3ad)</h2>
+        <div class="scrollx"><table class="t" id="lacptbl">
+          <thead><tr><th data-i18n="c_port">Port</th><th>LAG</th><th data-i18n="lacp_actor">Actor</th><th data-i18n="lacp_partner">Partner</th><th data-i18n="lacp_rxstate">RX state</th><th class="num" data-i18n="lacp_rx">LACPDUs received</th><th data-i18n="lacp_psys">Partner system</th></tr></thead>
+          <tbody></tbody></table></div>
+        <p class="empt" id="lacpempty" style="display:none" data-i18n="lacp_off">LACP is not enabled on any group.</p>
+        <p class="note" data-i18n="lag_note">A LAG needs at least one member to be saved in the startup config; applying an empty group clears it.</p>
+      </div>
+
+      <div class="card"><h2 data-i18n="stp_status">Port status</h2>
         <div class="scrollx"><table class="t" id="stpstat">
           <thead><tr><th data-i18n="c_port">Port</th><th data-i18n="stp_role">Role</th><th data-i18n="c_state">State</th><th data-i18n="stp_db">Designated bridge</th><th data-i18n="stp_dp">Designated port</th><th data-i18n="stp_dc">Designated cost</th><th data-i18n="stp_oedge">Oper. edge</th><th data-i18n="stp_op2p">Oper. P2P</th></tr></thead>
           <tbody></tbody></table></div>
+      </div>
+      </details>
       </div>
     </section>
 

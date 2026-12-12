@@ -284,40 +284,43 @@ test("页面切换: dash → ports → vlan 共享轮询不叠加",async()=>{
   assert.equal(requests.length,2);assert.equal(clock.timers.size,0);
 });
 
-// ---------- LAG 竞态 ----------
-// 加载真实 04-status(needPorts 原样),用例只覆盖 pollStatus/buildLag/lagLoad。
+// ---------- Link status poller lifecycle ----------
 function lagHarness(extra){
-  return harness(extra,[...CORE,"04-status.js","14-links.js"]);
+  return harness(extra,[...CORE,"04-status.js","14-links.js","14a-lag-summary.js","14b-stp-summary.js"]);
 }
-test("LAG: needPorts pending 时离页，旧 callback 不得 start",async()=>{
-  const pending=[];let builds=0,loads=0;
-  const {ctx,clock}=lagHarness({
-    pollStatus:()=>{const d=deferred();pending.push(d);return d.promise},
-    buildLag:()=>{builds++},lagLoad:()=>{loads++;return Promise.resolve()}});
-  ctx.S.n=0;ctx.showTab("links");ctx.showTab("system");pending[0].resolve();await flush();
-  assert.equal(builds,0);assert.equal(loads,0);assert.equal(clock.timers.size,0);
+test("Links: first status failure retries and starts LAG once ports arrive",async()=>{
+  let reads=0,builds=0,loads=0;
+  const {ctx,clock}=lagHarness({getJSON:async url=>{
+    if(url!=="/status.json")throw Error("fixture only serves status");
+    if(++reads===1)throw Error("temporary failure");
+    return [{portNum:1,logPort:0,link:3,enabled:1}];
+  },buildStrip:()=>{},updateStrip:()=>{},lagDots:()=>{},buildLag:()=>{builds++},
+  lagLoad:async()=>{loads++}});
+  ctx.showTab("links");await flush();
+  assert.equal(reads,1);assert.equal(builds,0);assert.equal(loads,0);
+  clock.advance(2500);await flush();
+  assert.equal(reads,2);assert.equal(builds,1);assert.equal(loads,1);
+  ctx.showTab("system");clock.advance(12000);await flush();
+  assert.equal(reads,2);assert.equal(clock.timers.size,0);
 });
-test("LAG: pending leave-return 后旧 callback 不能冒充新进入",async()=>{
-  const pending=[];let builds=0,starts=0,loads=0;
-  const {ctx,clock}=lagHarness({
-    pollStatus:()=>{const d=deferred();pending.push(d);return d.promise},
-    buildLag:()=>{builds++},lagLoad:()=>{loads++;return Promise.resolve()}});
-  const start=ctx.lagPoller.start;
-  ctx.lagPoller.start=function(){starts++;return start.call(this)};
-  ctx.S.n=0;ctx.showTab("links");ctx.showTab("system");ctx.showTab("links");
-  ctx.S.n=1;pending[1].resolve();await flush();pending[0].resolve();await flush();
-  // 同页的 stpPoller 也在跑:结束时 lag + stp 各一个 timer。
-  assert.equal(builds,1);assert.equal(starts,1);assert.equal(loads,1);assert.equal(clock.timers.size,2);
-  ctx.showTab("system");
+
+test("Links: pending status after leaving cannot start aggregation",async()=>{
+  const pending=deferred();let builds=0;
+  const {ctx,clock}=lagHarness({getJSON:url=>url==="/status.json"?pending.promise:Promise.reject(Error()),
+    buildStrip:()=>{},updateStrip:()=>{},buildLag:()=>{builds++}});
+  ctx.showTab("links");await flush();ctx.showTab("system");
+  pending.resolve([{portNum:1,logPort:0,link:3,enabled:1}]);await flush();
+  assert.equal(builds,0);assert.equal(clock.timers.size,0);
 });
-test("LAG: 快速离页重返等待已开始的 lagLoad",async()=>{
+
+test("LAG: quick leave and return waits for the active poll",async()=>{
   const requests=[];
   const {ctx,clock}=lagHarness({lagLoad:()=>{const d=deferred();requests.push(d);return d.promise}});
-  // 已有端口快照才能实际启动 lagLoad；默认 fetch 返回的 [] 不是有效状态。
   ctx.S.n=1;
   ctx.showTab("links");await flush();ctx.showTab("system");ctx.showTab("links");await flush();
   assert.equal(requests.length,1);requests[0].resolve();await flush();assert.equal(requests.length,2);
-  requests[1].resolve();await flush();assert.equal(clock.timers.size,2);ctx.showTab("system");
+  requests[1].resolve();await flush();assert.equal(clock.timers.size,3);
+  ctx.showTab("system");assert.equal(clock.timers.size,0);
 });
 
 // ---------- 计数器 modal ----------
