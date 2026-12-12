@@ -17,7 +17,11 @@ var CONF_RULES=[
   {re:/^syslog\s+ip\s+(\d{1,3}\.){3}\d{1,3}$/,ow:/^syslog\s+ip\b/},
   {re:/^syslog\s+port\s+\d{1,5}$/,ow:/^syslog\s+port\b/},
   {re:/^session\s+\d{1,5}$/,ow:/^session\b/},
-  {re:/^passwd\s+\S+$/,ow:/^passwd\b/},
+  {re:/^passwd +\S.*$/,ow:/^passwd\b/},
+  {re:/^mac\s+(?:[\da-fA-F]{2}[:-]){5}[\da-fA-F]{2}$/,ow:/^mac\b/},
+  {re:/^(snmp)\s+(on|off)$/,tg:1},
+  {re:/^snmp\s+community\s+\S{1,16}$/,ow:/^snmp\s+community\b/},
+  {re:/^snmp\s+(contact|location)(?:\s+.*)?$/,ow:/^snmp\s+(contact|location)\b/},
   {re:/^hostname\s+\S{1,23}$/,ow:/^hostname\b/},
   {re:/^vlan\s+\d{1,4}\s+d$/},
   {re:/^vlan\s+\d{1,4}\s+mgmt$/,ow:/^vlan\s+\d{1,4}\s+mgmt$/},
@@ -65,18 +69,39 @@ function isConfCmd(line){
   for(var i=0;i<CONF_RULES.length;i++)if(CONF_RULES[i].re.test(line))return true;
   return false;
 }
+// Keep the CLI password's internal spaces: the parser takes the full suffix.
+function confLine(s){
+  return /^ *passwd +/.test(s)?s.replace(/^ *passwd +/,"passwd "):s.trim().replace(/\s+/g," ");
+}
+function hasConfCmd(cmd){
+  return cmd.split(/[\r\n]+/).some(function(l){return isConfCmd(confLine(l))});
+}
+function cmdLabel(cmd){
+  return cmd.replace(/^[ \t]*(passwd|snmp[ \t]+community)\b[^\r\n]*/gm,"$1 […]");
+}
+function invalidPassword(txt){
+  return txt.split(/\r?\n/).some(function(line){
+    if(!/^ *passwd(?: |$)/.test(line))return false;
+    var p=line.replace(/^ *passwd */,"");
+    return !p||new Blob([p]).size>20;
+  });
+}
 function setDirty(d){
   S.dirty=d;
   var el=$("dirty");
   if(el)el.classList.toggle("show",d);
 }
 function postCmd(cmd,quiet){
+  var label=cmdLabel(cmd);
   return api("/cmd",{method:"POST",body:cmd}).then(function(r){
-    if(!r.ok)throw new Error(((r.body||"").split("\n")[0])||t("t_rejected",{c:cmd}));
-    if(isConfCmd(cmd.trim()))setDirty(true);
-    if(!quiet)toast(t("t_applied",{c:cmd}),"ok");
+    if(!r.ok)throw new Error((label===cmd&&(r.body||"").split("\n")[0])||t("t_rejected",{c:label}));
+    if(hasConfCmd(cmd))setDirty(true);
+    if(!quiet)toast(t("t_applied",{c:label}),"ok");
     return r;
-  },function(e){toast(e.message||t("t_failed",{c:cmd}),"err");throw e;});
+  }).catch(function(e){
+    var msg=label===cmd&&e.message||t("t_failed",{c:label});
+    toast(msg,"err");throw new Error(msg);
+  });
 }
 function postCmds(list){
   var p=Promise.resolve();
@@ -89,7 +114,7 @@ function mergeConf(base,texts){
   function drop(rx){conf=conf.filter(function(c){return!rx.test(c)})}
   texts.forEach(function(txt){
     txt.split(/\r?\n/).forEach(function(line){
-      line=line.trim().replace(/\s+/g," ");
+      line=confLine(line);
       if(!line)return;
       var m,i;
       if((m=line.match(/^vlan (\d{1,4}) d$/))){drop(new RegExp("^vlan "+m[1]+"( |$)"));return;}
@@ -171,12 +196,13 @@ function writeConfig(txt,title,fromLog){
     var v=cfgText(ed.value),bytes=new Blob([v]).size,long=cfgLongLine(v);
     var unknown=v.split("\n").filter(function(l){return l.trim()&&!isConfCmd(l.trim().replace(/\s+/g," "))});
     info.textContent=t("cw_info",{n:bytes});
-    ok.disabled=bytes>2048||!!long;
+    var badPassword=invalidPassword(v);
+    ok.disabled=bytes>2048||!!long||badPassword;
     warn.style.color=ok.disabled?"var(--bad)":"var(--warn)";
-    warn.textContent=bytes>2048?t("cw_toolarge"):long?t("cw_longline",long):(unknown.length?t("cw_unknown")+unknown.join(" | "):"");
+    warn.textContent=bytes>2048?t("cw_toolarge"):long?t("cw_longline",long):badPassword?t("sy_pw_len"):(unknown.length?t("cw_unknown")+unknown.map(cmdLabel).join(" | "):"");
     prev.style.display=unknown.length?"":"none";
     if(unknown.length)prev.innerHTML=v.split("\n").map(function(l){
-      return l.trim()&&!isConfCmd(l.trim().replace(/\s+/g," "))?"<u>"+esc(l)+"</u>":esc(l);
+      return l.trim()&&!isConfCmd(confLine(l))?"<u>"+esc(cmdLabel(l))+"</u>":esc(cmdLabel(l));
     }).join("\n");
   }
   ed.addEventListener("input",refresh);refresh();
@@ -186,28 +212,30 @@ function doWriteConfig(txt,fromLog){
   var form=new FormData();
   form.append("configuration",new Blob([txt],{type:"application/octet-stream"}),"config.txt");
   toast(t("cw_writing"));
-  api("/config",{method:"POST",body:form}).then(function(r){
+  return api("/config",{method:"POST",body:form}).then(function(r){
     if(!r.ok)throw new Error(t("cw_failed",{n:r.status}));
     return getText("/config");
   }).then(function(back){
-    back=back.replace(/\0[\s\S]*$/,"").replace(/\r\n/g,"\n").trim();
-    if(back!==txt.trim())throw new Error(t("cw_verify_fail"));
-    if(!fromLog)return false;
-    return api("/cmd_log_clear").then(function(){return true},function(){return true});
-  }).then(function(cleared){
-    if(cleared)setDirty(false);
+    back=back.replace(/\0[\s\S]*$/,"").replace(/\r\n/g,"\n");
+    if(cfgText(back)!==cfgText(txt))throw new Error(t("cw_verify_fail"));
     $("cfgedit").value=txt;cfgBytes();cfgParseKnown(txt);
+    if(!fromLog)return;
+    return api("/cmd_log_clear",{cache:"no-store"}).then(function(r){
+      if(!r.ok)throw new Error();
+      setDirty(false);
+    }).catch(function(){
+      setDirty(true);
+      throw new Error(t("cw_clear_fail"));
+    });
+  }).then(function(){
     toast(t("cw_saved"),"ok");
   }).catch(function(e){toast(e.message||String(e),"err")});
 }
 function saveRun(){
   toast(t("cw_collect"));
-  Promise.all([
-    getText("/config").catch(function(){return""}),
-    getText("/cmd_log").catch(function(){return""}),
-  ]).then(function(r){
-    var cur=r[0].replace(/\0[\s\S]*$/,"").split(/\r?\n/).map(function(l){return l.trim().replace(/\s+/g," ")}).filter(Boolean);
+  return Promise.all([getText("/config"),getText("/cmd_log")]).then(function(r){
+    var cur=r[0].replace(/\0[\s\S]*$/,"").split(/\r?\n/).map(confLine).filter(Boolean);
     var merged=mergeConf(cur,[r[1].replace(/\0[\s\S]*$/,"")]);
     writeConfig(merged.join("\n"),t("cw_save_title"),true);
-  });
+  },function(){toast(t("cw_read_fail"),"err")});
 }

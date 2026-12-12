@@ -31,6 +31,7 @@ import argparse
 import os
 import re
 import sys
+from pathlib import Path
 
 # Files intentionally compiled into the resident HOME area (CSEG).
 # Interrupt service routines and the flash driver MUST stay here: flash
@@ -113,15 +114,15 @@ def main():
         mod = os.path.splitext(os.path.basename(path))[0]
         with open(path, encoding="utf-8", errors="replace") as f:
             text = f.read()
-        code = re.search(r"^\#pragma\s+codeseg\s+(\S+)", text, re.M)
-        const = re.search(r"^\#pragma\s+constseg\s+(\S+)", text, re.M)
+        # Check both the bridge and the regular branch, not just the first.
+        code = re.findall(r"^[ \t]*#pragma\s+codeseg\s+(\S+)", text, re.M)
+        const = re.findall(r"^[ \t]*#pragma\s+constseg\s+(\S+)", text, re.M)
         has_isr = "__interrupt" in text
-        if code and const and code.group(1) != const.group(1):
-            failures.append(f"{path}: codeseg={code.group(1)} but "
-                            f"constseg={const.group(1)}; __code literals "
-                            f"would be read through the wrong PSBANK")
+        if code != const:
+            failures.append(f"{path}: codeseg={code} but constseg={const}; "
+                            f"__code literals would be read through the wrong PSBANK")
         if code:
-            bank = code.group(1)
+            bank = ", ".join(code)
             if has_isr:
                 failures.append(f"{path}: __interrupt in banked module "
                                 f"{bank}; ISR must stay in HOME")
@@ -133,22 +134,24 @@ def main():
 
     # --- map + asm cross-area call check (4) ---
     map_path = os.path.join(args.build_dir, "rtlplayground.map")
-    ranges, syms = (None, {})
+    ranges, syms = ([], {})
     if os.path.exists(map_path):
         ranges, syms = parse_map(map_path)
+        if not ranges:
+            failures.append(f"no linked code areas found: {map_path}")
     else:
         failures.append(f"map not found: {map_path}")
 
     if ranges:
         stats = {"lcall": 0, "home": 0, "same": 0}
-        for fname in sorted(os.listdir(args.build_dir)):
-            if not fname.endswith(".asm"):
-                continue
-            module = fname[:-4]
+        asm_files = sorted(Path(args.build_dir).rglob("*.asm"))
+        if not asm_files:
+            failures.append(f"no assembly files found: {args.build_dir}")
+        for asm_path in asm_files:
+            fname = asm_path.relative_to(args.build_dir)
             areas = set()
             plain = 0
-            with open(os.path.join(args.build_dir, fname),
-                      encoding="latin-1") as f:
+            with asm_path.open(encoding="latin-1") as f:
                 for line in f:
                     m = AREA_RE.match(line)
                     if m and "(CODE)" in line:
@@ -188,7 +191,7 @@ def main():
                     f"{fname}: {plain} plain call(s) but no code area "
                     f"recognised; its bank is unknown and none of them "
                     f"was checked")
-        print(f"banking: {stats['lcall']} plain calls "
+        print(f"banking: {len(asm_files)} modules, {stats['lcall']} plain calls "
               f"({stats['home']} to HOME, {stats['same']} same-bank)")
 
     # --- HOME size budget (everything linked below 0x4000) ---

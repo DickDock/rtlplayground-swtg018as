@@ -1459,16 +1459,23 @@ void parse_rnd(void)
 
 void parse_passwd(void)
 {
-	// cmd_words_len can be more then 2 if a SPACE in the password.
+	/* The Web UI sends UTF-8. Count bytes, and never partially change a
+	 * live password. Older saved configs may contain a longer value:
+	 * replay their former 20-byte prefix rather than fall back to the
+	 * factory password on upgrade. */
 	if (cmd_words_len >= 2) {
-		uint8_t i = cmd_words_b[1];		
-		uint8_t c = 0;
-		uint8_t j = 0;
-		do {
-			c = cmd_buffer[i++];
-			passwd[j++] = c;
-		} while (c != NUL && j < 20);
-		passwd[j] = NUL;
+		uint8_t i = cmd_words_b[1];
+		uint8_t n = strlen_x((__xdata char *)&cmd_buffer[i]);
+		if (n >= sizeof(passwd)) {
+			if (save_cmd) {
+				cmd_error("Password exceeds 20 bytes\n");
+				return;
+			}
+			n = sizeof(passwd) - 1;
+			print_string("Legacy password limited to 20 bytes\n");
+		}
+		memcpy(passwd, &cmd_buffer[i], n);
+		passwd[n] = NUL;
 		return;
 	}
 	cmd_error("Missing password\n");
@@ -1736,9 +1743,7 @@ static void parse_snmp(void)
 	if (cmd_words_len < 2) {
 		print_string("SNMP is ");
 		if (snmp_state.enabled) {
-			print_string("enabled, community \"");
-			print_string_x(snmp_state.community);
-			print_string("\", contact \"");
+			print_string("enabled, contact \"");
 			print_string_x(snmp_state.contact);
 			print_string("\", location \"");
 			print_string_x(snmp_state.location);
@@ -1755,9 +1760,7 @@ static void parse_snmp(void)
 		snmp_stop();
 	} else if (cmd_compare(1, "community")) {
 		if (cmd_words_len < 3) {
-			print_string("Current SNMP community: \"");
-			print_string_x(snmp_state.community);
-			print_string("\"\n");
+			print_string("SNMP community configured (hidden)\n");
 		} else if (cmd_words_len == 3) {
 			snmp_arg = &cmd_buffer[cmd_words_b[2]];
 			if (snmp_set_community())
@@ -1810,7 +1813,7 @@ void parse_session(void)
 		 * 65535; a zero-second timeout is not useful either, so both
 		 * tests are needed. */
 		if (!atoi_short(cmd_words_b[1]) || !atoi_results_short) {
-			print_string("Must be 1-65535 s\n");
+			cmd_error("Must be 1-65535 s\n");
 			return;
 		}
 		session_timeout = atoi_results_short;
@@ -1831,8 +1834,6 @@ void cmd_tokenize(void) __banked
 {
 #ifdef DEBUG
 	print_string("Tokenizing command\n");
-	print_string_x(&cmd_buffer[0]);
-	write_char('<'); write_char('\n');
 #endif
 	err_status = ERR_OK;
 	uint8_t line_ptr = 0;
@@ -1915,8 +1916,6 @@ void cmd_parser(void) __banked
 #ifdef DEBUG
 	print_long(ticks);
 	print_string("Parsing command\n");
-	print_string_x(&cmd_buffer[0]);
-	write_char('<'); write_char('\n');
 	print_string("CMD-words: ");
 	print_byte(cmd_words_len); write_char(' ');
 	print_byte(cmd_words_b[0]); write_char(' ');
@@ -1984,9 +1983,10 @@ void cmd_parser(void) __banked
 				}
 				write_char('\n');
 			} else {
-				if (dhcp_state.state)
-					dhcp_stop();
-				if (parse_ip(cmd_words_b[1]) != 0) {
+				if (cmd_words_len == 2 && parse_ip(cmd_words_b[1]) != 0) {
+					/* Do not tear down an active lease on a rejected edit. */
+					if (dhcp_state.state)
+						dhcp_stop();
 					uip_ipaddr(&uip_hostaddr, ip[0], ip[1], ip[2], ip[3]);
 					print_string("Setting ip: ");
 					print_ip(ip); write_char('\n');
@@ -2146,8 +2146,9 @@ void cmd_parser(void) __banked
 //				print_short(p); write_char(' ');
 				if (!cmd_history[p] || cmd_history[p] == '\n')
 					found_begin = 1;
+				/* History is a persistence input; never relay it to syslog. */
 				if (found_begin && cmd_history[p])
-					write_char(cmd_history[p]);
+					write_char_no_syslog(cmd_history[p]);
 				p = (p + 1) & CMD_HISTORY_MASK;
 			}
 		} else if (cmd_compare(0, "ingress")) {
@@ -2216,9 +2217,7 @@ void execute_config(void) __banked
 		do {
 			if (cmd_idx >= (CMD_BUF_SIZE - 1)) {
 				cmd_buffer[cmd_idx] = NUL;
-				print_string("ERROR: Command too long, skipped: ");
-				print_string_x(cmd_buffer);
-				write_char('\n');
+				print_string("ERROR: Command too long, skipped\n");
 				cmd_idx = 0;
 				skipping = 1;
 			}
@@ -2284,9 +2283,7 @@ void execute_commands(__xdata uint8_t *p) __banked {
 				cmd_buffer[cmd_idx++] = *p;
 			} else {
 				cmd_buffer[CMD_BUF_SIZE - 1] = NUL;
-				print_string("ERROR: Command too long: ");
-				print_string_x(cmd_buffer);
-				write_char('\n');
+				print_string("ERROR: Command too long\n");
 				err_status = ERR_CMD_TOO_LONG;
 				return;
 			}

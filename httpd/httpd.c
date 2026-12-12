@@ -79,7 +79,7 @@ __xdata uint16_t content_length;
 
 // Global variables holding POST state
 __xdata uint16_t bindex; // Current index into the boundary
-__xdata uint8_t verify_crc;
+__xdata uint8_t fw_end_dashes;
 __xdata uint32_t max_upload;
 __xdata uint16_t short_parsed;
 
@@ -120,6 +120,8 @@ inline uint8_t is_separator(uint8_t c)
 void httpd_init(void) __banked
 {
 	config_upload = 0; // xdata is not zeroed by the startup code
+	session_id[0] = NUL;
+	authenticated = 0;
 	// Start listening to port 80
 	uip_listen(HTONS(80));
 	// Not through uip_conn: it only points at a connection while uIP is
@@ -343,7 +345,6 @@ __xdata uint8_t *scan_header(__xdata uint8_t * __xdata p)
 	authenticated = 0;
 
 	while (!strstart(p, "\r\n\r\n")) {
-		dbg_char(*p);
 		if (!*p)
 			break;
 		p++;
@@ -471,18 +472,21 @@ static uint8_t config_take(void)
 					return 2;
 				cfg_run = 0;
 				for (cfg_i = cfg_body; cfg_i < cfg_end; cfg_i++) {
+					if (!config_buf[cfg_i])
+						return 2;
 					if (config_buf[cfg_i] == '\n')
 						cfg_run = 0;
 					else if (++cfg_run >= CMD_BUF_SIZE - 1)
 						return 2;
 				}
+				if (flash_size < CONFIG_START + CONFIG_LEN)
+					return 2;
 				config_buf[cfg_end] = 0;
 				flash_region.addr = CONFIG_START;
 				flash_sector_erase();
 				flash_region.addr = CONFIG_START;
 				flash_region.len = cfg_end - cfg_body + 1;
-				flash_write_bytes(config_buf + cfg_body);
-				return 1;
+				return flash_write_verified(config_buf + cfg_body) ? 1 : 2;
 			}
 			cfg_hdr++;
 		}
@@ -536,42 +540,36 @@ uint8_t stream_upload(void)
 			s->tstate = TSTATE_POST;
 			return 1;
 		}
-		// Have we reached the end of the part?
+		/* Only a closing delimiter ends an image. Its two dashes can
+		 * arrive in distinct TCP segments. All legal sizes are page
+		 * aligned: a tail is never written, nor is a text terminator. */
 		if (!boundary[bindex]) {
-			s->tstate = TSTATE_NONE;
-			dbg_string("len 2: "); dbg_short(write_len); dbg_char(' ');
-			flash_region.addr = uptr;
-			flash_region.len = write_len;
-			flash_write_bytes(flash_buf);
-			uptr += write_len;
-			write_len = 0;
-			if (verify_crc) {
-				dbg_string("CRC16: "); dbg_short(crc_final); dbg_char('\n');
-				// Both bodies are 33 bytes; Content-Length lets the
-				// browser complete the response without waiting for
-				// the connection close (which a reset would swallow)
-				if (crc_final == 0xb001) {
-					print_string("Checksum OK.\nUpload to flash done, will reset!\n");
-					slen = strtox(outbuf, "HTTP/1.1 200 OK\r\nContent-Length: 33\r\n"
-						"Content-Type: text/plain\r\n\r\n"
-						"OK: checksum verified, rebooting\n");
-					// Reset once the response is fully ACKed
-					fw_reset_pending = 1;
-				} else {
-					print_string("Checksum incorrect! Aborting.\n");
-					slen = strtox(outbuf, "HTTP/1.1 400 Bad Request\r\nContent-Length: 33\r\n"
-						"Content-Type: text/plain\r\n\r\n"
-						"NO: checksum failed, not applied\n");
-				}
-			}
-			// Make sure there is a 0 at the end of the uploaded data
-			flash_buf[0] = 0;
-			flash_region.addr = uptr;
+			if (upload_settings.p[upload_settings.bptr++] != '-')
+				goto reject;
+			if (++fw_end_dashes < 2)
+				continue;
+			if (write_len || crc_final != 0xb001)
+				goto reject;
+			if (uptr == FIRMWARE_UPLOAD_START + FIRMWARE_IMAGE_SIZE)
+				flash_buf[0] = FW_STAGE_FULL;
+#ifdef BRIDGE_LAYOUT
+			else if (uptr == FIRMWARE_UPLOAD_START + FIRMWARE_IMAGE_SIZE / 2)
+				flash_buf[0] = FW_STAGE_LEGACY;
+#endif
+			else
+				goto reject;
+
+			// First byte stays erased until every page has been verified.
+			flash_region.addr = FIRMWARE_UPLOAD_START;
 			flash_region.len = 1;
-			flash_write_bytes(flash_buf);
-			if (upload_settings.bptr >= upload_settings.plen)
-				return 0;
-			return 1;
+			if (!flash_write_verified(flash_buf))
+				goto reject;
+			s->tstate = TSTATE_NONE;
+			slen = strtox(outbuf, "HTTP/1.1 200 OK\r\nContent-Length: 33\r\n"
+				"Content-Type: text/plain\r\n\r\n"
+				"OK: checksum verified, rebooting\n");
+			fw_reset_pending = 1;
+			return 0;
 		}
 		if (upload_settings.p[upload_settings.bptr] == boundary[bindex]) {
 			if (!bindex)
@@ -585,31 +583,31 @@ uint8_t stream_upload(void)
 				write_len += bindex;
 				bindex = 0;
 			}
-			crc16_bank1(upload_settings.p + upload_settings.bptr);
-			flash_buf[write_len++] = upload_settings.p[upload_settings.bptr++];
+			// The mismatching byte can itself start the delimiter
+			// (e.g. a binary image whose final CRC byte is CR).
+			if (upload_settings.p[upload_settings.bptr] == boundary[0]) {
+				crc_final = crc_value;
+				bindex = 1;
+			} else {
+				flash_buf[write_len++] = upload_settings.p[upload_settings.bptr];
+			}
+			crc16_bank1(upload_settings.p + upload_settings.bptr++);
 			if (write_len >= FLASH_PAGE_SIZE) {
-				/* The staged image spans FIRMWARE_UPLOAD_START to twice that,
-				 * the span check_and_flash_update_image() reads back. Nothing
-				 * else bounds uptr: a body whose closing boundary never arrives
-				 * keeps writing, and on a flash exactly this size the address
-				 * wraps onto the running image at zero. */
-				if (uptr >= (uint32_t)FIRMWARE_UPLOAD_START * 2) {
-					print_string("Upload runs past the image area! Aborting.\n");
-					slen = strtox(outbuf, "HTTP/1.1 400 Bad Request\r\nContent-Length: 30\r\n"
-						"Content-Type: text/plain\r\n\r\n"
-						"NO: upload exceeds image area\n");
-					s->tstate = TSTATE_NONE;
-					return 0;
+				if (uptr > FIRMWARE_UPLOAD_START + FIRMWARE_IMAGE_SIZE - FLASH_PAGE_SIZE)
+					goto reject;
+				if (uptr == FIRMWARE_UPLOAD_START) {
+					if (flash_buf[0] != 0 || flash_buf[1] != 0x40 || flash_buf[2] != 2)
+						goto reject;
+					flash_buf[0] = 0xff; // uncommitted
 				}
-				dbg_string("len: "); dbg_short(write_len); dbg_char(' ');
-				dbg_string("CRC16: "); dbg_short(crc_value); dbg_char('\n');
 				if (uptr % FLASH_SECTOR_SIZE == 0) {
 					flash_region.addr = uptr;
 					flash_sector_erase();
 				}
 				flash_region.addr = uptr;
 				flash_region.len = FLASH_PAGE_SIZE;
-				flash_write_bytes(flash_buf);
+				if (!flash_write_verified(flash_buf))
+					goto reject;
 				uptr += FLASH_PAGE_SIZE;
 				write_len -= FLASH_PAGE_SIZE;
 
@@ -618,9 +616,16 @@ uint8_t stream_upload(void)
 					memcpy(flash_buf, flash_buf + FLASH_PAGE_SIZE, write_len);
 				}
 			}
-			bindex = 0;
 		}
 	} while(1);
+
+reject:
+	s->tstate = TSTATE_NONE;
+	fw_reset_pending = 0;
+	set_sys_led_state(SYS_LED_ON);
+	slen = strtox(outbuf, "HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain\r\n"
+		"Connection: close\r\n\r\nNO: image rejected, not applied\n");
+	return 0;
 }
 
 
@@ -684,6 +689,7 @@ static void handle_firmware_fragment(__xdata uint8_t *p)
 	crc_value = 0;
 	bindex = 0;
 	write_len = 0;
+	fw_end_dashes = 0;
 	// A verdict is only built once the upload part completes;
 	// clear any stale response so the completion check in the
 	// appcall POST branch cannot send leftovers
@@ -702,11 +708,9 @@ static void run_cmd_body(__xdata uint8_t *body)
 	uint16_t hdr_len = strtox(outbuf, HTTP_RESPONCE_TXT);
 
 	slen = hdr_len;
-	/* Audit line before the capture opens, so the command text lands in
-	 * the console and the syslog feed but not twice in the response. */
-	print_string("Web cmd: ");
-	print_string_x((__xdata char *)body);
-	write_char('\n');
+	/* The body may contain several commands, including secrets.
+	 * Keep authenticated configuration history separate from syslog. */
+	print_string("Web command received\n");
 	cmd_capture = 1;
 	execute_commands(body);
 	if (cmd_capture == 2)
@@ -848,16 +852,16 @@ void handle_post(void)
 				send_unauthorized();
 				return;
 			}
-			if (flash_size < FIRMWARE_UPLOAD_START*2)
+			if (!flash_update_allowed())
 			{
-				print_string("Flash too small for firmware upload!\n");
+				print_string("Firmware staging unavailable on this board.\n");
 				send_bad_request();
 				return;
 			}
 			print_string("Firmware upload started.");
 			config_upload = 0;
 			uptr = FIRMWARE_UPLOAD_START;
-			verify_crc = 1;
+			fw_reset_pending = 0;
 			max_upload = FIRMWARE_IMAGE_SIZE + 0x1000;
 			pre_acc = 0;
 		} else if (is_word(request_path, "config")) {
@@ -866,7 +870,6 @@ void handle_post(void)
 				return;
 			}
 			dbg_string("Configuration upload\n");
-			verify_crc = 0;
 			config_upload = 1;
 			pre_acc = 0;
 		}
@@ -943,6 +946,7 @@ void httpd_appcall(void)
 	write_char(' ');
 #endif
 	if(uip_connected() && s->tstate == TSTATE_CLOSED) {
+		fw_reset_pending = 0;
 		dbg_string("Connected...\n");
 		s->tstate = TSTATE_NONE;
 	} else if (uip_closed()) {
@@ -1025,12 +1029,6 @@ void httpd_appcall(void)
 		__xdata uint8_t *p = uip_appdata;
 		// Mark end of request header with \0
 		p[uip_len] = 0;
-#ifdef DEBUG
-		while (*p)
-			dbg_char(*p++);
-		dbg_char('\n');
-#endif
-		p = uip_appdata;
 		if (is_word(p, "POST") || s->tstate == TSTATE_MULTIPART
 		    || s->tstate == TSTATE_POSTBODY) {
 			handle_post();

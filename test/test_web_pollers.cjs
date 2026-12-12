@@ -85,7 +85,7 @@ function harness(extra={},files=CORE,hash="#dash"){
     location:{hash},history:{replaceState(){}},
     addEventListener:(ev,fn)=>{events[ev]=fn},
     navigator:{language:"en"},localStorage:{getItem:()=>null,setItem(){}},
-    Blob:class{constructor(parts){this.size=(parts||[]).reduce((n,p)=>n+(p.length||0),0)}},
+    Blob:class{constructor(parts){this.size=(parts||[]).reduce((n,p)=>n+Buffer.byteLength(p),0)}},
     // 默认 fetch 桩:core 的 api()/getJSON() 走真实现；用例按需覆盖。
     fetch:()=>Promise.resolve({ok:true,status:200,text:()=>Promise.resolve("[]")})});
   for(const f of files)
@@ -516,6 +516,78 @@ test("mergeConf: mirror off 清掉镜像配置，port name 与速率互不覆写
   assert.deepEqual(out2,["port 3 name up","port 3 1g"]);
 });
 
+const sysFiles=[...cfgFiles,"16-system.js"];
+test("管理面：改密按 UTF-8 字节数校验，提示和控制台均隐藏敏感参数",async()=>{
+  const posted=[];
+  const {ctx,el}=harness({confirmModal:(_title,_msg,ok)=>ok(),
+    api:async(_p,o)=>{posted.push(o.body);return{ok:true,body:"OK"}}},sysFiles);
+  function change(pw){
+    el("sy-pw1").value=el("sy-pw2").value=pw;
+    el("sy-pwapply").emit("click");
+  }
+  change("界".repeat(7));await flush();
+  assert.equal(posted.length,0);
+  const pw="界".repeat(6)+"AB";
+  change(pw);await flush();
+  assert.deepEqual(posted,["passwd "+pw]);
+  assert.equal(ctx.S.dirty,true);
+  assert.equal(el("toasts").textContent.includes(pw),false);
+  assert.equal(ctx.invalidPassword("passwd "+pw),false);
+  assert.equal(ctx.invalidPassword("passwd "+pw+"x"),true);
+  el("sy-cmd").value="snmp community private-example";
+  el("sy-send").emit("click");await flush();
+  assert.doesNotMatch(el("sy-cout").textContent,/private-example/);
+  ctx.api=async()=>({ok:false,body:"passwd "+pw});
+  await assert.rejects(ctx.postCmd("passwd "+pw),e=>!e.message.includes(pw));
+  assert.equal(el("toasts").textContent.includes(pw),false);
+});
+test("管理面：网络批量命令标记待保存，SNMP/MAC 逐项持久化",async()=>{
+  const {ctx}=harness({api:async()=>({ok:true})},cfgFiles);
+  await ctx.postCmd("ip 192.0.2.10\nnetmask 255.255.255.0\ngw 192.0.2.1");
+  assert.equal(ctx.S.dirty,true);
+  const old=["snmp off","snmp community old","snmp location old","mac 00:11:22:33:44:55"];
+  const add=["snmp on","snmp community new","snmp location floor 1","mac 00:11:22:33:44:66"];
+  assert.deepEqual(ctx.mergeConf(old,[add.join("\n")]),add);
+  assert.deepEqual(ctx.mergeConf(["passwd old"],["passwd two  words"]),["passwd two  words"]);
+  assert.equal(ctx.hasConfCmd("snmp\nsnmp community\nmac"),false);
+});
+test("管理面：旧配置或日志读取失败时不生成写入预览",async()=>{
+  for(const failed of ["/config","/cmd_log"]){
+    let opened=false;
+    const {ctx}=harness({getText:async p=>{if(p===failed)throw new Error("offline");return "syslog off\n"},
+      writeConfig:()=>{opened=true}},cfgFiles);
+    ctx.setDirty(true);
+    await ctx.saveRun();
+    assert.equal(opened,false);assert.equal(ctx.S.dirty,true);
+  }
+});
+test("管理面：仅在回读相符且日志清除成功后撤销待保存标记",async()=>{
+  for(const mode of ["mismatch","http","offline","ok"]){
+    const calls=[],msg=[],cfg="syslog off\n";
+    const {ctx}=harness({FormData:class{append(){}},toast:(m,kind)=>msg.push([m,kind]),
+      getText:async()=>mode==="mismatch"?"syslog on\n":cfg,
+      api:async p=>{
+        calls.push(p);
+        if(p==="/config")return{ok:true};
+        if(mode==="offline")throw new Error("offline");
+        return{ok:mode==="ok"};
+      }},sysFiles);
+    ctx.setDirty(true);
+    await ctx.doWriteConfig(cfg,true);
+    assert.deepEqual(calls,mode==="mismatch"?["/config"]:["/config","/cmd_log_clear"]);
+    assert.equal(ctx.S.dirty,mode!=="ok");
+    assert.equal(msg.at(-1)[1],mode==="ok"?"ok":"err");
+  }
+});
+test("管理面：仅过渡布局接受 512 KiB，完整布局与未知布局只接受 1 MiB",()=>{
+  const {ctx}=harness({},sysFiles);
+  for(const layout of ["full","bridge",undefined]){
+    ctx.S.info={layout};
+    assert.equal(ctx.fwImageSizeOK(524288),layout==="bridge");
+    assert.equal(ctx.fwImageSizeOK(1048576),true);
+    assert.equal(ctx.fwImageSizeOK(0),false);
+  }
+});
 // ---------- i18n ----------
 test("i18n: en 与 zh 键集完全一致",()=>{
   const {ctx}=harness({},["00-i18n.js"]);

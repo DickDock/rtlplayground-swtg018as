@@ -29,7 +29,7 @@ PATH="/opt/homebrew/opt/binutils/bin:$PATH" make
 ```
 
 - 产物：`output/rtlplayground.bin`（1 MiB，文件名含版本+commit）
-- ⚠️ 改了 `config.txt` 或 `machine.h` 后先 `rm -rf output` 再 make（增量构建不会重新生成）
+- 修改 `config.txt` 后重新 make 即可打包。`make MACHINE=<板型>` 会覆盖 `machine.h` 中的默认值；构建时会核对实际生效的板型。
 - push 到 GitHub 后 Actions 可自动构建全机型镜像（首次需在仓库 Settings → Actions 启用）
 
 ## 3. 刷入（二选一）

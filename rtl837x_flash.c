@@ -6,6 +6,10 @@
 #include <stdint.h>
 #include "rtl837x_common.h"
 #include "rtl837x_sfr.h"
+#include "rtl837x_flash.h"
+#include "machine.h"
+
+extern __code const struct machine machine;
 
 __xdata uint8_t dio_enabled;
 __xdata struct flash_region_t flash_region;
@@ -207,7 +211,10 @@ void flash_read_jedecid(void)
 	print_byte(SFR_FLASH_DATA8);
 	print_string("\n  Capacity:        0x");
 	flash_capacity_code = SFR_FLASH_DATA16;
-	flash_size = 1UL << flash_capacity_code;
+	// Only known JEDEC capacity encodings, within the 24-bit controller.
+	flash_size = 0;
+	if (flash_capacity_code >= 0x12 && flash_capacity_code <= 0x18)
+		flash_size = 1UL << flash_capacity_code;
 	print_byte(flash_capacity_code);
 	print_string(" = "); print_string(get_flash_size_str()); write_char('\n');
 
@@ -301,6 +308,8 @@ void flash_read_security(void)
 
 void flash_sector_erase(void)
 {
+	if (flash_region.addr >= flash_size || flash_region.addr % FLASH_SECTOR_SIZE)
+		return;
 	flash_configure_sio();
 	flash_write_enable();
 	SFR_FLASH_TCONF = 8;
@@ -317,8 +326,16 @@ void flash_sector_erase(void)
 }
 
 
+static bool flash_write_allowed(void)
+{
+	return flash_region.len && flash_region.addr < flash_size &&
+	       flash_region.len <= flash_size - flash_region.addr;
+}
+
 void flash_write_bytes(__xdata uint8_t *ptr)
 {
+    if (!flash_write_allowed())
+        return;
     flash_configure_sio();
     
     while(1) {
@@ -354,4 +371,43 @@ void flash_write_bytes(__xdata uint8_t *ptr)
     
     while (flash_read_status() & STATUS_REG_BUSY_MASK);
     flash_configure_mmio();
+}
+
+bool flash_update_allowed(void)
+{
+	// Some OEM boards keep their factory MAC in the staging partition.
+	// Do not sacrifice that data to a Web update.
+	return flash_size >= FIRMWARE_UPLOAD_START + FIRMWARE_IMAGE_SIZE &&
+	       (machine.mac_flash_offset < FIRMWARE_UPLOAD_START ||
+	        machine.mac_flash_offset >= FIRMWARE_UPLOAD_START + FIRMWARE_IMAGE_SIZE);
+}
+
+/* flash_read_bulk and flash_write_bytes consume flash_region. Keep the
+ * original extent in XDATA, outside the 8051's scarce overlay memory. */
+bool flash_write_verified(__xdata uint8_t *ptr)
+{
+	static __xdata uint8_t check[FLASH_PAGE_SIZE];
+	static __xdata uint32_t addr;
+	static __xdata uint16_t left, n;
+	static __xdata uint8_t * __xdata expected;
+
+	expected = ptr;
+	if (!flash_write_allowed())
+		return false;
+	addr = flash_region.addr;
+	left = flash_region.len;
+	flash_write_bytes(expected);
+	while (left) {
+		n = left > FLASH_PAGE_SIZE ? FLASH_PAGE_SIZE : left;
+		flash_region.addr = addr;
+		flash_region.len = n;
+		flash_read_bulk(check);
+		if (memcmp(check, expected, n))
+			return false;
+		expected += n;
+		// All non-final chunks are whole pages; read_bulk advances addr.
+		addr = flash_region.addr;
+		left -= n;
+	}
+	return true;
 }

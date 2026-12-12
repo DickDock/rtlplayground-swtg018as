@@ -70,7 +70,7 @@ function dhcpUse(){
 }
 function pwApply(){
   var a=$("sy-pw1").value,b=$("sy-pw2").value;
-  if(a.length<1||a.length>20){toast(t("sy_pw_len"),"err");return;}
+  if(!a||new Blob([a]).size>20){toast(t("sy_pw_len"),"err");return;}
   if(/\s/.test(a)){toast(t("sy_pw_space"),"err");return;}
   if(a!==b){toast(t("sy_pw_match"),"err");return;}
   confirmModal(t("sy_pw_q"),t("sy_pw_d"),function(){
@@ -82,16 +82,16 @@ function pwApply(){
 function sysConsole(){
   var c=$("sy-cmd").value.trim();
   if(!c)return;
-  var out=$("sy-cout");
+  var out=$("sy-cout"),label=cmdLabel(c);
   api("/cmd",{method:"POST",body:c}).then(function(r){
-    var body=r.body.replace(/\s+$/,"");
-    out.textContent+="> "+c+"\n";
+    var body=label===c?r.body.replace(/\s+$/,""):"";
+    out.textContent+="> "+label+"\n";
     if(body)out.textContent+=body+"\n";
     else out.textContent+=(r.ok?"OK":"ERROR "+r.status)+"\n";
     if(out.textContent.length>20000)out.textContent=out.textContent.slice(-16000);
     out.scrollTop=out.scrollHeight;
-    if(r.ok&&isConfCmd(c))setDirty(true);
-  }).catch(function(e){out.textContent+="> "+c+"\n"+e+"\n"});
+    if(r.ok&&hasConfCmd(c))setDirty(true);
+  }).catch(function(e){out.textContent+="> "+label+"\n"+(label===c?e:t("t_failed",{c:label}))+"\n"});
   $("sy-cmd").value="";
 }
 function rebootAsk(){
@@ -134,6 +134,9 @@ $("cfgwrite").addEventListener("click",function(){
 $("sy-reboot").addEventListener("click",rebootAsk);
 
 var fwBuf=null;
+function fwImageSizeOK(size){
+  return size===1048576||(size===524288&&S.info.layout==="bridge");
+}
 $("fwfile").addEventListener("change",function(){
   var f=this.files[0];
   fwBuf=null;
@@ -143,8 +146,9 @@ $("fwfile").addEventListener("change",function(){
   var info=$("fwinfo");
   info.textContent=t("fw_checking",{f:f.name,n:f.size});
   f.arrayBuffer().then(function(buf){
+    if($("fwfile").files[0]!==f)return;
     var u=new Uint8Array(buf),msg=null;
-    if(u.length!==524288&&u.length!==1048576)msg=t("fw_size_err",{n:u.length});
+    if(!fwImageSizeOK(u.length))msg=t("fw_size_err",{n:u.length,size:S.info.layout==="bridge"?"524288 / 1048576":"1048576"});
     else if(u[0]!==0x00||u[1]!==0x40||u[2]!==0x02)msg=t("fw_magic_err");
     else{
       var crc=0;

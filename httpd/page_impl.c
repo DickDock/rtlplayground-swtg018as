@@ -336,6 +336,11 @@ void send_basic_info(void) __banked
 		while (*hp)
 			char_to_html(*hp++);
 	}
+#ifdef BRIDGE_LAYOUT
+	slen += strtox(outbuf + slen, "\",\"layout\":\"bridge");
+#else
+	slen += strtox(outbuf + slen, "\",\"layout\":\"full");
+#endif
 	slen += strtox(outbuf + slen, "\",\"sw_ver\":\"");
 	slen += strtox(outbuf + slen, VERSION_SW);
 	slen += strtox(outbuf + slen, "\",\"build_date\":\"");

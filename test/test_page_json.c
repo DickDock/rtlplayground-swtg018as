@@ -220,6 +220,11 @@ static void t_information_session(void)
 	session_timeout_corrupt_days = 0;
 	session_timeout_corrupt_hours = session_timeout_corrupt_mins = session_timeout_corrupt_secs = 0;
 	send_basic_info();
+#ifdef BRIDGE_LAYOUT
+	CHECK(has("\"layout\":\"bridge\",\"sw_ver\":"), "bridge image layout");
+#else
+	CHECK(has("\"layout\":\"full\",\"sw_ver\":"), "full image layout");
+#endif
 	CHECK(has("\"session_timeout\":200,\"session_timeout_corruptions\":0,"
 		  "\"session_timeout_corrupt_value\":0,\"session_timeout_corrupt_uptime\":\"0d 00:00:00\","),
 	      "an untouched record reads as zeros right behind the timeout");

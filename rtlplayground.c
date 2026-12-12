@@ -1154,6 +1154,8 @@ void flash_default_config(void)
 	__xdata uint32_t source = DEFAULT_CONFIG_START;
 	__xdata uint32_t dest = CONFIG_START;
 
+	if (flash_size < CONFIG_START + CONFIG_LEN)
+		return;
 	flash_region.addr = CONFIG_START;
 	flash_sector_erase();
 
@@ -1164,7 +1166,10 @@ void flash_default_config(void)
 		flash_read_bulk(flash_buf);
 		flash_region.addr = dest;
 		flash_region.len = FLASH_BUF_SIZE;
-		flash_write_bytes(flash_buf);
+		if (!flash_write_verified(flash_buf)) {
+			print_string("Default config write failed\n");
+			return;
+		}
 		dest += FLASH_BUF_SIZE;
 		source += FLASH_BUF_SIZE;
 	}
@@ -1621,35 +1626,48 @@ void check_and_flash_update_image(void)
 	__xdata uint16_t i = 0;
 	__xdata uint16_t j = 0;
 	__xdata uint8_t * __xdata bptr;
-	uint16_t blocks;
+	__xdata uint16_t blocks;
+#ifdef BRIDGE_LAYOUT
+	// A full-layout install overwrites the old active sector midway.
+	// Snapshot it in RAM rather than mutating the verified staging image.
+	static __xdata uint8_t saved_config[CONFIG_LEN];
+#endif
 
 	flash_read_jedecid(); // This initializes also __xdata flash_size variable
 
 	print_string(get_flash_size_str()); print_string(" flash size detected. (2 MB are needed for image updating)\n");
-	if (flash_size < FIRMWARE_UPLOAD_START*2) {
-		print_string("Flash too small for updating; skipping update check\n");
+	if (!flash_update_allowed()) {
+		print_string("Firmware staging unavailable, skipping update check\n");
 		return;
 	}
 
 	print_string("Checking for update image in flash... ");
-	// Check if an update image is in flash
+	// An uninterrupted upload writes the layout tag last, replacing
+	// the first (zero) byte in staging only. A raw prefix is not a commit.
 	flash_region.addr = FIRMWARE_UPLOAD_START;
-	flash_region.len = 0x100;
+	flash_region.len = 3;
 	flash_read_bulk(flash_buf);
-	if (!(flash_buf[0] == 0x00 && flash_buf[1] == 0x40)) {
-		print_string("no update image found.\n");
+	if (flash_buf[1] != 0x40 || flash_buf[2] != 0x02)
 		return;
-	}
-
-	print_string("found update image!\nChecking integrity");
+	if (flash_buf[0] == FW_STAGE_FULL)
+		blocks = FIRMWARE_IMAGE_SIZE / FLASH_BUF_SIZE;
+#ifdef BRIDGE_LAYOUT
+	else if (flash_buf[0] == FW_STAGE_LEGACY)
+		blocks = FIRMWARE_IMAGE_SIZE / 2 / FLASH_BUF_SIZE;
+#endif
+	else
+		return;
+	print_string("found committed image!\nChecking integrity");
 	flash_init(0); // Re-initialize flash for non-DIO operation, otherwise flashing will fail
 	set_sys_led_state(SYS_LED_FAST);
 	crc_value = 0x0000;
 	source = FIRMWARE_UPLOAD_START;
-	for (i = 0; i < FIRMWARE_IMAGE_SIZE/FLASH_BUF_SIZE; i++) {
+	for (i = 0; i < blocks; i++) {
 		flash_region.addr = source;
 		flash_region.len = FLASH_BUF_SIZE;
 		flash_read_bulk(flash_buf);
+		if (!i)
+			flash_buf[0] = 0; // restore the logical image header for CRC
 		bptr = flash_buf;
 		for (j = 0; j < FLASH_BUF_SIZE; j++) {
 			crc16_bank1(bptr++);
@@ -1658,91 +1676,22 @@ void check_and_flash_update_image(void)
 		if (i%16 == 0) write_char('.');
 	}
 
-#ifdef BRIDGE_LAYOUT
 	if (crc_value != 0xb001) {
-		// Fallback: a legacy 512KB image (rolling back to the previous
-		// firmware) covers only the first half of the staging area.  A
-		// truncated 1MB image is rejected here: its upper half must be
-		// fully erased, otherwise the CRC over half the area is a false
-		// positive.
-		crc_value = 0x0000;
-		source = FIRMWARE_UPLOAD_START;
-		for (i = 0; i < FIRMWARE_IMAGE_SIZE/2/FLASH_BUF_SIZE; i++) {
-			flash_region.addr = source;
-			flash_region.len = FLASH_BUF_SIZE;
-			flash_read_bulk(flash_buf);
-			bptr = flash_buf;
-			for (j = 0; j < FLASH_BUF_SIZE; j++) {
-				crc16_bank1(bptr++);
-			}
-			source += FLASH_BUF_SIZE;
-		}
-		if (crc_value != 0xb001) {
-			print_string("Checksum incorrect, please upload the image again\n");
-			print_string("Erasing bad uploaded flash image\n");
-			dest = FIRMWARE_UPLOAD_START;
-			for (uint16_t k=0; k < FIRMWARE_IMAGE_SIZE/FLASH_SECTOR_SIZE; k++) {
-				flash_region.addr = dest;
-				flash_sector_erase();
-				dest += FLASH_SECTOR_SIZE;
-			}
-			return;
-		}
-		for (i = FIRMWARE_IMAGE_SIZE/2/FLASH_BUF_SIZE; i < FIRMWARE_IMAGE_SIZE/FLASH_BUF_SIZE; i++) {
-			flash_region.addr = FIRMWARE_UPLOAD_START + (uint32_t)i*FLASH_BUF_SIZE;
-			flash_region.len = FLASH_BUF_SIZE;
-			flash_read_bulk(flash_buf);
-			for (j = 0; j < FLASH_BUF_SIZE; j++) {
-				if (flash_buf[j] != 0xff) {
-					print_string("Checksum incorrect, please upload the image again\n");
-					print_string("Erasing bad uploaded flash image\n");
-					dest = FIRMWARE_UPLOAD_START;
-					for (uint16_t k=0; k < FIRMWARE_IMAGE_SIZE/FLASH_SECTOR_SIZE; k++) {
-						flash_region.addr = dest;
-						flash_sector_erase();
-						dest += FLASH_SECTOR_SIZE;
-					}
-					return;
-				}
-			}
-		}
-		print_string("Checksum OK (512KB image).\n");
-		blocks = CONFIG_START/FLASH_BUF_SIZE; // legacy layout: keep the active config sector
+		print_string("Staging checksum mismatch; keeping current firmware.\n");
+		flash_region.addr = FIRMWARE_UPLOAD_START;
+		flash_sector_erase(); // invalidate the commit, never erase active flash
+		set_sys_led_state(SYS_LED_ON);
+		return;
+	}
+	print_string("Checksum OK.\n");
+#ifdef BRIDGE_LAYOUT
+	if (blocks == FIRMWARE_IMAGE_SIZE / FLASH_BUF_SIZE) {
+		flash_region.addr = CONFIG_START;
+		flash_region.len = CONFIG_LEN;
+		flash_read_bulk(saved_config);
 	} else
 #endif
-	{
-		print_string("Checksum OK.\n");
-#ifdef BRIDGE_LAYOUT
-		// Carry the active configuration over: inject the old config
-		// sector into the staged image at its new location (0xFF000),
-		// so the full-image block copy below installs it together with
-		// the new firmware.  An erased sector means the device was never
-		// configured; the new image then brings its own template.
-		flash_region.addr = CONFIG_START;
-		flash_region.len = 0x100;
-		flash_read_bulk(flash_buf);
-		if (flash_buf[0] != 0xff) {
-			print_string("Migrating configuration to the new layout");
-			flash_region.addr = FIRMWARE_UPLOAD_START + NEW_CONFIG_START;
-			flash_sector_erase();
-			for (i = 0; i < CONFIG_LEN/FLASH_BUF_SIZE; i++) {
-				flash_region.addr = CONFIG_START + (uint32_t)i*FLASH_BUF_SIZE;
-				flash_region.len = FLASH_BUF_SIZE;
-				flash_read_bulk(flash_buf);
-				flash_region.addr = FIRMWARE_UPLOAD_START + NEW_CONFIG_START + (uint32_t)i*FLASH_BUF_SIZE;
-				flash_region.len = FLASH_BUF_SIZE;
-				flash_write_bytes(flash_buf);
-				if (i%4 == 0) write_char('.');
-			}
-			print_string("Done.\n");
-		}
-#endif
-#ifndef BRIDGE_LAYOUT
-		blocks = CONFIG_START/FLASH_BUF_SIZE; // keep the active config sector
-#else
-		blocks = FIRMWARE_IMAGE_SIZE/FLASH_BUF_SIZE; // full image incl. the injected config
-#endif
-	}
+		blocks = CONFIG_START / FLASH_BUF_SIZE; // preserve current active sector
 
 	print_string("Update in progress, moving firmware to start of flash");
 	source = FIRMWARE_UPLOAD_START;
@@ -1751,14 +1700,25 @@ void check_and_flash_update_image(void)
 		flash_region.addr = source;
 		flash_region.len = FLASH_BUF_SIZE;
 		flash_read_bulk(flash_buf);
-		if (i%8 == 0) {
+		if (!i)
+			flash_buf[0] = 0;
+#ifdef BRIDGE_LAYOUT
+		if (dest >= NEW_CONFIG_START && saved_config[0] != 0xff)
+			memcpy(flash_buf, saved_config + (uint16_t)(dest - NEW_CONFIG_START), FLASH_BUF_SIZE);
+#endif
+		if (i % (FLASH_SECTOR_SIZE / FLASH_BUF_SIZE) == 0) {
 			flash_region.addr = dest;
 			flash_sector_erase();
 			if (i%16 == 0) write_char('.');
 		}
 		flash_region.addr = dest;
 		flash_region.len = FLASH_BUF_SIZE;
-		flash_write_bytes(flash_buf);
+		if (!flash_write_verified(flash_buf)) {
+			// We cannot resume banked code after partially replacing it.
+			// Preserve staging, stay in HOME, and await physical recovery.
+			print_string("Firmware readback failed; recovery required.\n");
+			while (1) { }
+		}
 		dest += FLASH_BUF_SIZE;
 		source += FLASH_BUF_SIZE;
 	}
@@ -1958,6 +1918,7 @@ void main(void)
 
 	early_boot_handle_button();
 
+	hostname[0] = NUL;
 	execute_config();
 	// After the config so the entry lands in the final management VLAN
 	port_l2_static_mgmt(uip_ethaddr.addr, management_vlan, false);

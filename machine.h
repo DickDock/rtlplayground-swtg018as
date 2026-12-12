@@ -4,8 +4,9 @@
 #include <stdint.h>
 
 /*
- * Select your machine type below
+ * Select one default machine below. Explicit builds bypass the entire list.
  */
+#ifndef RTLP_MACHINE_EXPLICIT
 // Legacy KP-9000 4+2 targets. Prefer the PCB-revision-specific targets below.
 // #define MACHINE_KP_9000_6XHML_X2
 // #define MACHINE_KP_9000_6XH_X2
@@ -26,8 +27,6 @@
 // #define MACHINE_SWGT024_V2_0_UNMANAGED
 // #define MACHINE_TRENDNET_TEG_S562
 // #define MACHINE_HG0402XG_V1_1
-/* The explicit 1 matters: `make MACHINE=...` adds -DMACHINE_x, and a
- * value-less redefinition of it here trips -Werror (CI) with "redefined". */
 #define MACHINE_SWTG018AS_A_V_2_0 1
 // #define MACHINE_SWTGW218AS
 // #define MACHINE_PCB_SWTG018AS_V2_1_0
@@ -52,6 +51,7 @@
 // #define MACHINE_HASIVO_S600W_4GT_2XGT_SE
 // #define MACHINE_HASIVO_S1100WP_8GT_1SX_SE
 // #define MACHINE_F7008_2_5
+#endif /* !RTLP_MACHINE_EXPLICIT */
 
 #define LED_27 1
 // SYSTEM LED

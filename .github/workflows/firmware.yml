@@ -75,6 +75,11 @@ jobs:
         run: |
           make CI=1 BRIDGE=1 MACHINE=${{ matrix.machine }}
           python3 tools/check_banking.py --build-dir output/${{ matrix.machine }}
+          stack=$(sed -nE 's/.*with ([0-9]+) bytes available.*/\1/p' output/${{ matrix.machine }}/rtlplayground.mem)
+          if [ -z "$stack" ] || [ "$stack" -lt "$MIN_STACK" ]; then
+            echo "::error::bridge stack has ${stack:-?} bytes, below MIN_STACK=$MIN_STACK"
+            exit 1
+          fi
           # sh (the container's default shell) does not glob-expand
           # redirection targets, so iterate the matches and redirect
           # a plain variable instead.

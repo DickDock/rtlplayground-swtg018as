@@ -108,31 +108,26 @@ static struct argp argp = {
 int addfile(const char *name, int addr)
 {
 	struct stat st;
-	int dataptr = open(name, 0);
-	if (!dataptr) {
-		fprintf(stderr, "%s: ", name);
-		perror("Cannot open file for reading");
-		return 0;
+	int fd = open(name, O_RDONLY);
+	if (fd < 0 || fstat(fd, &st) != 0) {
+		perror(name);
+		exit(5);
 	}
-
-	// Refuse data that would spill past the end of the output image:
-	// without this check the file table would still claim the full
-	// length while the image only holds the first `size` bytes.
-	if (fstat(dataptr, &st) != 0 || addr + st.st_size + 1 > arguments.size) {
-		fprintf(stderr, "%s (%ld bytes) at 0x%x does not fit into the 0x%x byte image\n",
-			name, (long)(st.st_size), addr, arguments.size);
-		close(dataptr);
-		return 0;
+	/* Zero is a valid length, never an error sentinel. Reserve one byte
+	 * for the terminator, and read only the extent we actually checked. */
+	if (!S_ISREG(st.st_mode) || st.st_size < 0 || addr < 0 ||
+	    addr >= arguments.size || st.st_size >= arguments.size - addr) {
+		fprintf(stderr, "%s: invalid file or does not fit at 0x%x in 0x%x byte image\n",
+			name, addr, arguments.size);
+		exit(5);
 	}
-
-	int data_read = read(dataptr, &buffer[addr], sizeof(buffer) - addr);
-	if (data_read < 0) {
-		perror("Error reading file");
-		return 0;
+	ssize_t n = read(fd, buffer + addr, (size_t)st.st_size);
+	if (n != st.st_size) {
+		fprintf(stderr, "%s: incomplete read\n", name);
+		exit(5);
 	}
-	close(dataptr);
-
-	return data_read;
+	close(fd);
+	return (int)n;
 }
 
 
@@ -143,11 +138,11 @@ int addfile(const char *name, int addr)
  */
 int gzipBuffer(int addr, int len)
 {
-	uLong bound = compressBound(len);
+	uLong bound = compressBound(len) + 16; /* gzip wrapper */
 	unsigned char *out = malloc(bound);
 	if (!out) {
 		perror("malloc");
-		return 0;
+		exit(5);
 	}
 
 	z_stream zs;
@@ -156,7 +151,7 @@ int gzipBuffer(int addr, int len)
 			 Z_DEFAULT_STRATEGY) != Z_OK) {
 		fprintf(stderr, "gzip: deflateInit2 failed\n");
 		free(out);
-		return 0;
+		exit(5);
 	}
 	zs.next_in = (Bytef *)&buffer[addr];
 	zs.avail_in = len;
@@ -166,11 +161,15 @@ int gzipBuffer(int addr, int len)
 		fprintf(stderr, "gzip: deflate failed\n");
 		deflateEnd(&zs);
 		free(out);
-		return 0;
+		exit(5);
 	}
 	int out_len = zs.total_out;
 	deflateEnd(&zs);
 
+	if (out_len > arguments.size - addr) {
+		fprintf(stderr, "gzip: compressed data exceeds image size\n");
+		exit(5);
+	}
 	memcpy(&buffer[addr], out, out_len);
 	free(out);
 	return out_len;
@@ -214,6 +213,10 @@ int addidx(const char *name, int addr, int len)
 {
 	char s[256];
 	int i = 0;
+	if (strlen(name) >= sizeof(s) || len > 65535) {
+		fprintf(stderr, "%s: name or packed length exceeds file table limits\n", name);
+		exit(5);
+	}
 
 	while (name[i]) {
 		s[i] = name[i] == '.'? '_' : name[i];
@@ -257,6 +260,10 @@ int replaceCalls(int pos, int len)
 			function_buf[j - 2] = '\0';
 			if (i + j >= len)
 				return len;
+			if (len - j + 5 > arguments.size - pos || callNum > 999) {
+				fprintf(stderr, "HTML call expansion exceeds image or index limits\n");
+				exit(5);
+			}
 			// Because the buffers overlap we cannot use strcpy
 			memmove(&buffer[pos + i + 5], &buffer[pos + i + j], len - (i + j));
 			sprintf(&buffer[pos + i + 2], "%03d", callNum);
@@ -289,8 +296,11 @@ int main(int argc, char **argv)
 	arguments.gzip = false;
 
 	argp_parse(&argp, argc, argv, 0, &arg_index, &arguments);
-	if (!arg_index)
-		argp_usage (0);
+	if (!arguments.data_file || arguments.address < 0 ||
+	    arguments.size < 0 || arguments.size > BUFFER_SIZE) {
+		fprintf(stderr, "Missing data file or invalid image size/address\n");
+		return 5;
+	}
 
 	memset(buffer, 0, BUFFER_SIZE);
 
@@ -306,8 +316,8 @@ int main(int argc, char **argv)
 		filesize = ftell(inptr);
 		rewind(inptr);
 		printf("Input file size: %ld\n", filesize);
-		if (filesize > BUFFER_SIZE) {
-			printf("File too large.\n");
+		if (!filesize || filesize > BUFFER_SIZE) {
+			fprintf(stderr, "Input image is empty or too large.\n");
 			return 5;
 		}
 		size_t bytes_read = fread(buffer, 1, sizeof(buffer), inptr);
@@ -345,8 +355,14 @@ int main(int argc, char **argv)
 	// Now that the beginning of the buffer is filled with out image, optionally resize the image
 	if (filesize)
 		filesize = arguments.size? arguments.size : filesize;
+	if (!arguments.size)
+		arguments.size = filesize ? (int)filesize : BUFFER_SIZE;
 
-	if (stat(arguments.data_file, &s) == 0 && s.st_mode & S_IFDIR) {
+	if (stat(arguments.data_file, &s) != 0) {
+		perror(arguments.data_file);
+		return 5;
+	}
+	if (S_ISDIR(s.st_mode)) {
 		printf("Adding entries in directory %s\n", arguments.data_file);
 		addsDir = true;
 		struct dirent **entries;
@@ -359,13 +375,16 @@ int main(int argc, char **argv)
 		int addr = arguments.address;
 		for (int e = 0; e < n_entries; e++)  {
 			struct dirent *in_file = entries[e];
-			snprintf(pathbuffer, PATH_SIZE, "%s/%s", arguments.data_file, in_file->d_name);
+			if (snprintf(pathbuffer, PATH_SIZE, "%s/%s", arguments.data_file, in_file->d_name) >= PATH_SIZE) {
+				fprintf(stderr, "Input path too long\n");
+				return 5;
+			}
 			if (stat(pathbuffer, &s) < 0) {
 				fprintf(stderr, "%s: ", pathbuffer);
 				perror("Stat failed");
-				continue;
+				return 5;
 			}
-			if (! (s.st_mode & S_IFREG))
+			if (!S_ISREG(s.st_mode))
 				continue;
 
 			size_t data_read = addfile(pathbuffer, addr);
@@ -402,13 +421,9 @@ int main(int argc, char **argv)
 	} else {
 		size_t data_read = addfile(arguments.data_file, arguments.address);
 
-		if (data_read) {
-			if (arguments.add_zero) {
-				buffer[arguments.address + data_read + 1] = '\0';
-				data_read++;
-			}
-			printf("Data inserted at 0x%x, size: %ld\n", arguments.address, data_read);
-		}
+		if (arguments.add_zero)
+			buffer[arguments.address + data_read++] = '\0';
+		printf("Data inserted at 0x%x, size: %zu\n", arguments.address, data_read);
 	}
 
 	ibuf_p += snprintf(&ibuf[ibuf_p], INDEX_SIZE - ibuf_p, "  {0, 0, 0}\n};\n");
@@ -421,20 +436,22 @@ int main(int argc, char **argv)
 		else
 			outptr = mkstemp(tmpfilename);
 
-		if (!outptr) {
-			printf("Cannot open %s\n", arguments.output_file);
+		if (outptr < 0) {
+			perror("Cannot open output image");
 			return 5;
 		}
-		size_t written = write(outptr, buffer, filesize);
-
-		if (written != filesize) {
-			printf("Error writing output file.\n");
+		ssize_t written = write(outptr, buffer, filesize);
+		if (close(outptr) != 0 || written != (ssize_t)filesize) {
+			fprintf(stderr, "Error writing output image.\n");
+			if (arguments.overwrite)
+				unlink(tmpfilename);
 			return 5;
 		}
-		close(outptr);
-
-		if (arguments.overwrite)
-			rename(tmpfilename, argv[arg_index]);
+		if (arguments.overwrite && rename(tmpfilename, argv[arg_index]) != 0) {
+			perror("Cannot replace input image");
+			unlink(tmpfilename);
+			return 5;
+		}
 	}
 
 	if (arguments.prefix) {
@@ -445,8 +462,10 @@ int main(int argc, char **argv)
 			perror("Open failed");
 			return 5;
 		}
-		fputs(dbuf, ofile);
-		fclose(ofile);
+		if (fputs(dbuf, ofile) == EOF || fclose(ofile) != 0) {
+			perror(pathbuffer);
+			return 5;
+		}
 
 		snprintf(pathbuffer, PATH_SIZE, "%s.%s", arguments.prefix, "c");
 		ofile = fopen(pathbuffer, "w");
@@ -455,10 +474,11 @@ int main(int argc, char **argv)
 			perror("Open failed");
 			return 5;
 		}
-		fputs(ibuf, ofile);
-		fputs(xbuf, ofile);
-		fputs(fbuf, ofile);
-		fclose(ofile);
+		if (fputs(ibuf, ofile) == EOF || fputs(xbuf, ofile) == EOF ||
+		    fputs(fbuf, ofile) == EOF || fclose(ofile) != 0) {
+			perror(pathbuffer);
+			return 5;
+		}
 	} else if (addsDir && !argv[arg_index]) {
 		puts(dbuf);
 		puts(xbuf);

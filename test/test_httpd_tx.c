@@ -48,6 +48,7 @@ uint8_t uptime_hours, uptime_mins, uptime_secs;
 #define TSTATE_TX 1
 #define TSTATE_ACKED 2
 #define TSTATE_CLOSED 3
+#define TSTATE_POST 4
 #define TSTATE_POSTBODY 6
 
 #define TCPH		((struct uip_tcpip_hdr *)&uip_buf[UIP_LLH_LEN])
@@ -110,9 +111,19 @@ void flash_read_bulk(uint8_t *dst)
 void flash_init(uint8_t enable_dio) { (void)enable_dio; }
 void flash_sector_erase(void) { }
 void flash_write_bytes(uint8_t *ptr) { (void)ptr; }
-const char *get_flash_size_str(void) { return "512 kB"; }
+bool flash_update_allowed(void) { return flash_size >= FIRMWARE_UPLOAD_START + FIRMWARE_IMAGE_SIZE; }
+static unsigned writes, resets;
+static uint8_t first_byte;
+bool flash_write_verified(uint8_t *ptr)
+{
+	writes++;
+	first_byte = *ptr;
+	flash_write_bytes(ptr);
+	return true;
+}
+const char *get_flash_size_str(void) { return "2 MB"; }
 void crc16_bank1(uint8_t *v) { (void)v; }
-void reset_chip(void) { }
+void reset_chip(void) { resets++; }
 void delay(uint16_t t) { (void)t; }
 void write_char(char c) { (void)c; }
 void write_char_no_syslog(char c) { (void)c; }
@@ -1104,6 +1115,43 @@ static void scenario_session_timeout_guard(void)
 #undef REPAIRED
 }
 
+/* Resume a valid firmware stream at the final page. The host stubs out CRC
+ * and SPI; exercise the real HTTP/TCP state machine and its write contract. */
+static void scenario_upload_commit(uint32_t image_size, uint8_t tag)
+{
+	extern uint32_t uptr, max_upload;
+	extern uint16_t bindex, write_len, slen, cont_len;
+	extern uint8_t boundary[72], fw_end_dashes, config_upload;
+	static const char part[] = "\r\n--firmware";
+	char page[FLASH_PAGE_SIZE] = {0};
+
+	session_start(MSS_FULL);
+	uip_conns[0].appstate.tstate = TSTATE_POST;
+	config_upload = fw_end_dashes = 0;
+	slen = cont_len = bindex = write_len = 0;
+	memcpy(boundary, part, sizeof(part));
+	crc_value = 0xb001; /* successful residue supplied by mock */
+	uptr = FIRMWARE_UPLOAD_START + image_size - sizeof(page);
+	max_upload = sizeof(page) + sizeof(part) + 4;
+	writes = resets = 0;
+
+	client_send(TCP_ACK | TCP_PSH, page, sizeof(page));
+	CHECK(writes == 1 && flash_region.addr == FIRMWARE_UPLOAD_START + image_size - sizeof(page)
+	      && flash_region.len == sizeof(page), "upload: final page ends at exact image extent");
+	client_send(TCP_ACK | TCP_PSH, part, sizeof(part) - 1);
+	client_send(TCP_ACK | TCP_PSH, "-", 1);
+	CHECK(writes == 1 && !resets && !stream_len,
+	      "upload: no commit before the closing delimiter completes");
+	client_send(TCP_ACK | TCP_PSH, "-\r\n", 3);
+	CHECK(writes == 2 && flash_region.addr == FIRMWARE_UPLOAD_START &&
+	      flash_region.len == 1 && first_byte == tag,
+	      "upload: only the layout tag is programmed after the last page");
+	CHECK(!resets && stream_len >= 12 && !memcmp(stream, "HTTP/1.1 200", 12),
+	      "upload: successful verdict precedes reset");
+	client_ack(MSS_FULL);
+	CHECK(resets == 1, "upload: reset on verdict ACK");
+}
+
 int main(int argc, char **argv)
 {
 	if (argc > 1 && !strcmp(argv[1], "-v"))
@@ -1137,6 +1185,10 @@ int main(int argc, char **argv)
 	scenario_urg_inline();
 	scenario_urg_get();
 	scenario_session_timeout_guard();
+	scenario_upload_commit(FIRMWARE_IMAGE_SIZE, FW_STAGE_FULL);
+#ifdef BRIDGE_LAYOUT
+	scenario_upload_commit(FIRMWARE_IMAGE_SIZE / 2, FW_STAGE_LEGACY);
+#endif
 
 	printf("\n%s (%d failure%s)\n",
 	       failures ? "BENCH: FAILURES" : "BENCH: ALL PASS",

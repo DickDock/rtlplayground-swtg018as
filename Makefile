@@ -17,11 +17,20 @@ AFLAGS= -plosgff
 SUBDIRS := tools
 SUBDIRSCLEAN=$(addsuffix clean,$(SUBDIRS))
 
-ifeq ($(MACHINE),)
-	MACHINE:= $(shell grep "^\s*\#define MACHINE_" machine.h | sed "s/^\s*\#define MACHINE_//" | awk '{print $$1}')
-else
-	CC_FLAGS += -DMACHINE_$(MACHINE)
+# The header is the catalogue for both CI and local builds. An explicit
+# target must replace (not add to) the editable default in machine.h.
+MACHINES := $(shell sed -nE 's%^[[:space:]]*(//[[:space:]]*)?\#define MACHINE_([[:alnum:]_]+).*%\2%p' machine.h)
+ifeq ($(origin MACHINE),undefined)
+MACHINE := $(shell sed -nE 's%^[[:space:]]*\#define MACHINE_([[:alnum:]_]+).*%\1%p' machine.h)
 endif
+ifneq ($(words $(MACHINE)),1)
+$(error Select exactly one machine in machine.h or pass MACHINE=<board>)
+endif
+ifeq ($(filter $(MACHINES),$(MACHINE)),)
+$(error Unknown MACHINE; select one of $(MACHINES))
+endif
+MACHINE_FLAGS := -DRTLP_MACHINE_EXPLICIT -DMACHINE_$(MACHINE)
+
 # Health instrumentation and the "health" console command: HEALTH=1 gmake ...
 ifneq ($(HEALTH),)
 	CC_FLAGS += -DHEALTH
@@ -78,7 +87,14 @@ BUILD_DATE := $(shell date -u -d @$(SOURCE_DATE_EPOCH) +"%Y-%m-%d %H:%M:%S" 2>/d
 	|| date -u -r $(SOURCE_DATE_EPOCH) +"%Y-%m-%d %H:%M:%S")
 endif
 
-all: create_build_dir $(VERSION_HEADER) $(SUBDIRS) $(BUILDDIR)/rtlplayground-$(FILENAME_EXTENSION).bin
+all: check_machine create_build_dir $(VERSION_HEADER) $(SUBDIRS) $(BUILDDIR)/rtlplayground-$(FILENAME_EXTENSION).bin
+
+# Check the effective selection, not just whether machine.c compiled: an
+# earlier #elif can otherwise make a valid image for the wrong board.
+.PHONY: check_machine
+check_machine:
+	@actual=$$(gcc -dM -E -x c $(MACHINE_FLAGS) machine.h | awk '$$2 ~ /^MACHINE_/ {print $$2}'); \
+	test "$$actual" = "MACHINE_$(MACHINE)" || { echo "machine mismatch: expected MACHINE_$(MACHINE), got $$actual" >&2; exit 1; }
 
 create_build_dir:
 	mkdir -p "$(BUILDDIR)"
@@ -155,7 +171,13 @@ HTML_DATA_STAMP := $(HTML_LOCATION)-$(IMAGESIZE)
 html_data.stamp: FORCE
 	@printf '%s' '$(HTML_DATA_STAMP)' | cmp -s - $@ 2>/dev/null || printf '%s' '$(HTML_DATA_STAMP)' > $@
 
-html_data.c html_data.h &: $(HTML) html_data.stamp | tools html_min
+PACK_TOOLS := tools/output/imagebuilder tools/output/fileadder tools/output/crc_calculator
+# The submake owns these binaries. Re-stat after it has run, so an updated
+# packer invalidates the image even when the linked code is unchanged.
+$(PACK_TOOLS): FORCE | tools
+	@test -x $@
+
+html_data.c html_data.h &: $(HTML) html_data.stamp tools/minify.py tools/output/fileadder | html_min
 	tools/output/fileadder -a $(HTML_LOCATION) -s $(IMAGESIZE) -b BANK1 -z -d $(HTML_MIN) -p html_data
 	@touch html_data.stamp
 
@@ -192,10 +214,10 @@ CCFLAGS_STAMP := $(BUILDDIR)/.ccflags
 FORCE:
 
 $(CCFLAGS_STAMP): FORCE | create_build_dir
-	@echo '$(CC_FLAGS)' | cmp -s - $@ 2>/dev/null || echo '$(CC_FLAGS)' > $@
+	@echo '$(CC_FLAGS) $(MACHINE_FLAGS)' | cmp -s - $@ 2>/dev/null || echo '$(CC_FLAGS) $(MACHINE_FLAGS)' > $@
 
 $(BUILDDIR)/%.rel: %.c $(CCFLAGS_STAMP) | create_build_dir html_data.h
-	$(CC) -MMD $(CC_FLAGS) -o $@ -c $<
+	$(CC) -MMD $(CC_FLAGS) $(MACHINE_FLAGS) -o $@ -c $<
 
 $(BUILDDIR)/%.rel: %.asm $(CCFLAGS_STAMP) | create_build_dir
 	${ASM} ${AFLAGS} -o $@ $<
@@ -207,9 +229,9 @@ $(BUILDDIR)/rtlplayground.ihx: $(OBJS) $(BUILDDIR)/crtbank.rel $(BUILDDIR)/crc16
 $(BUILDDIR)/rtlplayground.img: $(BUILDDIR)/rtlplayground.ihx
 	objcopy --input-target=ihex -O binary $< $@
 
-$(BUILDDIR)/rtlplayground-$(FILENAME_EXTENSION).bin: $(BUILDDIR)/rtlplayground.img | tools
+$(BUILDDIR)/rtlplayground-$(FILENAME_EXTENSION).bin: $(BUILDDIR)/rtlplayground.img config.txt $(PACK_TOOLS) | check_machine
 	if [ -e $@ ]; then rm $@; fi
-	tools/output/imagebuilder -i $^ $@
+	tools/output/imagebuilder -i $< $@
 	# The packed code area must end exactly at 0xB0000: banks 1-10 packed
 	# into 0x4000-0x7BFFF.  If this drifts (bank count changed), the HTML
 	# slot below would silently overwrite code.
@@ -223,15 +245,15 @@ $(BUILDDIR)/rtlplayground-$(FILENAME_EXTENSION).bin: $(BUILDDIR)/rtlplayground.i
 
 .PHONY: clean distclean all $(SUBDIRS) $(SUBDIRSCLEAN) create_build_dir
 
-.PHONY:
+.PHONY: machine_check
 machine_check:
 	@mkdir -p $(BUILDDIR)/tmp
-	@set -eo pipefail; \
-	for MACHINE in `grep -E '^[[:space:]]*(//[[:space:]]*)?#define MACHINE_' machine.h | sed -E 's%^[[:space:]]*(//[[:space:]]*)?#define MACHINE_%%' | awk '{print $$1}' | sort -u`; \
+	@set -e; \
+	for MACHINE in $(MACHINES); \
 	do \
 	echo "Checking $${MACHINE}"; \
-	$(CC) $(CC_FLAGS) -DMACHINE_$${MACHINE} -MMD -o $(BUILDDIR)/tmp/machine_check -c machine.c; \
-	$(CC) $(CC_FLAGS) -DMACHINE_$${MACHINE} -MMD -o $(BUILDDIR)/tmp/machine_check -c machine_init.c; \
+	$(CC) $(CC_FLAGS) -DRTLP_MACHINE_EXPLICIT -DMACHINE_$${MACHINE} -MMD -o $(BUILDDIR)/tmp/machine_check -c machine.c; \
+	$(CC) $(CC_FLAGS) -DRTLP_MACHINE_EXPLICIT -DMACHINE_$${MACHINE} -MMD -o $(BUILDDIR)/tmp/machine_check -c machine_init.c; \
 	done
 	@rm -rf $(BUILDDIR)/tmp
 

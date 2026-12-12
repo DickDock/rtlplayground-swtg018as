@@ -23,6 +23,7 @@ endif
 LDFLAGS  = -fsanitize=address,undefined
 
 BUILDDIR = build
+SUBTESTS := lacp port_hash sfp
 
 # One binary per subsystem under test.
 TESTS = $(BUILDDIR)/test_cmd_editor \
@@ -86,10 +87,6 @@ $(BUILDDIR)/test_i2c: test_i2c.c support.c $(SRCROOT)/cmd_editor.c $(SRCROOT)/rt
 # 仅该 target 局部放宽：生产源为 SDCC 16-bit int 与 __code uint32_t 指针写法。
 $(BUILDDIR)/test_machine_leds: test_machine_leds.c hw_mock.c $(SRCROOT)/machine.c $(SRCROOT)/rtl837x_leds.c $(SRCROOT)/machine.h $(SRCROOT)/rtl837x_leds.h hw_mock.h | $(BUILDDIR)
 	$(CC) $(CFLAGS) -Wno-misleading-indentation -Wno-incompatible-pointer-types $(filter %.c,$^) -o $@ $(LDFLAGS)
-
-# rtl837x_qos.c is compiled UNMODIFIED from the firmware tree.
-$(BUILDDIR)/test_qos: test_qos.c support.c hw_mock.c env_tables.c $(SRCROOT)/cmd_editor.c $(SRCROOT)/rtl837x_qos.c hw_mock.h | $(BUILDDIR)
-	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@ $(LDFLAGS)
 
 # snmp.c is compiled UNMODIFIED; this test carries its uIP edge itself
 # (uip_buf/appdata/conn plus the udp_new/send stubs) so the machine

@@ -45,7 +45,7 @@ image, the second 1 MB is the upload staging area for Web upgrades:
         │ CRC16 (2B)                  │  complement of the whole-image Modbus CRC
 0x100000 ├───────────────────────────┤
         │ upload staging (1MB)        │  Web "Firmware update" writes here first
-0x20000 └────────────────────────────┘
+0x200000 └────────────────────────────┘
 ```
 
 ## Bank mapping
@@ -86,20 +86,22 @@ image, the second 1 MB is the upload staging area for Web upgrades:
 
 ## Upgrade flow
 
-1. Web "Firmware update" uploads the `.bin` (512KB or 1MB) to the
-   staging area; browser and firmware each verify the magic
-   (`00 40 02`) and the whole-image CRC16-Modbus (== 0xB001).
-2. After reboot `check_and_flash_update_image()` (rtlplayground.c)
-   re-verifies the staging area, copies the image back to `0x0` (the
-   active config sector is not touched, so the configuration survives
-   the upgrade), erases the staging area and resets.
+1. The regular build accepts exactly 1 MiB. Bridge builds also accept
+   512 KiB. Firmware verifies the three-byte header, each staged page
+   by readback, and the complete CRC16-Modbus (residue 0xB001). Byte zero
+   stays erased until the final boundary and checks pass; the last write
+   is a commit tag (0xA5 full, 0x5A legacy). The .bin format is unchanged.
+2. At boot only committed layouts are considered. Restore logical byte zero
+   to 0, verify the CRC over the tagged size before erasing active flash,
+   read each block back after copying and only then erase staging. Normal
+   upgrades preserve the active configuration. This is not a signature or
+   board identity check. The first upgrade still runs the previous updater.
 3. **Do not power off during the update (LED blinks fast)**: a power
    loss during the in-place copy leaves a half-old half-new image that
    can only be recovered through the SOIC-8 fixture (flashrom) or the
    serial installer.
-4. Web upgrading requires a 2 MB flash part; a 1 MB chip holds the
-   image itself but not the staging area, so such boards cannot be
-   Web-upgraded (fixture/serial only).
+4. Web upgrading requires a recognized flash part of at least 2 MiB;
+   boards storing the factory MAC in staging refuse Web updates as well.
 
 ### Bridge firmware (one-time hop from the legacy layout)
 
@@ -107,11 +109,11 @@ Old firmware (512KB layout) has only a 512KB staging area and cannot
 accept the 1MB image directly.  `make BRIDGE=1` builds a bridge variant
 running in the legacy layout (`*-bridge.bin`): flash the bridge first
 (the old firmware accepts it), then upload the 1MB image while the
-bridge is running - the bridge injects the active configuration sector
-into the staged image at its new location (`0x1FF000`) and installs
-everything in one pass, preserving the configuration.  While bridged it
-also accepts legacy 512KB images (rolling back; a truncated 1MB upload
-is rejected by the erased-upper-half check).
+bridge is running. The bridge snapshots the active configuration into
+XDATA and installs it at its new location without modifying the verified
+staging data; a blank config keeps the new template. A 512 KiB rollback
+uses its explicit legacy tag and preserves the existing config; the state
+of the upper half of staging no longer determines image length.
 
 ## Guards
 
