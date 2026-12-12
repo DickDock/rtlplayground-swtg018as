@@ -10,33 +10,62 @@ function speedLabel(s){
   if(s==="c_auto")return t("c_auto");
   return s.replace(" full"," "+t("c_full")).replace(" half"," "+t("c_half"));
 }
-/* Link cell badge keeping the front-panel distinction: a disabled port is
- * an admin-down dashed ghost, an unplugged one is plain link-down gray, an
- * up link is the shared .spd speed badge (speed token + green up dot). */
-function portLinkBadge(p){
-  if(!p.enabled)return badge(t("c_off"),"off");
-  return p.link>0?spdBadge(p):badge(t("c_down"));
+function editPort(i){
+  showTab("ports");
+  var input=$("pname"+i);
+  if(input){
+    input.focus({preventScroll:true});
+    input.scrollIntoView({block:"center",inline:"nearest"});
+  }
+}
+function portField(p,key){return t("c_port")+" "+p.portNum+" · "+t(key)}
+// Draft state is per control. The global dirty flag means already applied
+// changes waiting for flash, not values still being typed in this table.
+function portValue(el){return el.type==="checkbox"?el.checked:el.value}
+function portDraft(){
+  this.pending=portValue(this)!==this.portBase;
+  var tr=this.portRow;
+  if(!tr)return;
+  var active=tr.fields.some(function(el){return el.pending});
+  if(tr.classList.contains("draft")===active)return;
+  tr.classList.toggle("draft",active);
+  var ports=S.ports.filter(function(p){
+    return $("prow"+(p.portNum-1)).classList.contains("draft");
+  }).map(function(p){return p.portNum});
+  $("pdraft").textContent=ports.length?t("pt_draft",{ports:ports.join(", ")}):"";
 }
 function buildPorts(){
   var tb=$("ptable").tBodies[0];
   if(tb.rows.length||!S.n)return;
   S.ports.forEach(function(p){
     var i=p.portNum-1;
-    var spd=h("select",{class:"in",id:"pspd"+i});
+    var spd=h("select",{class:"in",id:"pspd"+i,"aria-label":portField(p,"pt_speed")});
     (p.isSFP?SFPRATES:SPEEDS).forEach(function(o){
       spd.appendChild(h("option",{value:o[0],text:speedLabel(o[1])}));
     });
-    var tr=tb.insertRow();
+    var tr=tb.insertRow();tr.setAttribute("id","prow"+i);
     tr.insertCell().textContent=p.portNum+(p.isSFP?" (SFP)":"");
-    tr.insertCell().appendChild(h("input",{class:"in",id:"pname"+i,size:"9",maxlength:"15",value:p.name||"",placeholder:"-"}));
-    tr.insertCell().id="plink"+i;
+    tr.insertCell().appendChild(h("input",{class:"in",id:"pname"+i,size:"9",maxlength:"15",value:p.name||"",
+      placeholder:"–","aria-label":portField(p,"c_name")}));
+    var link=tr.insertCell();link.id="plink"+i;link.innerHTML=linkBadge(p);
+    if(!p.isSFP)spd.value=ADVSEL[parseInt(p.adv,2)]||"auto";
     var mc=tr.insertCell();mc.id="pmac"+i;mc.className="mono";mc.textContent="-";
     tr.insertCell().appendChild(spd);
-    var sw=h("label",{class:"switch"},[h("input",{type:"checkbox",id:"pen"+i}),h("i")]);
+    var sw=h("label",{class:"switch"},[h("input",{type:"checkbox",id:"pen"+i,"aria-label":portField(p,"c_enabled")}),h("i")]);
     sw.firstChild.checked=!!p.enabled;
     tr.insertCell().appendChild(sw);
-    tr.insertCell().appendChild(h("input",{class:"in sm",id:"pmtu"+i,type:"number",min:"64",max:"16383"}));
-    tr.insertCell().appendChild(h("button",{class:"ctl",text:t("c_apply"),onclick:function(){applyPort(i)}}));
+    tr.insertCell().appendChild(h("input",{class:"in sm",id:"pmtu"+i,type:"number",min:"64",max:"16383",
+      "aria-label":portField(p,"pt_mtu"),placeholder:"…"}));
+    tr.insertCell().appendChild(h("button",{class:"ctl",id:"papply"+i,text:t("c_apply"),
+      "aria-label":portField(p,"c_apply"),onclick:function(){applyPort(i)}}));
+    ["c_port","c_name","c_link","pt_conn","pt_speed","c_enabled","pt_mtu",""].forEach(function(k,j){
+      tr.cells[j].setAttribute("data-label",k?t(k):"");
+    });
+    tr.fields=[$("pname"+i),spd,sw.firstChild,$("pmtu"+i)];
+    tr.fields.forEach(function(el){
+      el.portRow=tr;el.portBase=portValue(el);
+      el.addEventListener(el===spd||el===sw.firstChild?"change":"input",portDraft);
+    });
   });
   loadMtu();
 }
@@ -45,12 +74,15 @@ function loadMtu(){
     s.forEach(function(m){
       S.mtu[m.portNum-1]=parseInt(m.mtu,16);
       var el=$("pmtu"+(m.portNum-1));
-      if(el&&document.activeElement!==el)el.value=parseInt(m.mtu,16);
+      if(el&&!el.pending&&document.activeElement!==el){el.value=S.mtu[m.portNum-1];el.portBase=el.value;el.title="";}
+    });
+  }).catch(function(){
+    S.ports.forEach(function(p){
+      var el=$("pmtu"+(p.portNum-1));
+      if(el&&!el.pending){el.value=el.portBase="";el.placeholder="–";el.title=t("d_missing");}
     });
   });
 }
-/* One learned MAC is the attached device; several means a switch or AP
- * sits behind the port, so only the count is shown. */
 function portsMacs(){
   l2Load().then(function(all){
     var by={};
@@ -64,7 +96,7 @@ function portsMacs(){
       if(!el)return;
       var m=by[p.portNum]||[];
       el.innerHTML=!m.length?'<span class="mut">-</span>'
-        :(m.length===1?badge(m[0],"macb"):badge(m.length+" "+t("c_devices"),"accent"));
+        :(m.length===1?badge(m[0],"macb"):badge(m.length+" MAC","accent"));
       el.title=m.join("\n");
     });
   }).catch(function(){});
@@ -75,9 +107,9 @@ function portsStatus(){
   if(++_macTick%10===0)portsMacs();
   S.ports.forEach(function(p){
     var i=p.portNum-1,el=$("plink"+i);
-    if(el)el.innerHTML=portLinkBadge(p);
+    if(el)el.innerHTML=linkBadge(p);
     var sel=$("pspd"+i),v=p.isSFP?0:ADVSEL[parseInt(p.adv,2)];
-    if(sel&&v&&document.activeElement!==sel)sel.value=v;
+    if(sel&&v&&!sel.pending&&document.activeElement!==sel)sel.value=sel.portBase=v;
   });
   statsStatus();
 }
@@ -85,10 +117,15 @@ function applyPort(i){
   var p=S.ports[i],cmds=[];
   var name=$("pname"+i).value.trim();
   var en=$("pen"+i).checked;
-  var spd=$("pspd"+i).value;
-  var mtu=parseInt($("pmtu"+i).value,10);
-  if(name&&name!==(p.name||"")){
-    if(!/^\S{1,15}$/.test(name)){toast(t("pt_name_err"),"err");return;}
+  var speed=$("pspd"+i),spd=speed.value;
+  var input=$("pmtu"+i),mtu=Number(input.value);
+  if((input.validity&&input.validity.badInput)||(input.value!==""&&(!Number.isInteger(mtu)||mtu<64||mtu>16383))){
+    toast(t("pt_mtu_err"),"err");input.focus();return;
+  }
+  if(name!==(p.name||"")){
+    if(!/^[!-~]{1,15}$/.test(name)||/["\\]/.test(name)){
+      toast(t("pt_name_err"),"err");$("pname"+i).focus();return;
+    }
     cmds.push("port "+p.portNum+" name "+name);
   }
   if(!en)cmds.push("port "+p.portNum+" off");
@@ -96,11 +133,18 @@ function applyPort(i){
     if(!p.enabled)cmds.push("port "+p.portNum+" on");
     cmds.push("sfp "+S.sfpSlot[i]+" "+spd);
   }else cmds.push("port "+p.portNum+" "+spd);
-  if(mtu&&mtu!==S.mtu[i]){
-    if(mtu<64||mtu>16383){toast(t("pt_mtu_err"),"err");return;}
-    cmds.push("mtu "+p.portNum+" "+mtu);
-  }
-  postCmds(cmds).then(loadMtu).catch(function(){});
+  if(mtu&&mtu!==S.mtu[i])cmds.push("mtu "+p.portNum+" "+mtu);
+  var btn=$("papply"+i),fields=$("prow"+i).fields,sent=fields.map(portValue);
+  btn.disabled=true;btn.textContent=t("pt_applying");
+  postCmds(cmds).then(function(){
+    // Advance only to the submitted values. New edits made in flight survive.
+    fields.forEach(function(el,j){
+      if(el===speed&&!en)return;
+      el.portBase=sent[j];
+      portDraft.call(el);
+    });
+    return loadMtu();
+  }).catch(function(){}).then(function(){btn.disabled=false;btn.textContent=t("c_apply")});
 }
 
 var MIB=[
@@ -204,7 +248,8 @@ function statsStatus(){
     for(var i=0;i<S.n;i++)(function(i){
       var tr=tb.insertRow();
       for(var c=0;c<7;c++)tr.insertCell().className=c>=3?"num":"";
-      tr.insertCell().appendChild(h("button",{class:"ctl",text:t("st_details"),onclick:function(){showCounters(i)}}));
+      tr.insertCell().appendChild(h("button",{class:"ctl",text:t("st_details"),
+        "aria-label":portField({portNum:i+1},"st_counters"),onclick:function(){showCounters(i)}}));
     })(i);
   }
   S.ports.forEach(function(p){
@@ -212,7 +257,7 @@ function statsStatus(){
     if(!r)return;
     r.cells[0].textContent=p.portNum;
     r.cells[1].textContent=p.name||"";
-    r.cells[2].innerHTML=portLinkBadge(p);
+    r.cells[2].innerHTML=linkBadge(p);
     /* compact auto-unit in the cell, exact value in the tooltip */
     r.cells[3].textContent=fmtBig(p.txG);r.cells[3].title=fmtGroup(p.txG);
     r.cells[4].textContent=fmtBig(p.txB);r.cells[4].title=fmtGroup(p.txB);
@@ -241,7 +286,7 @@ function eeeLoad(){
       if(p.isSFP){
         tr.insertCell().appendChild(spDots("0"));
         tr.insertCell().appendChild(spDots("0"));
-        var na=tr.insertCell();na.textContent=t("e_na");na.className="mut";
+        var na=tr.insertCell();na.textContent=t("e_na");na.className="mut";na.colSpan=2;
         return;
       }
       tr.insertCell().appendChild(spDots(p.eee));
@@ -249,7 +294,7 @@ function eeeLoad(){
       tr.insertCell().innerHTML=p.active?badge(t("e_active"),"ok"):badge(t("e_idle"));
       var on=parseInt(p.eee,2)!==0;
       var sw=h("label",{class:"switch"},[
-        h("input",{type:"checkbox",onchange:function(){
+        h("input",{type:"checkbox","aria-label":portField(p,"e_title"),onchange:function(){
           postCmd("eee "+(this.checked?"on":"off")+" "+p.portNum)
             .then(function(){setTimeout(eeeLoad,300)}).catch(function(){});
         }}),h("i")]);
@@ -261,6 +306,7 @@ function eeeLoad(){
 var eeePoller=new Poller(function(){return eeeLoad()},4000);
 tabHooks.ports={
   enter:function(){
+    if(!S.n)$("pstate").textContent=t("c_loading");
     statusPoller.start();eeePoller.start();
     needPorts(function(){buildPorts();portsMacs()});
   },

@@ -19,250 +19,141 @@
 })();
 </script>
 <style>
-/* ===== fnOS-style · soft light cards + periwinkle→violet accent · light-first =====
- * Design language borrowed from the fnOS SWITCH 8 PRO product page: light gray
- * canvas, pure-white large-radius cards, soft shadows, and a blue→violet
- * gradient as the brand accent. Dark theme follows the teaser poster: near
- * black, periwinkle glow. */
+/* Local type, tabular figures and a single action colour. */
 :root{
-  color-scheme:dark;
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,
-         "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
-  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
-  --bg:#0A0A0E;--glass:rgba(10,10,14,.82);--bg-side:#060609;
-  --s1:#121218;--s2:#191920;--s3:#212129;--s4:#2B2B36;--s-in:#0E0E13;
-  --bd:#20202B;--bd2:#34344A;--grid:#1B1B25;
-  --fg:#F4F4F8;--fg2:#ADAEBF;--fg3:#83859B;--fg4:#66687B;
-  --ac:#8A93FF;--ac2:#A7AEFF;--ac-ink:#0D0E2A;
-  --ac-strong:#8A93FF;--ac-strong-h:#9DA4FF;
-  --p1:#6673FF;--p2:#9163FF;--p1h:#7B85FF;--p2h:#A175FF;
-  --sel:rgba(138,147,255,.14);--ac-bd:rgba(138,147,255,.42);--ring:rgba(138,147,255,.24);
-  --ok:#3ED598;--up:var(--ok);--ok-bd:rgba(62,213,152,.35);--ok-dim:rgba(62,213,152,.12);
-  --warn:#E8A33D;--warn-bd:rgba(232,163,61,.38);--warn-dim:rgba(232,163,61,.13);
-  --err:#E5484D;--err-bd:rgba(229,72,77,.40);--err-dim:rgba(229,72,77,.13);
-  --bad:var(--err);
-  --down:#7B889C;--down-bd:rgba(123,136,156,.32);--down-dim:rgba(123,136,156,.12);
-  --mask:rgba(4,4,8,.58);
-  --shadow-pop:0 18px 50px rgba(0,0,0,.55);
-  --card-sh:none;--nav-act-bg:var(--s3);--nav-act-sh:none;
-  /* link-speed palette — names referenced by app.js LINKC / chart legend */
-  --s10:#E0916B;--s100:#D2AE55;--s1g:#45C98C;--s2g5:#38CFC0;--s5g:#6DA7E8;--s10g:#B49AEE;
-  --pc:var(--s1g);
-  --r-s:7px;--r:11px;--r-l:16px;
-  --t1:.14s;--t2:.2s;--ease:cubic-bezier(.4,0,.2,1);--pop:cubic-bezier(.34,1.4,.64,1);
+  color-scheme:dark;--font:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --bg:#11151b;--s1:#1b212a;--s2:#222a35;--s3:#2c3644;--s4:#3c4756;--s-in:#151b23;
+  --bd:#313b48;--bd2:#536071;--grid:#354251;--rail:#171d26;
+  --fg:#f0f4fa;--fg2:#ced8e7;--fg3:#aab8cd;--fg4:#99aabe;
+  --ac:#80bcff;--ac2:#a4d0ff;--ac-ink:#082340;--tx:#ffb565;
+  --sel:#1f3957;--ac-bd:#4f82b8;--ring:#80bcff30;
+  --ok:#76dac0;--ok-bd:#386652;--ok-dim:#1a3935;
+  --warn:#ffd18d;--warn-bd:#8e632d;--warn-dim:#44321e;
+  --err:#ff9b91;--err-bd:#87514a;--err-dim:#42292a;
+  --down:#b4c1d0;--down-bd:#424f5f;--down-dim:#242e3b;
+  --s10:#fba997;--s100:#f2c276;--s1g:#76dac0;--s2g5:#81ceff;--s5g:#acc0ff;--s10g:#cfb7ff;
+  --mask:#070d16a6;--shadow-pop:0 14px 42px #060b154b;
+  --ac-strong:var(--ac);--up:var(--ok);--bad:var(--err);--pc:var(--s1g);
+  --r-s:3px;--r:5px;--r-l:7px;--t1:.13s;--t2:.18s;--ease:ease-out;--pop:ease-out;
+  --pad:20px;--gutter:clamp(18px,2.25vw,34px)
 }
 [data-theme="light"]{
-  color-scheme:light;
-  --bg:#F3F5F8;--glass:rgba(243,245,248,.85);--bg-side:#EDEFF4;
-  --s1:#FFFFFF;--s2:#F6F8FA;--s3:#ECF0F5;--s4:#DDE3EB;--s-in:#FFFFFF;
-  --bd:#E7EAEF;--bd2:#D2D8E1;--grid:#EDF0F4;
-  --fg:#181B22;--fg2:#454B5A;--fg3:#6A7180;--fg4:#98A0AD;
-  --ac:#4A52DE;--ac2:#3B43CE;--ac-ink:#FFFFFF;
-  /* gradient buttons keep white ink ≥4.5:1 at BOTH gradient stops
-   * (#4653E8 ≈ 5.7:1, #7A3FF0 ≈ 5.5:1); solid controls use --ac-strong */
-  --ac-strong:#434BD6;--ac-strong-h:#3A42C8;
-  --p1:#4653E8;--p2:#7A3FF0;--p1h:#3D4AE0;--p2h:#6E33E2;
-  --sel:rgba(74,82,222,.10);--ac-bd:rgba(74,82,222,.35);--ring:rgba(74,82,222,.16);
-  --ok:#137345;--ok-bd:rgba(19,115,69,.32);--ok-dim:rgba(19,115,69,.09);
-  --warn:#9A6700;--warn-bd:rgba(154,103,0,.30);--warn-dim:rgba(154,103,0,.09);
-  --err:#C4383E;--err-bd:rgba(196,56,62,.32);--err-dim:rgba(196,56,62,.08);
-  --down:#5C6B80;--down-bd:rgba(92,107,128,.32);--down-dim:rgba(92,107,128,.10);
-  --mask:rgba(24,32,46,.38);
-  --shadow-pop:0 18px 50px rgba(23,32,58,.16);
-  --card-sh:0 1px 2px rgba(23,32,58,.04),0 8px 24px rgba(23,32,58,.05);
-  --nav-act-bg:#FFFFFF;--nav-act-sh:0 1px 3px rgba(23,32,58,.08);
-  /* light-theme speed inks darkened so 10px badge text clears 4.5:1 on its
-   * own dim fill (old #8F7012/#7A57C4 measured 3.79/4.32) */
-  --s10:#8F4A22;--s100:#6F570E;--s1g:#156B3F;--s2g5:#0D6A62;--s5g:#28619F;--s10g:#6440BE;
+  color-scheme:light;--bg:#edf1f6;--s1:#fff;--s2:#f5f7fa;--s3:#e9edf3;--s4:#dbe2ec;--s-in:#fff;
+  --bd:#dce2ea;--bd2:#b8c4d3;--grid:#e0e6ee;--rail:#f9fafc;
+  --fg:#152032;--fg2:#35455c;--fg3:#53637a;--fg4:#607087;
+  --ac:#185bc5;--ac2:#1149a4;--ac-ink:#fff;--tx:#b6610a;
+  --sel:#e6effe;--ac-bd:#9bbbe9;--ring:#185bc522;
+  --ok:#086b55;--ok-bd:#a7d6c9;--ok-dim:#e9f7f3;
+  --warn:#8c5109;--warn-bd:#e7c58c;--warn-dim:#fff5e3;
+  --err:#b33030;--err-bd:#efb4b4;--err-dim:#fff0f0;
+  --down:#53637a;--down-bd:#d9e1ec;--down-dim:#f3f6fa;
+  --s10:#9c492e;--s100:#895011;--s1g:#096851;--s2g5:#13599e;--s5g:#384fa2;--s10g:#633d9c;
+  --mask:#14254166;--shadow-pop:0 12px 44px #162a4825
 }
-/* ===== base ===== */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{height:100%}
-body{
-  min-height:100%;font:13px/1.55 var(--font);
-  background:var(--bg);color:var(--fg);
-  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
-  font-variant-numeric:tabular-nums;display:flex;
-}
+html{height:100%;scroll-padding-top:85px}
+body{min-height:100%;font:14px/1.5 var(--font);background:var(--bg);color:var(--fg);
+  -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;display:flex}
 button,input,select,textarea{font:inherit;color:inherit}
-a{color:var(--ac);text-decoration:none}
+button{cursor:pointer}
+a,.portlink{color:var(--ac);text-decoration:none}
+a:hover,.portlink:hover{text-decoration:underline;text-underline-offset:3px}
+.portlink{font:inherit;font-weight:650;border:0;background:none;padding:6px 4px}
 svg{display:block;flex:none}
-::selection{background:var(--sel)}
+::selection{background:var(--sel);color:var(--fg)}
 *{scrollbar-width:thin;scrollbar-color:var(--bd2) transparent}
-::-webkit-scrollbar{width:10px;height:10px}
-::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:5px;border:3px solid transparent;background-clip:padding-box}
-::-webkit-scrollbar-track{background:transparent}
-:focus{outline:none}
-:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
-.mono{font-family:var(--mono);font-size:12px}
-.mut{color:var(--fg3)}
-.small{font-size:12px}
-.small.mut,.small .mut{font-size:12px}
-.hint{font-weight:400;font-size:11.5px;color:var(--fg3);letter-spacing:0}
+:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+.skip{position:fixed;left:10px;top:-120px;z-index:60;padding:10px 16px;background:var(--s1);border-radius:6px}
+.skip:focus{top:10px}
+#main:focus{outline:0}
+.mono{font:13px/1.5 var(--mono);overflow-wrap:anywhere}
+.mut,.hint,.note,.empt{color:var(--fg3)}
+.small,.hint,.note,.empt{font-size:13px}
+.hint{font-weight:400;letter-spacing:0;max-width:100%}
 .num{font-variant-numeric:tabular-nums;text-align:right}
-.note{font-size:12px;color:var(--fg3);margin-top:8px;line-height:1.55}
-.empty{
-  padding:26px 16px;text-align:center;color:var(--fg3);font-size:12px;
-  border:1px dashed var(--bd2);border-radius:var(--r);margin:6px 0;
-}
-.empt{padding:8px 2px;color:var(--fg3);font-size:12.5px}
-/* ===== sidebar ===== */
-#nav{
-  width:224px;flex:none;background:var(--bg-side);border-right:1px solid var(--bd);
-  display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:30;
-}
-#brand{display:flex;align-items:center;gap:10px;height:54px;padding:0 14px;border-bottom:1px solid var(--bd);flex:none}
-.bmark{
-  width:28px;height:28px;border-radius:8px;flex:none;
-  background:linear-gradient(135deg,var(--p1),var(--p2));border:0;color:#fff;
-  display:grid;place-items:center;
-  box-shadow:0 2px 8px rgba(110,100,255,.35);
-}
-.bmark svg{stroke:currentColor;stroke-width:1.5}
-.btxt{min-width:0;line-height:1.25}
-#brandname{display:block;font-size:13px;font-weight:700;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bsub{display:block;font-size:10.5px;color:var(--fg3);letter-spacing:.02em;white-space:nowrap}
-#navlist{list-style:none;padding:8px 10px 10px;overflow-y:auto;flex:1}
-#navlist li{
-  position:relative;display:flex;align-items:center;gap:9px;height:32px;padding:0 9px;
-  border-radius:var(--r-s);cursor:pointer;color:var(--fg2);font-size:12.5px;font-weight:500;
-  transition:background var(--t1) var(--ease),color var(--t1) var(--ease);
-}
-#navlist li+li{margin-top:1px}
-#navlist li svg{color:var(--fg3);stroke:currentColor;stroke-width:1.5;transition:color var(--t1) var(--ease)}
-#navlist li:hover{background:var(--s2);color:var(--fg)}
-#navlist li:hover svg{color:var(--fg2)}
-#navlist li.act{background:var(--nav-act-bg);color:var(--fg);font-weight:600;box-shadow:var(--nav-act-sh)}
-#navlist li.act svg{color:var(--ac)}
-#navlist li.act::before{
-  content:"";position:absolute;left:-10px;top:7px;bottom:7px;width:2.5px;
-  border-radius:0 3px 3px 0;background:var(--ac);
-}
-/* section label rows between nav groups (概览 / 交换 / 管理) */
-#navlist li.navgrp{
-  height:auto;padding:12px 9px 4px;margin-top:5px;cursor:default;pointer-events:none;
-  font-size:10px;font-weight:600;letter-spacing:.14em;color:var(--fg4);background:none;
-}
-#navlist li.navgrp:first-child{margin-top:0;padding-top:6px}
-#navlist li.navgrp:hover{background:none;color:var(--fg4)}
-.nav-count{
-  margin-left:auto;font-size:10.5px;color:var(--fg4);
-  font-variant-numeric:tabular-nums;font-weight:500;
-}
-#navlist li.act .nav-count{color:var(--fg2)}
-#navfoot{
-  flex:none;border-top:1px solid var(--bd);padding:10px 14px 12px;
-  font-size:11px;color:var(--fg3);line-height:1.5;word-break:break-word;
-}
-#fver{font-family:var(--mono);font-size:10.5px;color:var(--fg4)}
-/* ===== topbar ===== */
+.note{margin-top:11px;line-height:1.65}
+.empty{padding:25px 16px;text-align:center;color:var(--fg3);border:1px dashed var(--bd2);border-radius:var(--r);margin:6px 0}
+.empt{padding:8px 2px}
+/* The sidebar and header share a baseline, leaving the device as the focal point. */
+#nav{width:210px;flex:none;background:var(--rail);color:var(--fg);display:flex;flex-direction:column;
+  position:sticky;top:0;height:100vh;height:100dvh;z-index:30;border-right:1px solid var(--bd)}
+#brand{display:flex;align-items:center;gap:10px;height:64px;padding:8px 18px;flex:none;border-bottom:1px solid var(--bd)}
+.btxt{min-width:0;line-height:1.3}
+#brandname{display:block;font-size:15px;font-weight:680;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bsub{display:block;font:11px/1.4 var(--mono);color:var(--fg3);margin-top:2px;letter-spacing:.06em}
+#navlist{list-style:none;padding:0 10px 20px;overflow-y:auto;flex:1}
+#navlist li+li{margin-top:2px}
+#navlist button{position:relative;display:flex;align-items:center;gap:10px;min-height:40px;width:100%;padding:8px 12px;
+  border-radius:var(--r);border:0;background:transparent;text-align:left;color:var(--fg2);font-weight:520;line-height:1.35}
+#navlist button svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;color:var(--fg3)}
+#navlist button:hover,#navclose:hover{background:var(--s3);color:var(--fg)}
+#navlist li.act button{background:var(--sel);color:var(--ac);font-weight:650}
+#navlist li.act svg,#navlist li.act .nav-count{color:inherit}
+#navlist li.act button:before{content:"";position:absolute;left:0;height:18px;width:3px;background:currentColor;border-radius:0 2px 2px 0}
+#nav button:focus-visible{outline-offset:1px}
+#navlist .navgrp{padding:23px 12px 6px;color:var(--fg4);font-size:11px;font-weight:640;letter-spacing:.1em;text-transform:uppercase}
+.nav-count{margin-left:auto;font:12px var(--mono);color:var(--fg3)}
+#navfoot{flex:none;margin:0 10px;border-top:1px solid var(--bd);padding:15px 12px calc(18px + env(safe-area-inset-bottom,0px));
+  color:var(--fg3);font-size:12px;font-weight:550;line-height:1.4}
+#fver{margin:4px 0 0;color:var(--fg2);font:500 13px/1.45 var(--mono);overflow-wrap:anywhere;user-select:all}
+#navfoot:has(#fver:empty){display:none}
+#navshade,#navclose,#burger{display:none}
 #wrap{flex:1;min-width:0;display:flex;flex-direction:column}
-#top{
-  display:flex;align-items:center;gap:10px;height:52px;padding:0 20px;flex:none;
-  background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:25;
-}
-#burger{display:none;background:none;border:0;cursor:pointer;color:var(--fg2);padding:5px;margin-left:-5px;border-radius:var(--r-s)}
-#burger:hover{background:var(--s2);color:var(--fg)}
-#ttitle{font-size:14.5px;font-weight:700;letter-spacing:.01em;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#tsub{
-  flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  font-size:11.5px;color:var(--fg3);margin-left:2px;padding-left:12px;border-left:1px solid var(--bd2);
-}
-#dirty{
-  display:none;font-size:11px;font-weight:600;color:var(--warn);line-height:1;
-  border:1px solid var(--warn-bd);background:var(--warn-dim);
-  border-radius:var(--r-s);padding:5px 9px;white-space:nowrap;flex:none;
-}
-#dirty::before{
-  content:"";display:inline-block;width:6px;height:6px;border-radius:50%;
-  background:currentColor;margin-right:6px;vertical-align:1px;
-}
-#dirty.show{display:inline-block}
-/* ===== buttons ===== */
-button.ctl,select.ctl{
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  height:28px;padding:0 12px;background:none;
-  border:1px solid var(--bd2);border-radius:var(--r);
-  font-size:12px;font-weight:600;color:var(--fg2);cursor:pointer;white-space:nowrap;
-  transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease),color var(--t1) var(--ease);
-}
-button.ctl:hover,select.ctl:hover{background:var(--s2);color:var(--fg)}
-button.ctl:active{transform:translateY(.5px)}
-button.pri{
-  background:linear-gradient(135deg,var(--p1),var(--p2));
-  border-color:transparent;color:var(--ac-ink);
-}
-button.pri:hover{
-  background:linear-gradient(135deg,var(--p1h),var(--p2h));
-  border-color:transparent;color:var(--ac-ink);
-}
+#top{position:sticky;top:0;z-index:25;flex:none;display:flex;align-items:center;gap:14px;min-height:64px;
+  padding:10px var(--gutter);background:var(--s1);border-bottom:1px solid var(--bd)}
+#burger,#navclose{background:transparent;border:0;border-radius:var(--r);place-items:center;width:40px;height:40px;flex:none}
+#burger:hover{background:var(--s2)}
+#navclose{margin-left:auto;font-size:23px}
+#ttitle{font-size:20px;font-weight:660;letter-spacing:-.02em;line-height:1.25;min-width:0}
+#tsub{font-size:13px;color:var(--fg3);line-height:1.4;border-left:1px solid var(--bd2);padding-left:13px}
+.topcopy{display:flex;align-items:center;gap:13px;flex:1;min-width:0}
+#dirty{display:none;font-size:12px;font-weight:600;color:var(--warn);line-height:1.4;
+  border:1px solid var(--warn-bd);background:var(--warn-dim);border-radius:var(--r-s);padding:5px 9px}
+#dirty.show{display:inline-flex;align-items:center;gap:7px}
+#dirty:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+#saveBtn{height:36px;flex:none;padding:0 14px}
+/* Click targets and controls */
+button.ctl,select.ctl{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;
+  padding:5px 13px;background:var(--s-in);border:1px solid var(--bd2);border-radius:var(--r);
+  font-size:13px;font-weight:600;color:var(--fg2);cursor:pointer;line-height:1.4}
+button.ctl:hover,select.ctl:hover{background-color:var(--s2);border-color:var(--fg4);color:var(--fg)}
+button.pri,button.pri:disabled:hover{background:var(--ac);border-color:var(--ac);color:var(--ac-ink)}
+button.pri:hover{background:var(--ac2);border-color:var(--ac2);color:var(--ac-ink)}
 button.danger{background:var(--err-dim);border-color:var(--err-bd);color:var(--err)}
-button.danger:hover{background:var(--err);border-color:var(--err);color:#fff}
-/* compact row-action icon button (✕ delete in MAC/VLAN tables): quiet ghost,
- * red on hover — square to keep the .ctl height */
-button.ctl.iconb{width:28px;min-width:28px;height:28px;padding:0;color:var(--fg3)}
-button.ctl.iconb:hover{background:var(--err-dim);border-color:var(--err-bd);color:var(--err)}
-button:disabled{opacity:.45;cursor:not-allowed;transform:none}
-button.pri:disabled:hover{background:linear-gradient(135deg,var(--p1),var(--p2));border-color:transparent}
-/* ===== inputs ===== */
-input.in,select.in,textarea.in{
-  height:30px;padding:0 10px;background:var(--s-in);
-  border:1px solid var(--bd2);border-radius:var(--r);
-  color:var(--fg);font-size:12.5px;outline:none;
-  transition:border-color var(--t1) var(--ease),box-shadow var(--t1) var(--ease);
-}
+button.danger:hover,button.ctl.iconb:hover{background:var(--err-dim);border-color:var(--err);color:var(--err)}
+button.ctl.iconb{width:34px;min-width:34px;padding:0;color:var(--fg3)}
+button:disabled{opacity:.52;cursor:not-allowed}
+input.in,select.in,textarea.in{height:36px;min-width:0;padding:0 10px;background:var(--s-in);
+  border:1px solid var(--bd2);border-radius:var(--r);color:var(--fg);font-size:13.5px}
 textarea.in{height:auto;padding:8px 10px;resize:vertical;line-height:1.55}
 input.in::placeholder,textarea.in::placeholder{color:var(--fg4)}
 input.in:hover,select.in:hover,textarea.in:hover{border-color:var(--fg4)}
-input.in:focus,select.in:focus,textarea.in:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--ring)}
-input.in:disabled,select.in:disabled,textarea.in:disabled{
-  /* background-color, not the background shorthand: the shorthand resets
-   * repeat/position to their initial values, and in light theme the later
-   * [data-theme="light"] select rule (same specificity, later in source)
-   * re-injects the arrow image — which then tiles across disabled selects. */
-  opacity:.38;cursor:not-allowed;border-color:var(--bd);background-color:var(--s2);
-}
+input.in:focus,select.in:focus,textarea.in:focus,textarea.cfg:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px var(--ring)}
+input.in:disabled,select.in:disabled,textarea.in:disabled{color:var(--fg3);cursor:not-allowed;border-color:var(--bd);background-color:var(--s2)}
 input.in.sm{width:7em;flex:none}
-select.in,select.ctl{
-  appearance:none;-webkit-appearance:none;padding-right:28px;cursor:pointer;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237A8596' stroke-width='1.5'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right 10px center;
-}
-[data-theme="light"] select.in,[data-theme="light"] select.ctl{
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23525F75' stroke-width='1.5'/%3E%3C/svg%3E");
-}
-label.row{display:flex;align-items:center;gap:10px;margin:9px 0}
-label.row span.lb{width:110px;flex:none;color:var(--fg3);font-size:12.5px}
+select.in,select.ctl{cursor:pointer;padding-right:5px}
+label.row{display:flex;align-items:center;gap:12px;margin:8px 0;min-height:34px}
+label.row span.lb{width:113px;flex:none;color:var(--fg2);font-size:13px}
 label.row>input.in,label.row>select.in{flex:1;min-width:0}
-.hrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.hrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:13px}
+.hrow>*{min-width:0;max-width:100%}
 input[type=checkbox],input[type=radio]{accent-color:var(--ac)}
-/* ===== switch ===== */
-.switch{position:relative;display:inline-block;width:30px;height:17px;flex:none}
-.switch input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:2}
-.switch i{
-  position:absolute;inset:0;border-radius:99px;background:var(--s3);
-  border:1px solid var(--bd2);transition:background var(--t2) var(--ease),border-color var(--t2) var(--ease);
-}
-.switch i::before{
-  content:"";position:absolute;width:11px;height:11px;border-radius:50%;
-  left:2px;top:2px;background:var(--fg3);transition:transform var(--t2) var(--ease),background var(--t2) var(--ease);
-}
+.switch{position:relative;display:inline-block;vertical-align:middle;width:38px;height:22px;flex:none}
+.switch input{position:absolute;inset:-7px -3px;width:44px;height:36px;opacity:0;margin:0;cursor:pointer;z-index:2}
+.switch i{position:absolute;inset:0;border-radius:13px;background:var(--s3);border:1px solid var(--bd2)}
+.switch i:before{content:"";position:absolute;width:14px;height:14px;border-radius:50%;left:3px;top:3px;
+  background:var(--fg3);transition:transform var(--t2) var(--ease)}
 .switch input:checked+i{background:var(--ac);border-color:var(--ac)}
-.switch input:checked+i::before{transform:translateX(13px);background:var(--ac-ink)}
-.switch input:focus-visible+i{box-shadow:0 0 0 3px var(--ring)}
-/* ===== segmented control (segVal/segSet: .seg > button.on[data-v]) ===== */
-.seg{display:inline-flex;background:var(--s-in);border:1px solid var(--bd2);border-radius:var(--r-s);padding:2px;gap:2px}
-.seg button{
-  background:transparent;border:0;padding:3px 10px;cursor:pointer;font-size:11.5px;font-weight:600;
-  color:var(--fg3);border-radius:4px;white-space:nowrap;
-  transition:background var(--t1) var(--ease),color var(--t1) var(--ease);
-}
-.seg button:hover{color:var(--fg)}
-.seg button.on{background:var(--ac-strong);color:var(--ac-ink)}
-/* ===== VLAN editor + ingress matrix (12-vlan): port-number headers, row labels.
- * Both cards must line up column for column, so they share one fixed layout:
- * identical label column, equal 1fr port tracks, identical padding. ===== */
+.switch input:checked+i:before{transform:translateX(16px);background:var(--ac-ink)}
+.switch input:focus-visible+i{outline:2px solid var(--ac);outline-offset:3px}
+.switch input:disabled+i{opacity:.55}
+.seg{display:inline-flex;background:var(--s1);border:1px solid var(--bd2);border-radius:var(--r)}
+.seg button{background:transparent;border:0;padding:5px 11px;min-height:30px;font-size:12px;font-weight:600;
+  color:var(--fg3);white-space:nowrap}
+.seg button+button{border-left:1px solid var(--bd)}
+.seg button:hover{color:var(--fg);background:var(--s2)}
+.seg button.on{background:var(--sel);color:var(--ac);box-shadow:inset 0 -2px var(--ac)}
 #vedit,#ingress{table-layout:fixed;min-width:520px}
 #vedit td:first-child,#ingress td:first-child{width:110px}
 #vedit td.vh,#ingress td.vh{
@@ -276,21 +167,17 @@ input[type=checkbox],input[type=radio]{accent-color:var(--ac)}
 }
 #vedit td:not(.rlab),#ingress td:not(.rlab){text-align:center}
 #vedit .seg button{padding:3px 8px;min-width:24px}
-/* VID link in the VLAN list */
 #vtable tbody a:hover{text-decoration:underline}
-/* ===== poll-protection affordance (12-vlan / 14-links): elements marked
- * data-dirty are skipped by the poller until applied — flag them amber ===== */
 #stpcfg tr[data-dirty] td{background:var(--warn-dim)}
 #stpcfg tr[data-dirty] td:first-child{box-shadow:inset 2.5px 0 0 var(--warn)}
 #stpcfg tr[data-dirty] .ctl{border-color:var(--warn-bd);color:var(--warn)}
-.card[data-dirty]{border-color:var(--warn-bd)}
+.card[data-dirty]{box-shadow:inset 3px 0 var(--warn)}
 #stpbridge[data-dirty]{outline:1.5px solid var(--warn-bd);outline-offset:4px;border-radius:var(--r-s)}
-/* ===== port check pills (LAG members / hash fields) ===== */
 label.pchk{position:relative}
 label.pchk input{position:absolute;opacity:0;pointer-events:none}
 label.pchk span{
-  display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--r-s);
-  border:1px solid var(--bd2);background:var(--s-in);font-size:11.5px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;height:31px;padding:0 10px;border-radius:var(--r-s);
+  border:1px solid var(--bd2);background:var(--s-in);font-size:12.5px;font-weight:600;cursor:pointer;
   color:var(--fg3);user-select:none;
   transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease),color var(--t1) var(--ease);
 }
@@ -300,60 +187,124 @@ label.pchk input:focus-visible+span{outline:2px solid var(--ac);outline-offset:1
 label.pchk span i{width:6px;height:6px;border-radius:50%;background:var(--bd2);flex:none}
 label.pchk span i.up{background:var(--ok)}
 .chipset{display:flex;gap:6px;flex-wrap:wrap}
-/* ===== cards ===== */
-main{padding:20px 22px 56px;max-width:1240px;width:100%;margin:0 auto}
-section.tab{display:none}
-section.tab.act{display:block}
-.card{
-  background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-l);
-  padding:14px 16px 16px;margin-bottom:14px;min-width:0;
-  box-shadow:var(--card-sh);
-}
-.card h2{
-  display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;
-  font-size:12.5px;font-weight:700;letter-spacing:.01em;margin-bottom:12px;color:var(--fg);
-}
-.card h2 .seg{margin-left:auto}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px;align-items:stretch}
-.grid2>.card{margin-bottom:0;min-width:0;display:flex;flex-direction:column}
-.dashgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start;margin-bottom:14px}
-.dashgrid>.card{margin-bottom:0;min-width:0}
-/* SFP DDM cards: fluid grid of their own; :empty hides the reserved gap. */
-#dsfpcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px;align-items:start;margin-bottom:14px}
+/* One work surface per view. Its exposed background forms the 1px rules. */
+main{padding:20px var(--gutter) 44px;max-width:1540px;width:100%;margin:0 auto}
+section.tab{display:none;min-width:0;background:var(--bd);border-radius:var(--r-l);padding:1px;
+  gap:1px;grid-template-columns:minmax(0,1fr)}
+section.tab.act{display:grid}
+.tab> :first-child{border-radius:var(--r-l) var(--r-l) 0 0}
+.tab> :last-child{border-radius:0 0 var(--r-l) var(--r-l)}
+.tab> :only-child{border-radius:var(--r-l)}
+.card{background:var(--s1);padding:var(--pad);min-width:0;overflow-wrap:anywhere}
+.card h2{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;font-size:16px;line-height:1.4;
+  font-weight:650;letter-spacing:-.012em;margin-bottom:14px;color:var(--fg)}
+.card h2 .seg,#dstate,#pstate{margin-left:auto}
+#dstate:empty,#pstate:empty,#pdraft:empty,#ddevice:empty{display:none}
+#pdraft{color:var(--warn);font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:1px;align-items:stretch;background:var(--bd)}
+.grid2>.card{display:flex;flex-direction:column}
+.grid2>.card>button{align-self:flex-start}
+#tab-system>.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+#tab-system>.grid2>.card:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:25px}
+#tab-system>.grid2>.card:last-child h2,#tab-system>.grid2>.card:last-child p{grid-column:1/-1}
+#tab-system>.grid2>.card:last-child h2{margin-bottom:4px}
+#tab-system>.grid2>.card:last-child p{margin-top:4px}
+.dashgrid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);gap:1px}
+#dsfpcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(390px,100%),1fr));gap:1px}
 #dsfpcards:empty{display:none}
-#dsfpcards>.card{margin-bottom:0;min-width:0}
-/* ===== tables ===== */
-.scrollx{overflow-x:auto;max-width:100%;border-radius:var(--r-s)}
-table.t{width:100%;border-collapse:collapse;font-size:12.5px}
-table.t thead th{
-  position:sticky;top:0;z-index:2;background:var(--s1);
-  text-align:left;font-weight:600;color:var(--fg3);font-size:10.5px;letter-spacing:.05em;
-  padding:7px 10px;border-bottom:1px solid var(--bd2);white-space:nowrap;
-}
+.scrollx{overflow:auto;max-width:100%;min-width:0;overscroll-behavior-inline:contain;scrollbar-width:auto;
+  border:1px solid var(--bd);border-radius:var(--r);scroll-padding-inline-start:74px}
+table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+table.t thead th{text-align:left;font-weight:600;color:var(--fg2);font-size:12px;
+  padding:10px 12px;border-bottom:1px solid var(--bd);white-space:nowrap;background:var(--s2)}
 table.t th[data-sort]{cursor:pointer;user-select:none}
-table.t th[data-sort]:hover{color:var(--fg)}
-table.t td{
-  padding:7px 10px;border-bottom:1px solid var(--bd);
-  vertical-align:middle;white-space:nowrap;
-}
-table.t tbody tr:last-child td{border-bottom:0}
-table.t tbody tr{transition:background var(--t1) var(--ease)}
-table.t tbody tr:hover td{background:var(--s2)}
+table.t th[data-sort]:hover{color:var(--ac)}
+table.t td{padding:8px 12px;border-bottom:1px solid var(--bd);vertical-align:middle;white-space:nowrap}
+table.t tr:last-child td{border-bottom:0}
+.scrollx table.t tbody tr:hover td{background-color:var(--s2)}
 table.t th.num,table.t td.num{width:1%;text-align:right}
-table.t td:first-child:not(.mut){font-family:var(--mono);font-size:12px;font-weight:600}
-.arrow{font-size:9px;color:var(--ac)}
-/* port not up → dim rate/error numbers, keep the link badge legible */
-table.t tr.pdown td.num{opacity:.55;transition:opacity var(--t1) var(--ease)}
-/* error counters, shared by the stats table and the dashboard traffic table:
- * non-zero → red (.nz), zero → dim gray (.nz0). Both classes are stamped by
- * errCell() in 01-core.js so both pages encode errors identically. */
-#stable td.nz,#traffic td.nz{color:var(--err)}
+table.t td:first-child:not(.mut){font:600 13px var(--mono)}
+#traffic td{padding-block:7px}
+#traffic td:first-child,.scrollx table.t td:first-child:has(.portlink){max-width:13em;white-space:normal}
+#traffic .portlink{text-align:left;overflow-wrap:anywhere;max-width:100%}
+#ptable tr:focus-within td,#ptable tr:target td{background:var(--sel)}
+#ptable tr:focus-within td:first-child{box-shadow:inset 3px 0 var(--ac)}
+#ptable tr{scroll-margin-top:90px}
+#sysinfo{table-layout:fixed}
+#sysinfo td{padding:8px 0;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+#sysinfo td.mut{width:37%;padding-right:12px;font-size:13px}
+#sysinfo td.mono{font-size:12.5px;text-align:right;color:var(--fg);line-height:1.55}
+#sysinfo td[colspan]{padding-top:8px;padding-bottom:0}
+#sysinfo button.ctl{min-height:32px;color:var(--ac);border:0;background:none;padding:4px 0}
+#sysinfo button.ctl:hover{text-decoration:underline}
+#mbody>.t td{white-space:normal;overflow-wrap:anywhere}
+#mbody>.t td:first-child{width:39%}
+#mbody .hrow{gap:12px}
+.arrow{font-size:11px;color:var(--ac)}
+table.t tr.pdown td.num{color:var(--fg3)}
+#stable td.nz,#traffic td.nz,#derrs.nz,#dnowerr.nz{color:var(--err)}
 #stable td.nz0,#traffic td.nz0{color:var(--fg4)}
-/* ===== badges: dim fill + 1px border + colored fg; neutral = down gray ===== */
+/* Port identity remains visible when a wide table is panned. */
+.scrollx table.t :is(th,td):first-child{position:sticky;left:0;z-index:1;box-shadow:1px 0 var(--bd)}
+.scrollx table.t td:first-child{background:var(--s1)}
+.scrollx table.t thead th:first-child{z-index:2}
+#vedit,#ingress{min-width:1040px}
+#vedit td:first-child,#ingress td:first-child{width:132px}
+#vedit td,#ingress td{padding:8px 5px}
+#vedit .seg button{padding:4px;min-width:24px}
+#ingress select{max-width:100%}
+#nav button,#navlist button{font-family:var(--font)}
+/* Switch face and readout bar. The chassis remains graphite in either theme. */
+#panel{padding:0;min-width:0}
+.face{border-radius:var(--r-l) var(--r-l) 0 0;background:linear-gradient(#303a48,#242d39);color:#f4f8ff;
+  padding:0 var(--pad) 11px;box-shadow:inset 0 -3px #161e29,inset 0 1px #ffffff25}
+#panel h2{color:inherit;font-size:15px;min-height:46px;border-bottom:1px solid #ffffff21;padding-block:10px;margin:0}
+#ddevice{font:12px/1.4 var(--mono);color:#c0cee0;border-left:1px solid #657283;padding-left:12px;max-width:100%}
+#dstate,.face .hint{color:#bdcbdc;font-size:12px}
+#dstate.warning{color:#ffce86}
+#panel.stale :is(#strip,.dashchips){filter:grayscale(1);opacity:.73}
+.face .guide{margin-top:4px;text-align:center}
+#strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding-top:9px;gap:3px}
+#strip:empty,.face:has(#strip:empty) .guide{display:none}
+.port{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;position:relative;
+  min-width:0;padding:7px 1px;background:none;border:1px solid transparent;border-radius:4px;color:#b8c5d6;
+  transition:background var(--t1),border-color var(--t1)}
+.port .pn{font:600 13px/1.2 var(--mono);color:#ecf2fa;display:flex;gap:6px;align-items:center}
+.port .pn:before{content:"";height:5px;width:9px;border-radius:1px;background:#748395;box-shadow:0 0 0 1px #101923}
+.port.sfp .pn:after{content:"SFP";font:600 10px var(--font)}
+.port:not(.sfp)+.sfp:before{content:"";position:absolute;inset:6px auto 6px -2px;border-left:1px solid #ffffff30}
+.port .ps{font:550 12px/1.3 var(--font);white-space:nowrap}
+.port .jack{display:block;width:52px;max-width:94%;aspect-ratio:52/32;color:#8795a5}
+.port.up{color:#8ed3ff}
+.port.up .jack{color:#7cc9ff}
+.port.up .pn:before{background:#89d5ff;box-shadow:0 0 0 1px #0d243d,0 0 7px #65c7ff99}
+.port.dis .jack{opacity:.55}
+.port.dis .ps{color:#ffd090}
+.port.dis .pn:before{background:#edb868}
+.port:hover,.port:focus-visible{background:#ffffff10;border-color:#93b7df}
+.port:focus-visible{outline:2px solid #a2d4ff;outline-offset:0}
+.dashchips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:16px 0}
+.chip{display:flex;flex-direction:column;gap:4px;padding:0 var(--pad);border-left:1px solid var(--bd);
+  font-size:13px;font-weight:500;color:var(--fg3)}
+.chip:first-child{border:0}
+.chip span{display:flex;align-items:center;gap:7px;line-height:1.4}
+.chip:nth-child(2) span:before,.chip:nth-child(3) span:before{content:"";width:12px;height:2px;background:var(--ac)}
+.chip:nth-child(3) span:before{background:var(--tx)}
+.chip b{color:var(--fg);font-size:clamp(21px,1.7vw,26px);font-weight:640;line-height:1.15;letter-spacing:-.025em}
+#ptable tr.draft td{background:var(--warn-dim)}
+#ptable tr.draft td:first-child{box-shadow:inset 3px 0 var(--warn)}
+#ptable tr.draft .ctl{background:var(--ac);color:var(--ac-ink);border-color:var(--ac)}
+#ptable tr.draft .ctl:hover{background:var(--ac2)}
+.charttime{display:flex;justify-content:space-between;margin:7px 0 0 48px;color:var(--fg3);font:11px/1.4 var(--mono)}
+#chartbox{min-width:0}
+#charttip{max-width:100%}
+.chartfoot{flex-wrap:wrap}
+#dnowrx,#dnowtx,#dnowerr{font-size:12px}
+
 .badge{
-  display:inline-flex;align-items:center;gap:5px;height:19px;padding:0 7px;
+  display:inline-flex;align-items:center;gap:5px;height:23px;padding:0 7px;
   border-radius:var(--r-s);border:1px solid var(--down-bd);background:var(--down-dim);
-  font-size:10.5px;font-weight:600;letter-spacing:.02em;line-height:1;color:var(--down);white-space:nowrap;vertical-align:middle;
+  font-size:11.5px;font-weight:600;letter-spacing:.02em;line-height:1;color:var(--down);white-space:nowrap;vertical-align:middle;
 }
 .badge:empty{display:none}
 .badge.ok{color:var(--ok);border-color:var(--ok-bd);background:var(--ok-dim)}
@@ -361,11 +312,7 @@ table.t tr.pdown td.num{opacity:.55;transition:opacity var(--t1) var(--ease)}
 .badge.err,.badge.bad{color:var(--err);border-color:var(--err-bd);background:var(--err-dim)}
 .badge.down{color:var(--down);border-color:var(--down-bd);background:var(--down-dim)}
 .badge.accent{color:var(--ac);border-color:var(--ac-bd);background:var(--sel)}
-[data-theme="light"] .badge.accent{color:#096993}
-/* ===== speed badges: one shared encoding for every link column (dash traffic,
- * port config, port stats). Ink/border/fill derive from the same --s* token the
- * front-panel rate label uses, so speed→color never changes per page; the green
- * dot carries the "link up" state. (Family rule: dim fill + 1px border + fg.) */
+
 .badge.spd{padding-left:6px}
 .badge.spd .udot{width:5px;height:5px;border-radius:50%;background:var(--up);flex:none}
 .badge.s10{color:var(--s10);border-color:color-mix(in srgb,var(--s10) 38%,transparent);background:color-mix(in srgb,var(--s10) 11%,transparent)}
@@ -374,70 +321,26 @@ table.t tr.pdown td.num{opacity:.55;transition:opacity var(--t1) var(--ease)}
 .badge.s2g5{color:var(--s2g5);border-color:color-mix(in srgb,var(--s2g5) 38%,transparent);background:color-mix(in srgb,var(--s2g5) 11%,transparent)}
 .badge.s5g{color:var(--s5g);border-color:color-mix(in srgb,var(--s5g) 38%,transparent);background:color-mix(in srgb,var(--s5g) 11%,transparent)}
 .badge.s10g{color:var(--s10g);border-color:color-mix(in srgb,var(--s10g) 38%,transparent);background:color-mix(in srgb,var(--s10g) 11%,transparent)}
-/* admin-down: dashed ghost twin of the front-panel .port.dis — transparent bg
- * + dashed border reads "off" while staying ≥4.5:1 in the light theme */
 .badge.off{color:var(--fg3);background:transparent;border:1px dashed var(--bd2)}
-/* per-port attached-device MAC badge; mono keeps hex columns aligned */
 .badge.macb{font-family:var(--mono);letter-spacing:0}
-/* ===== chips (dashboard headline stats) ===== */
-.dashchips{display:inline-flex;gap:6px;flex-wrap:wrap;font-weight:400;letter-spacing:0;margin-left:auto}
-.chip{
-  display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;
-  border-radius:var(--r-s);border:1px solid var(--bd);background:var(--s2);
-  font-size:11px;color:var(--fg3);font-weight:600;white-space:nowrap;
-}
-.chip b{color:var(--fg);font-weight:600}
-.chip .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
-/* error counters: neutral at zero, red only when non-zero (JS toggles .nz) */
-#derrs.nz,#dnowerr.nz{color:var(--err)}
-/* ===== front-panel port strip ===== */
-#strip{display:flex;gap:10px;flex-wrap:wrap;padding:2px 0}
-.port{
-  width:56px;border:1.5px solid var(--bd2);border-radius:var(--r);
-  background:var(--s2);text-align:center;padding:7px 0 6px;cursor:pointer;position:relative;
-  transition:border-color var(--t1) var(--ease),background var(--t1) var(--ease),transform var(--t1) var(--ease);
-}
-.port:hover{transform:translateY(-1px);border-color:var(--fg4)}
-.port.sfp{width:66px}
-.port .pn{font-family:var(--mono);font-weight:700;font-size:13px;line-height:1.2;color:var(--fg)}
-.port .jack{
-  display:block;width:20px;height:12px;margin:4px auto 3px;border-radius:2.5px;
-  border:1.5px solid var(--fg4);border-top-width:4px;opacity:.6;
-}
-.port.sfp .jack{width:30px;height:11px;border-top-width:3px}
-.port .ps{display:block;font-size:10px;line-height:1.25;color:var(--fg3);font-weight:600}
-/* link-up: the state chrome is always the --up green — speed never tints the
- * outline (one screen used amber/purple/green for the same "up" state once).
- * Only the small rate label keeps its speed ink via --pc (set by updateStrip),
- * matching the .spd table badges. */
-.port.up{border-color:color-mix(in srgb,var(--up) 55%,var(--bd2));background:color-mix(in srgb,var(--up) 9%,var(--s2))}
-.port.up .jack{border-color:var(--up);opacity:1}
-.port.up .ps{color:var(--pc)}
-/* admin-down: dashed ghost; link-down: plain solid surface — visually distinct.
- * The dimming hits the icon + port number only: the status label itself keeps
- * full-strength var(--down) so it stays ≥4.5:1 in both themes. */
-.port.dis{border-style:dashed;border-color:var(--bd);background:transparent}
-.port.dis .pn,.port.dis .jack{opacity:.5}
-.port.dis .ps,.port:not(.up):not(.dis) .ps{color:var(--down)}
-/* ===== live chart ===== */
 .chartwrap{display:flex;gap:8px;margin:4px 0 2px}
 .yaxis{position:relative;width:40px;flex:none}
 .yaxis span{
   position:absolute;right:0;transform:translateY(-50%);
-  font:10px/1 var(--mono);color:var(--fg3);white-space:nowrap;
+  font:11px/1 var(--mono);color:var(--fg3);white-space:nowrap;
 }
 .yaxis span:nth-child(1){top:2.9%}
 .yaxis span:nth-child(2){top:50%}
 .yaxis span:nth-child(3){top:97.1%}
-.chartbox{position:relative;flex:1;height:190px}
+.chartbox{position:relative;flex:1;height:160px}
 .chartbox svg{width:100%;height:100%;display:block}
 .chartbox .gl{stroke:var(--grid);stroke-width:1;vector-effect:non-scaling-stroke;fill:none}
 .chartbox .ln{fill:none;stroke-width:1.8;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 #rxline{stroke:var(--ac)}
-#txline{stroke:var(--s5g)}
+#txline{stroke:var(--tx)}
 #errline{stroke:var(--err);stroke-width:1.3;stroke-dasharray:4 3;opacity:.85}
 #grx stop{stop-color:var(--ac)}
-#gtx stop{stop-color:var(--s5g)}
+#gtx stop{stop-color:var(--tx)}
 .xcross{stroke:var(--fg3);stroke-width:1;stroke-dasharray:3 3;opacity:.6;vector-effect:non-scaling-stroke;pointer-events:none}
 .tip{
   position:absolute;top:6px;z-index:3;pointer-events:none;white-space:nowrap;
@@ -447,20 +350,15 @@ table.t tr.pdown td.num{opacity:.55;transition:opacity var(--t1) var(--ease)}
 .tip .tt{color:var(--fg3);font-size:10px}
 .tip i{display:inline-block;width:8px;height:2.5px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .tip b{font-variant-numeric:tabular-nums;float:right;margin-left:14px}
-.legend{display:flex;gap:14px;font-size:11px;color:var(--fg2);align-items:center}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--fg2);align-items:center}
 .legend i{display:inline-block;width:14px;height:0;border-top:2.5px solid;border-radius:2px;margin-right:6px;vertical-align:middle}
 .legend b{font-family:var(--mono);font-size:11px;font-weight:600}
 .chartfoot{justify-content:flex-end;gap:14px;margin-top:8px}
-/* ===== SFP DDM sensor tiles ===== */
-.sensgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
-.sens{background:var(--s2);border:1px solid var(--bd);border-radius:var(--r);padding:10px 12px}
-.sens .sv{font-size:17px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.sens .sl{font-size:11px;color:var(--fg3);margin-top:2px}
-/* DDM card of a port that is not up → dim only the numeric value (0.7 keeps
- * even the light theme ≥4.5:1); the sub-label keeps full var(--fg3). Dimming
- * the whole tile dropped the 11px labels to ~2.2:1 in the light theme. */
+.sensgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px}
+.sens{border-left:2px solid var(--bd);padding:2px 10px;display:flex;flex-direction:column-reverse}
+.sens .sv{font:600 15px/1.4 var(--mono)}
+.sens .sl{font-size:12px;color:var(--fg3);margin-bottom:3px}
 .card.pdown .sens .sv{opacity:.7;transition:opacity var(--t1) var(--ease)}
-/* ===== EEE dots / speed pills ===== */
 .stdots{display:inline-flex;gap:3px;align-items:center}
 .stdots i{width:8px;height:8px;border-radius:50%;background:var(--s3);border:1px solid var(--bd2)}
 .stdots i.on{background:var(--ok);border-color:var(--ok)}
@@ -471,36 +369,31 @@ table.t tr.pdown td.num{opacity:.55;transition:opacity var(--t1) var(--ease)}
   background:var(--s3);color:var(--fg4);opacity:.6;
 }
 .spdots span.on{background:var(--ok-dim);color:var(--ok);border:1px solid var(--ok-bd);opacity:1;padding:1px 6px}
-/* ===== startup config / console output ===== */
 pre.cfg,textarea.cfg{
   background:var(--s-in);border:1px solid var(--bd);border-radius:var(--r);
-  padding:10px 12px;font:12px/1.6 var(--mono);color:var(--fg);
+  padding:10px 12px;font:13px/1.6 var(--mono);color:var(--fg);
   white-space:pre-wrap;word-break:break-all;outline:none;
 }
 textarea.cfg{width:100%;min-height:200px;resize:vertical}
 pre.cfg{overflow:auto}
 pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
-/* ===== firmware upload ===== */
 input[type=file]::file-selector-button{
-  height:26px;padding:0 11px;margin-right:10px;cursor:pointer;
+  height:36px;padding:0 11px;margin-right:10px;cursor:pointer;
   background:none;border:1px solid var(--bd2);border-radius:var(--r);
   font:600 12px var(--font);color:var(--fg2);transition:background var(--t1) var(--ease),color var(--t1) var(--ease);
 }
 input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg)}
 #fwprog{accent-color:var(--ac);height:6px;border:0}
-/* ===== danger zone ===== */
-.dangerzone{border-color:color-mix(in srgb,var(--err) 28%,var(--bd));background:color-mix(in srgb,var(--err) 3%,var(--s1))}
-/* ===== toasts ===== */
+.dangerzone{box-shadow:inset 3px 0 var(--err);background:color-mix(in srgb,var(--err) 3%,var(--s1))}
 #toasts{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;flex-direction:column;gap:8px}
 .toast{
   background:var(--s2);border:1px solid var(--bd2);border-left:3px solid var(--ac);
   border-radius:var(--r);padding:10px 14px;box-shadow:var(--shadow-pop);
-  font-size:12.5px;max-width:340px;animation:tin .24s var(--pop);
+  font-size:14px;max-width:360px;animation:tin .24s var(--pop);
 }
 .toast.ok{border-left-color:var(--ok)}
 .toast.err{border-left-color:var(--err)}
 @keyframes tin{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
-/* ===== modal ===== */
 #mback{
   position:fixed;inset:0;background:var(--mask);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
   z-index:40;display:none;align-items:flex-start;justify-content:center;padding:6vh 16px;
@@ -525,73 +418,184 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
 #mbody table.t td:first-child:not(.mut){font-weight:400}
 #mfoot{padding:12px 18px;border-top:1px solid var(--bd);display:flex;gap:8px;justify-content:flex-end;flex:none}
 #mfoot:empty{display:none}
-/* modal checkbox labels built by showCounters */
 #mbody label>input[type=checkbox]{margin-right:5px;vertical-align:-2px}
-/* ===== responsive ===== */
-@media (max-width:1000px){
-  #nav{width:200px}
-  main{padding:16px 14px 48px}
-  #top{padding:0 14px}
+#chartwait{position:absolute;inset:45% 0 auto;text-align:center;pointer-events:none}
+#fwfile,progress{max-width:100%}
+#toasts{max-width:calc(100vw - 32px);pointer-events:none}
+.toast{overflow-wrap:anywhere}
+#modal{max-width:100%;max-height:88dvh}
+#mbody{min-height:0}
+#mfoot{flex-wrap:wrap}
+#mx{width:38px;height:38px;font-size:17px}
+#mtitle{font-size:16px}
+#lagwrap:empty{display:none}
+#sy-cmd{min-width:0}
+@media(max-width:1150px){
+  :root{--pad:16px;--gutter:16px}
+  #nav{width:190px}
+  #brand{padding-inline:14px}
+  #brandname{font-size:14px}
+  main{padding-top:16px}
+  .dashgrid{grid-template-columns:minmax(0,1.4fr) minmax(282px,1fr)}
+  #strip{gap:1px}
+}
+@media(max-width:970px){
+  .dashgrid,#tab-system>.grid2,#tab-system>.grid2>.card:last-child{grid-template-columns:minmax(0,1fr)}
+  .port .pn{gap:4px}
+  .port .pn:before{width:6px}
+  .port .jack{max-width:90%}
   #tsub{display:none}
-  #ttitle{flex:1 1 auto}
+  #ttitle{font-size:20px}
 }
-@media (max-width:760px){
-  #nav{
-    position:fixed;left:-224px;transition:left var(--t2) var(--ease);
-    z-index:35;box-shadow:var(--shadow-pop);width:224px;
-  }
-  #nav.open{left:0}
-  #burger{display:block}
-  #top{height:46px;padding:0 10px;gap:7px}
-  #ttitle{font-size:13.5px}
-  #dirty{padding:4px 7px}
-  main{padding:12px 10px 40px}
-  .dashgrid{grid-template-columns:minmax(0,1fr)}
-  #mback{padding:4vh 8px}
+@media(max-width:760px){
+  #nav{position:fixed;inset:0 auto 0 0;transform:translateX(-100%);visibility:hidden;z-index:35;
+    width:min(284px,88vw);transition:transform .16s ease-out}
+  #nav.open{transform:none;visibility:visible}
+  #nav.open+#navshade{position:fixed;display:block;inset:0;z-index:34;background:var(--mask);border:0}
+  #brand{min-height:66px;padding:12px 16px}
+  #burger,#navclose{display:grid}
+  #burger{margin-left:-6px}
+  #top{min-height:64px;padding:10px 14px;gap:9px}
+  #ttitle{font-size:18px}
+  #dirty{font-size:11px;padding:4px 7px}
+  #saveBtn{padding:0 12px;min-height:40px}
+  #navlist button{min-height:46px}
+  #navlist .navgrp{padding-top:15px}
+  main{padding:12px 12px 36px}
+  label.row{min-height:38px}
+  button.ctl,input.in,select.in,select.ctl{min-height:40px}
+  .seg button{min-height:34px}
+  label.pchk span{height:36px}
+  #mback{padding:4vh 9px}
+  #mhead,#mbody,#mfoot{padding:12px 14px}
+  #mfoot>button{flex:1}
+  .card h2{font-size:16px;gap:5px 10px}
+  .port{padding:6px 1px}
+  table.t td,table.t thead th{padding:9px 10px}
+  .scrollx table.t td:first-child,.scrollx table.t th:first-child{max-width:100px;white-space:normal;overflow-wrap:anywhere}
+  /* Port settings remain editable without having to pan between name and Apply. */
+  #ptable,#ptable tbody{display:block}
+  #ptable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #ptable tr{display:grid;grid-template-areas:"port link link" "mac mac mac" "name name enabled" "speed mtu apply";
+    grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(68px,.85fr);gap:9px;padding:13px;
+    border-bottom:1px solid var(--bd);align-items:end}
+  #ptable tr:last-child{border-bottom:0}
+  #ptable tr:focus-within{background:var(--sel)}
+  #ptable tr.draft{background:var(--warn-dim);box-shadow:inset 3px 0 var(--warn)}
+  #ptable tr td,#ptable tr td:first-child{min-width:0;max-width:none;padding:0;border:0;box-shadow:none;position:static;
+    white-space:normal;background:transparent}
+  #ptable tr td:before{content:attr(data-label);display:block;font:500 12px/1.4 var(--font);color:var(--fg3);margin-bottom:4px}
+  #ptable tr td:first-child{grid-area:port;white-space:nowrap;font:650 14px/1.5 var(--font)}
+  #ptable tr td:is(:first-child,:nth-child(4)):before{display:inline;margin:0 6px 0 0}
+  #ptable tr td:is(:nth-child(3),:last-child):before{display:none}
+  #ptable td:nth-child(2){grid-area:name}
+  #ptable td:nth-child(3){grid-area:link;text-align:right}
+  #ptable td:nth-child(4){grid-area:mac;overflow-wrap:anywhere}
+  #ptable td:nth-child(5){grid-area:speed}
+  #ptable td:nth-child(6){grid-area:enabled;text-align:center}
+  #ptable td:nth-child(6) .switch{margin:9px 0}
+  #ptable td:nth-child(7){grid-area:mtu}
+  #ptable td:last-child{grid-area:apply}
+  #ptable tr :is(.in,.ctl){width:100%;font-size:14px;padding-inline:6px}
+  #vedit td:first-child,#ingress td:first-child{width:100px;white-space:normal}
+  .dashchips{padding:14px 0}
+  #chartspan button{padding-inline:9px}
 }
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+@media(max-width:640px){
+  :root{--pad:14px}
+  #strip{grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px 1px}
+  #strip:has(>:nth-child(9):last-child.sfp)>.sfp:last-child{grid-column:5;grid-row:1/3}
+  #strip:has(>:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+  .face{padding:0 9px 11px}
+  #panel h2{padding:10px 5px;gap:4px 10px}
+  #ddevice{order:3;flex-basis:100%;border:0;padding:0}
+  .port{gap:4px}
+  .port .pn{gap:4px;font-size:12px}
+  .port .ps{font-size:11px}
+  .chip{font-size:12px;gap:3px}
+  .chip b{font-size:20px}
 }
-/* Narrow phones: the flex strip wraps 5+1 (one orphan tile); a fixed 3-col
- * grid keeps the rows balanced (3+3 on a 6-port device). */
-@media (max-width:480px){
-  #strip{display:grid;grid-template-columns:repeat(3,1fr)}
-  #strip .port,#strip .port.sfp{width:auto}
+@media(max-width:570px){
+  main{padding-inline:10px}
+  #top{flex-wrap:wrap;gap:5px 8px}
+  #dirty.show{order:4;flex-basis:100%;justify-content:center}
+  #ttitle{font-size:17px}
+  .dashchips{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 0}
+  .chip:nth-child(odd){border-left:0}
+  .chartbox{height:155px}
+  .legend.chartfoot{justify-content:flex-start;gap:8px 13px}
+  .chartwrap{gap:4px}
+  .charttime{margin-left:44px}
+  .hrow{gap:8px}
+  #sysinfo td.mut{width:36%;padding-right:10px}
+  label.row span.lb{width:95px}
+  input.in,select.in,textarea.in,textarea.cfg{font-size:16px}
+  .scrollx input.in,.scrollx select.in{font-size:14px}
+  #sy-sysport{width:80px!important}
+  #sy-sysip{min-width:9.5em!important;width:100%!important}
+  #tab-system div.row{flex-wrap:wrap}
+  .card h2 .hint{overflow-wrap:anywhere}
+  #chartspan{margin-left:auto}
+  #chartspan button{padding-inline:8px}
+}
+@media(max-width:360px){
+  #saveBtn{padding-inline:9px;font-size:12px}
+  #ttitle{font-size:16px}
+  #ptable tr{padding:10px 8px;gap:7px}
+  #ptable tr td:first-child{grid-column:1/3}
+  #ptable tr td:nth-child(3){grid-column:3}
+  .port .pn{gap:2px}
+  label.row:has(.lb):has(.in){align-items:stretch;flex-direction:column;gap:5px}
+  label.row span.lb{width:auto}
+  label.row>input.in,label.row>select.in{flex:auto;width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 </style>
 </head>
 <body>
 
+<a class="skip" href="#main" data-i18n="nav_skip">Skip to main content</a>
 <nav id="nav">
   <div id="brand">
-    <span class="bmark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round"><rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M6.5 11v2M10.5 11v2M14.5 11v2M18.5 11v2"/></svg></span>
-    <span class="btxt"><span id="brandname">Switch</span><span class="bsub">SWTG018AS</span></span>
+    <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" fill="none"><path d="M1 7h18l5 5H12l-5 5H1zm30 18H13l-5-5h12l5-5h6z" fill="#3677ea"/><path d="M25 7h6v5h-6zM1 20h6v5H1z" fill="currentColor"/></svg>
+    <span class="btxt"><span id="brandname">RTLPlayground</span><span class="bsub">RTL837x</span></span>
+    <button type="button" id="navclose" aria-label="Close" data-i18n-t="c_close">×</button>
   </div>
   <ul id="navlist"></ul>
-  <div id="navfoot"><span id="fver"></span></div>
+  <dl id="navfoot">
+    <dt data-i18n="nav_fw">Firmware version</dt>
+    <dd id="fver"></dd>
+  </dl>
 </nav>
+<div id="navshade" aria-hidden="true"></div>
 
 <div id="wrap">
   <header id="top">
-    <button id="burger" title="Menu" aria-label="Menu">
+    <button type="button" id="burger" aria-controls="nav" aria-expanded="false" data-i18n-t="nav_menu" aria-label="Menu">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
-    <span id="ttitle"></span>
-    <span id="tsub" data-i18n="hdr_sub">8×2.5GbE + 2×10G SFP+ · refresh every 2 s</span>
+    <div class="topcopy"><h1 id="ttitle"></h1><p id="tsub" data-i18n="hdr_sub"></p></div>
     <span id="dirty" data-i18n="hdr_dirty" data-i18n-t="hdr_dirty_t">unsaved changes</span>
     <button class="ctl pri" id="saveBtn" data-i18n="hdr_save" data-i18n-t="hdr_save_t">Save to flash</button>
   </header>
 
-  <main>
+  <main id="main" tabindex="-1">
     <section class="tab act" id="tab-dash">
-      <div class="card"><h2><span data-i18n="d_ports">Ports</span> <span class="hint" data-i18n="d_ports_h">click a port for details</span>
-          <span class="dashchips">
-            <span class="chip"><span class="dot"></span><span data-i18n="d_conn">connected</span> <b id="dconn">-</b></span>
-            <span class="chip">RX <b id="dtotrx">-</b> pps</span>
-            <span class="chip">TX <b id="dtottx">-</b> pps</span>
-            <span class="chip"><span data-i18n="d_errs">errors</span> <b id="derrs">-</b></span>
-          </span></h2>
-        <div id="strip"></div>
+      <div class="card" id="panel">
+        <div class="face">
+          <h2><span data-i18n="d_ports">Port map</span><span id="ddevice"></span>
+            <span id="dstate" class="hint" role="status"></span></h2>
+          <div id="strip"></div>
+          <div class="guide hint" data-i18n="d_ports_h">Select a port for details and settings</div>
+        </div>
+        <div class="dashchips">
+          <div class="chip"><span data-i18n="d_conn">Links up</span><b id="dconn">–</b></div>
+          <div class="chip"><span data-i18n="d_rx">RX · pps</span><b id="dtotrx">–</b></div>
+          <div class="chip"><span data-i18n="d_tx">TX · pps</span><b id="dtottx">–</b></div>
+          <div class="chip"><span data-i18n="d_err_total">Total errors</span><b id="derrs">–</b></div>
+        </div>
       </div>
       <div class="dashgrid">
         <div class="card"><h2><span data-i18n="d_live">Live traffic</span> <span class="hint" data-i18n="d_live_h">packets/s</span>
@@ -620,11 +624,12 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
               <path id="txline" class="ln" d=""/>
               <path id="errline" class="ln" d=""/>
               <line id="xcross" class="xcross" x1="0" y1="0" x2="0" y2="170" style="display:none"/>
-            </svg><div class="tip" id="charttip" style="display:none"></div></div>
+            </svg><span id="chartwait" class="small mut" data-i18n="d_wait">Measuring traffic…</span><div class="tip" id="charttip" style="display:none"></div></div>
           </div>
+          <div class="charttime"><span id="chartage"></span><span data-i18n="d_chart_now">now</span></div>
           <div class="legend chartfoot">
             <span><i style="border-color:var(--ac)"></i>RX <b id="dnowrx">-</b></span>
-            <span><i style="border-color:var(--s5g)"></i>TX <b id="dnowtx">-</b></span>
+            <span><i style="border-color:var(--tx)"></i>TX <b id="dnowtx">-</b></span>
             <span><i style="border-top-style:dashed;border-color:var(--err)"></i><span data-i18n="d_errs">errors</span> <b id="dnowerr">-</b></span>
           </div>
         </div>
@@ -639,7 +644,7 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
     </section>
 
     <section class="tab" id="tab-ports">
-      <div class="card"><h2 data-i18n="pt_title">Port configuration</h2>
+      <div class="card"><h2><span data-i18n="pt_title">Port configuration</span><span id="pdraft" role="status"></span><span class="hint" id="pstate" role="status"></span></h2>
         <div class="scrollx"><table class="t" id="ptable">
           <thead><tr><th data-i18n="c_port">Port</th><th data-i18n="c_name">Name</th><th data-i18n="c_link">Link</th><th data-i18n="pt_conn">Connected</th><th data-i18n="pt_speed">Speed</th><th data-i18n="c_enabled">Enabled</th><th data-i18n="pt_mtu">MTU</th><th></th></tr></thead>
           <tbody></tbody></table></div>
@@ -702,7 +707,7 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
         <button class="ctl pri" id="lagnew" data-i18n="lag_new">New aggregation group</button>
       </div>
       <div id="lagwrap" class="grid2"></div>
-      <div class="card" style="margin-top:14px"><h2 data-i18n="lacp_heading">LACP (802.3ad)</h2>
+      <div class="card"><h2 data-i18n="lacp_heading">LACP (802.3ad)</h2>
         <div class="scrollx"><table class="t" id="lacptbl">
           <thead><tr><th data-i18n="c_port">Port</th><th>LAG</th><th data-i18n="lacp_actor">Actor</th><th data-i18n="lacp_partner">Partner</th><th data-i18n="lacp_rxstate">RX state</th><th class="num" data-i18n="lacp_rx">LACPDUs received</th><th data-i18n="lacp_psys">Partner system</th></tr></thead>
           <tbody></tbody></table></div>
@@ -816,7 +821,7 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
           <p class="note" data-i18n="sy_display_note">Stored in this browser only.</p>
         </div>
       </div>
-      <div class="card" style="margin-top:14px"><h2><span data-i18n="sy_startup">Startup configuration</span>
+      <div class="card"><h2><span data-i18n="sy_startup">Startup configuration</span>
         <span class="hint"><span id="cfgbytes"></span>, <span data-i18n="sy_replayed">replayed on every boot</span></span></h2>
         <textarea class="cfg" id="cfgedit" spellcheck="false"></textarea>
         <div class="hrow" style="margin:10px 0 0">
@@ -825,7 +830,7 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
           <span class="small mut" style="align-self:center" data-i18n="sy_unknown_note">Unknown lines are highlighted before writing.</span>
         </div>
       </div>
-      <div class="card" style="margin-top:14px"><h2 data-i18n="fw_title">Firmware update</h2>
+      <div class="card"><h2 data-i18n="fw_title">Firmware update</h2>
         <p class="note" style="margin:0 0 12px" data-i18n="fw_intro">Upload an RTLPlayground image (512 KiB, or 1 MiB for the expanded flash layout). The image is staged to flash and CRC-checked; on success the switch reboots itself, re-verifies the image and applies it. The startup configuration is preserved.</p>
         <input type="file" id="fwfile" accept=".bin">
         <div id="fwinfo" class="small" style="margin:10px 0"></div>
@@ -835,48 +840,19 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
           <span class="small" id="fwstat"></span>
         </div>
       </div>
-      <div class="card dangerzone" style="margin-top:14px"><h2 data-i18n="sy_maint">Maintenance</h2>
+      <div class="card dangerzone"><h2 data-i18n="sy_maint">Maintenance</h2>
         <button class="ctl danger" id="sy-reboot" data-i18n="sy_reboot">Reboot switch</button>
       </div>
     </section>
   </main>
 </div>
 
-<div id="toasts"></div>
-<div id="mback"><div id="modal">
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="mback"><div id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle" tabindex="-1">
   <div id="mhead"><span id="mtitle"></span><button id="mx" aria-label="Close">&#x2715;</button></div>
   <div id="mbody"></div><div id="mfoot"></div>
 </div></div>
 
-<script>
-/* Error counters read neutral at zero and turn red only when non-zero.
- * Pure presentation: app.js keeps writing plain text, this observer only
- * toggles the .nz class on the dashboard chips (the chart legend + traffic
- * table cells are classed by errCell() in app.js — a blanket scan here would
- * paint non-zero pps cells red too). */
-(function(){
-  function num(s){
-    var m=/^([\d.]+)\s*([kM]?)$/.exec(String(s).trim());
-    if(!m)return Number(s)||0;
-    return Number(m[1])*(m[2]==="k"?1e3:m[2]==="M"?1e6:1);
-  }
-  function mark(el){if(el)el.classList.toggle("nz",num(el.textContent)>0)}
-  var mo=new MutationObserver(function(list){
-    list.forEach(function(ev){
-      if(ev.target.nodeType!==1)return;
-      var el=ev.target;
-      if(el.id==="derrs"||el.id==="dnowerr")mark(el);
-    });
-  });
-  function boot(){
-    mark(document.getElementById("derrs"));
-    mark(document.getElementById("dnowerr"));
-    mo.observe(document.body,{subtree:true,childList:true,characterData:true});
-  }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);
-  else boot();
-})();
-</script>
 <script src="/app.js"></script>
 </body>
 </html>

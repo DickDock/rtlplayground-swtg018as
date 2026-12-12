@@ -39,12 +39,21 @@ class Clock{
   }
 }
 class Element{
-  constructor(tag){
+  constructor(tag,ownerDocument){
+    this.ownerDocument=ownerDocument;this.isConnected=true;
     this.tagName=tag.toUpperCase();this.children=[];this.events={};this.style={};this.checked=false;
     this._text="";this.attrs={};this.parentNode=null;
     const classes=new Set();
-    this.classList={add:v=>classes.add(v),remove:v=>classes.delete(v),contains:v=>classes.has(v),
-      toggle:(v,on)=>{if(on==null)on=!classes.has(v);if(on)classes.add(v);else classes.delete(v);return on}};
+    const change=(v,on)=>{
+      if(on===classes.has(v))return on;
+      if(on)classes.add(v);else classes.delete(v);
+      for(let el=this;el;el=el.parentNode){
+        if(el.observer&&(el===this||el.observer.subtree))el.observer.notify();
+      }
+      return on;
+    };
+    this.classList={add:v=>change(v,true),remove:v=>change(v,false),contains:v=>classes.has(v),
+      toggle:(v,on)=>change(v,on==null?!classes.has(v):on)};
   }
   appendChild(el){this.children.push(el);el.parentNode=this;return el}
   set textContent(v){this._text=String(v);this.children=[]}
@@ -60,12 +69,20 @@ class Element{
     else this[k]=String(v);
   }
   getAttribute(k){return this.attrs[k]==null?null:this.attrs[k]}
+  removeAttribute(k){delete this.attrs[k]}
+  focus(){this.ownerDocument.activeElement=this}
   addEventListener(ev,fn){(this.events[ev]||(this.events[ev]=[])).push(fn)}
   emit(ev,extra={}){for(const fn of this.events[ev]||[])fn.call(this,{target:this,...extra})}
   remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(e=>e!==this)}
   closest(){return null}
-  querySelector(){return null}
-  querySelectorAll(){return[]}
+  querySelector(sel){
+    if(sel===".act button")return this.querySelectorAll("li[id] button").find(b=>b.parentNode.classList.contains("act"))||null;
+    return null;
+  }
+  querySelectorAll(sel){
+    if(sel==="li[id] button")return descendants(this,"button").filter(b=>b.parentNode.tagName==="LI"&&b.parentNode.id);
+    return [];
+  }
   scrollIntoView(){}
 }
 function descendants(el,tag){
@@ -75,13 +92,38 @@ function descendants(el,tag){
 function harness(extra={},files=CORE,hash="#dash"){
   const clock=new Clock(),ids=new Map(),events={};
   const document={hidden:false,activeElement:null,documentElement:{dataset:{}},
-    getElementById:id=>{if(!ids.has(id))ids.set(id,new Element("div"));return ids.get(id)},
-    createElement:tag=>new Element(tag),createTextNode:s=>{const e=new Element("text");e.textContent=s;return e},
+    getElementById(id){
+      if(!ids.has(id)){
+        const el=this.createElement("div");el.id=id;ids.set(id,el);
+      }
+      return ids.get(id);
+    },
+    createElement(tag){
+      const el=new Element(tag,this);
+      const attr=el.setAttribute.bind(el);
+      el.setAttribute=(key,value)=>{attr(key,value);if(key==="id")ids.set(String(value),el)};
+      return el;
+    },
+    createTextNode(s){const e=this.createElement("text");e.textContent=s;return e},
+    addEventListener:(ev,fn)=>{events["document:"+ev]=fn},
+    querySelector(sel){return sel===".skip"?this.getElementById("skip"):null},
     querySelectorAll:()=>[]};
+  document.getElementById("nav").appendChild(document.getElementById("navlist"));
+  // Boot observes class changes to synchronize current-page and dialog focus.
+  class MutationObserver{
+    constructor(fn){this.fn=fn}
+    observe(el,opts){this.subtree=opts.subtree;el.observer=this}
+    notify(){
+      if(this.pending)return;
+      this.pending=true;
+      queueMicrotask(()=>{this.pending=false;this.fn()});
+    }
+  }
+  const matchMedia=query=>({matches:query==="(max-width:760px)",addEventListener(){}});
   const context=vm.createContext({Promise,console,Number,BigInt,DataView,Uint8Array,Array,Object,JSON,Math,String,RegExp,
     parseInt,parseFloat,isNaN,isFinite,AbortController,
     Date:{now:()=>clock.now},setTimeout:clock.setTimeout.bind(clock),clearTimeout:clock.clearTimeout.bind(clock),
-    document,window:{AbortController,matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(){}},
+    document,matchMedia,MutationObserver,window:{AbortController,matchMedia,addEventListener(){},scrollTo(){}},
     location:{hash},history:{replaceState(){}},
     addEventListener:(ev,fn)=>{events[ev]=fn},
     navigator:{language:"en"},localStorage:{getItem:()=>null,setItem(){}},
@@ -96,7 +138,8 @@ function harness(extra={},files=CORE,hash="#dash"){
   // 99-boot 里的 modal 关闭接线在单测中手动等效补上。
   document.getElementById("mx").addEventListener("click",context.closeModal);
   document.getElementById("mback").addEventListener("click",function(e){if(e.target===this)context.closeModal()});
-  return {ctx:context,clock,ids,document,input:ev=>events[ev](),el:id=>document.getElementById(id)};
+  return {ctx:context,clock,ids,document,input:ev=>events[ev](),el:id=>document.getElementById(id),
+    key:key=>events["document:keydown"]({key,preventDefault(){}})};
 }
 
 // ---------- Poller ----------
@@ -256,6 +299,8 @@ test("LAG: pending leave-return 后旧 callback 不能冒充新进入",async()=>
 test("LAG: 快速离页重返等待已开始的 lagLoad",async()=>{
   const requests=[];
   const {ctx,clock}=lagHarness({lagLoad:()=>{const d=deferred();requests.push(d);return d.promise}});
+  // 已有端口快照才能实际启动 lagLoad；默认 fetch 返回的 [] 不是有效状态。
+  ctx.S.n=1;
   ctx.showTab("links");await flush();ctx.showTab("system");ctx.showTab("links");await flush();
   assert.equal(requests.length,1);requests[0].resolve();await flush();assert.equal(requests.length,2);
   requests[1].resolve();await flush();assert.equal(clock.timers.size,2);ctx.showTab("system");
@@ -598,15 +643,131 @@ test("i18n: en 与 zh 键集完全一致",()=>{
   assert.equal(ctx.t("c_apply"),"Apply");
 });
 
+// ---------- Dashboard / Ports ----------
+test("Dashboard: first poll needs a second sample; unavailable, stale and reset readings",async()=>{
+  let list=[];
+  const {ctx,el,clock}=harness({getJSON:async()=>list},[...CORE,"03-sfp.js","04-status.js","10-dash.js"]);
+  ctx.tabHooks.dash.status=()=>{ctx.dashChips();ctx.dashChart()};
+  await assert.rejects(ctx.pollStatus());
+  assert.equal(el("dstate").textContent,ctx.t("d_fail"));
+  list=[sfpPort({portNum:1})];
+  await ctx.pollStatus();
+  assert.equal(el("strip").firstChild.tagName,"BUTTON");
+  assert.ok(el("strip").firstChild.classList.contains("sfp"));
+  assert.equal(el("dconn").textContent,"0/1");
+  assert.equal(el("dtotrx").textContent,"–");
+  assert.equal(ctx.S.histR.length,0);
+  clock.advance(2500);
+  list=[sfpPort({portNum:1,rxG:"0x19"})];
+  await ctx.pollStatus();
+  assert.equal(el("dtotrx").textContent,"10");
+  assert.equal(el("chartwait").hidden,false);
+  list=[];
+  await assert.rejects(ctx.pollStatus());
+  assert.equal(el("dstate").textContent,ctx.t("d_stale"));
+  clock.advance(2500);
+  list=[sfpPort({portNum:1})];
+  await ctx.pollStatus();
+  assert.equal(ctx.S.histR.length,0);
+  assert.equal(el("dtotrx").textContent,"–");
+});
+test("Dashboard: chart and hover use the visible interval including error peaks",()=>{
+  const {ctx,el}=harness({},[...CORE,"04-status.js","10-dash.js"]);
+  ctx.S.histR=[8000,5,6,7];ctx.S.histT=[0,1,2,3];ctx.S.histE=[0,0,100,0];
+  ctx.sampleTimes=[0,300000,301000,304000];ctx.S.chartSpan=48;
+  ctx.dashChart();
+  assert.equal(el("chartwait").hidden,true);
+  assert.match(el("rxline").getAttribute("d"),/^M0\.0,[\d.]+L150\.0,[\d.]+L600\.0,/);
+  assert.doesNotMatch(el("errline").getAttribute("d"),/-|NaN/);
+  assert.ok(Number(el("ytop").textContent)<200);
+  el("chartbox").getBoundingClientRect=()=>({left:0,width:600});
+  ctx.chartHover({clientX:150});
+  assert.equal(el("xcross").getAttribute("x1"),"150.0");
+  assert.match(el("charttip").innerHTML,/3s ago/);
+});
+test("Ports: settings shortcut focuses the requested row; polling preserves other pending edits",async()=>{
+  let focused=false;
+  const {ctx,el}=harness({buildPorts(){},statsStatus(){},getJSON:async()=>[{portNum:2,mtu:"05dc"}]},[...CORE,"11-ports.js"]);
+  ctx.S.ports=[{portNum:2,adv:"10000",enabled:1,link:0}];
+  ctx.tabHooks.ports={};
+  el("pname1").focus=()=>{focused=true};ctx.editPort(1);
+  assert.equal(ctx.curTab,"ports");assert.equal(focused,true);
+  el("pspd1").value="auto";ctx.portDraft.call(el("pspd1"));
+  el("pmtu1").value="9000";ctx.portDraft.call(el("pmtu1"));
+  ctx.portsStatus();await ctx.loadMtu();
+  assert.equal(el("pspd1").value,"auto");assert.equal(el("pmtu1").value,"9000");
+  assert.equal(ctx.S.mtu[1],1500);
+});
+
+test("Dashboard: panel shows the actual socket type, port number and data state",async()=>{
+  let list=[sfpPort({portNum:1,name:"rack",isSFP:0}),sfpPort({portNum:2,enabled:0})];
+  const {ctx,el}=harness({getJSON:async()=>list},[...CORE,"03-sfp.js","04-status.js"]);
+  ctx.S.info={hw_ver:"Switch 2",ip_address:"192.0.2.1"};
+  ctx.renderInfo();
+  assert.equal(el("ddevice").textContent,"Switch 2 · 192.0.2.1");
+  await ctx.pollStatus();
+  assert.equal(el("pp0").firstChild.textContent,"1");
+  assert.match(el("pp0").getAttribute("aria-label"),/rack, RJ45/);
+  assert.match(el("pp1").getAttribute("aria-label"),/SFP/);
+  assert.notEqual(el("pp0").children[1].innerHTML,el("pp1").children[1].innerHTML);
+  assert.equal(el("ppl0").textContent,ctx.t("c_down"));
+  assert.equal(el("ppl1").textContent,ctx.t("c_off"));
+  list=[];await assert.rejects(ctx.pollStatus());
+  assert.equal(el("panel").classList.contains("stale"),true);
+  list=[sfpPort({portNum:1,isSFP:0}),sfpPort({portNum:2})];
+  await ctx.pollStatus();
+  assert.equal(el("panel").classList.contains("stale"),false);
+});
+
+test("Ports: draft and applied states stay distinct, including edits made during Apply",async()=>{
+  const request=deferred();
+  const {ctx,el,document}=harness({getJSON:async()=>[{portNum:1,mtu:"05dc"}],
+    postCmds:()=>request.promise},[...CORE,"11-ports.js"]);
+  const tb=document.createElement("tbody");tb.rows=tb.children;
+  tb.insertRow=()=>{
+    const tr=tb.appendChild(document.createElement("tr"));tr.cells=tr.children;
+    tr.insertCell=()=>tr.appendChild(document.createElement("td"));
+    return tr;
+  };
+  el("ptable").tBodies=[tb];
+  ctx.S.n=1;ctx.S.ports=[{portNum:1,name:"rack",adv:"111111",enabled:1,link:0}];
+  ctx.buildPorts();await flush();
+  const row=tb.rows[0],name=el("pname0"),btn=el("papply0");
+  assert.equal(row.cells[4].getAttribute("data-label"),ctx.t("pt_speed"));
+  name.value="floor";name.emit("input");
+  assert.equal(row.classList.contains("draft"),true);
+  assert.equal(ctx.S.dirty,false);
+  assert.match(el("pdraft").textContent,/1/);
+  name.value="rack";name.emit("input");
+  assert.equal(row.classList.contains("draft"),false);
+  name.value="floor";name.emit("input");btn.emit("click");
+  assert.equal(btn.disabled,true);
+  name.value="later";name.emit("input");
+  request.resolve();await flush();
+  assert.equal(btn.disabled,false);
+  assert.equal(name.value,"later");assert.equal(row.classList.contains("draft"),true);
+  name.value="floor";name.emit("input");
+  assert.equal(el("pdraft").textContent,"");
+});
+
 // ---------- 启动序列 ----------
-test("Boot: 全部分片加载，旧 hash 映射到合并后的页面",()=>{
-  const {ctx,el}=harness({
+test("Boot: 全部分片加载，旧 hash 映射到合并后的页面",async()=>{
+  const {ctx,el,key,document}=harness({
     pollInfo:()=>Promise.resolve(),
     getText:()=>Promise.reject(new Error("无命令日志")),
     getJSON:()=>Promise.resolve([]),
   },ALL,"#stp");
   assert.ok(el("nv-links").classList.contains("act"));
-  assert.equal(el("ttitle").textContent,"Links");
+  assert.equal(el("ttitle").textContent,ctx.t("nav_links"));
   assert.equal(ctx.curTab,"links");
   assert.equal(ctx.TABS.length,7);
+  await flush();
+  const current=el("nv-links").firstChild;
+  assert.equal(current.getAttribute("aria-current"),"page");
+  el("burger").emit("click");
+  assert.equal(document.activeElement,current);
+  assert.equal(el("burger").getAttribute("aria-expanded"),"true");
+  key("Escape");
+  assert.equal(document.activeElement,el("burger"));
+  assert.equal(el("burger").getAttribute("aria-expanded"),"false");
 });

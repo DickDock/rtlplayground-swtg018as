@@ -7,17 +7,18 @@
 function chartSpan(){return S.chartSpan||120}
 
 function dashChips(){
-  var c=0,e=0,sr=0,st=0;
+  var c=0,e=0n,n=S.histR.length;
   S.ports.forEach(function(p){
     if(p.enabled&&p.link>0)c++;
-    e+=Number(BigInt(p.txB)+BigInt(p.rxB));
-    var r=S.rates[p.portNum-1];
-    if(r){sr+=r.rx;st+=r.tx;}
+    e+=BigInt(p.txB)+BigInt(p.rxB);
   });
   $("dconn").textContent=c+"/"+S.n;
-  $("dtotrx").textContent=fmtPps(sr);
-  $("dtottx").textContent=fmtPps(st);
-  $("derrs").textContent=String(e);
+  var ready=n&&S.rates.every(Boolean);
+  $("dtotrx").textContent=ready?fmtPps(S.histR[n-1]):"–";
+  $("dtottx").textContent=ready?fmtPps(S.histT[n-1]):"–";
+  $("derrs").textContent=fmtBig(e);
+  $("derrs").title=fmtGroup(e);
+  errCell($("derrs"),e);
 }
 function fmtRel(s){
   if(s<60)return s+"s";
@@ -25,60 +26,63 @@ function fmtRel(s){
   if(m<60)return r?m+"m "+r+"s":m+"m";
   return Math.floor(m/60)+"h "+(m%60)+"m";
 }
-function chartMax(R,T,n){
-  var m=1,i;
-  for(i=0;i<n;i++){
-    if(R[i]>m)m=R[i];
-    if(T[i]>m)m=T[i];
-  }
-  // Headroom so the peak does not ride on the top gridline.
-  return m*1.1;
+// Draw only real samples, newest on the right. Zoom into the available
+// interval until the selected window fills; hover uses the same time scale.
+function chartRange(){
+  var end=sampleTimes.length-1,lo=end;
+  while(lo>0&&sampleTimes[end]-sampleTimes[lo-1]<=chartSpan()*HIST_DT*1000)lo--;
+  return {lo:lo,end:end,ms:sampleTimes[end]-sampleTimes[lo]};
+}
+function chartX(a,i){
+  return (a.ms?600*(sampleTimes[i]-sampleTimes[a.lo])/a.ms:600).toFixed(1);
 }
 function dashChart(){
   var n=S.histR.length;
-  if(!n)return;
-  var span=chartSpan();
-  if(span>n)span=n;
-  var m=chartMax(S.histR,S.histT,span),i,x,y,step=600/(HIST_MAX-1),off=n-span;
-  var dr="",dt="",de="";
-  for(i=0;i<span;i++){
-    x=((off+i)*step).toFixed(1);
-    y=(165-S.histR[off+i]/m*150).toFixed(1); dr+=(i?"L":"M")+x+","+y;
-    y=(165-S.histT[off+i]/m*150).toFixed(1); dt+=(i?"L":"M")+x+","+y;
-    y=(165-S.histE[off+i]/m*150).toFixed(1); de+=(i?"L":"M")+x+","+y;
+  $("chartwait").hidden=n>=2;
+  if(!n){
+    ["rxline","txline","errline","rxarea","txarea"].forEach(function(k){$(k).setAttribute("d","")});
+    ["dnowrx","dnowtx","dnowerr","ytop","ymid","chartage"].forEach(function(k){$(k).textContent="–"});
+    $("dnowerr").classList.remove("nz");
+    chartLeave();return;
   }
+  var a=chartRange(),i,x,y,m=1,dr="",dt="",de="";
+  for(i=a.lo;i<n;i++)m=Math.max(m,S.histR[i],S.histT[i],S.histE[i]);
+  m=Math.ceil(m*1.1);
+  for(i=a.lo;i<n;i++){
+    x=chartX(a,i);
+    y=(165-S.histR[i]/m*160).toFixed(1); dr+=(i>a.lo?"L":"M")+x+","+y;
+    y=(165-S.histT[i]/m*160).toFixed(1); dt+=(i>a.lo?"L":"M")+x+","+y;
+    y=(165-S.histE[i]/m*160).toFixed(1); de+=(i>a.lo?"L":"M")+x+","+y;
+  }
+  $("chartage").textContent=a.ms?fmtRel(Math.round(a.ms/1000))+" "+t("d_chart_ago"):"";
   $("ytop").textContent=fmtPps(m);
   $("ymid").textContent=fmtPps(m/2);
   $("rxline").setAttribute("d",dr);
   $("txline").setAttribute("d",dt);
   $("errline").setAttribute("d",de);
-  $("rxarea").setAttribute("d",dr+"L"+((n-1)*step).toFixed(1)+",170L"+(off*step).toFixed(1)+",170Z");
-  $("txarea").setAttribute("d",dt+"L"+((n-1)*step).toFixed(1)+",170L"+(off*step).toFixed(1)+",170Z");
+  $("rxarea").setAttribute("d",a.ms?dr+"L600,165L0,165Z":"");
+  $("txarea").setAttribute("d",a.ms?dt+"L600,165L0,165Z":"");
   $("dnowrx").textContent=fmtPps(S.histR[n-1]);
   $("dnowtx").textContent=fmtPps(S.histT[n-1]);
   $("dnowerr").textContent=fmtPps(S.histE[n-1]);
+  $("dnowerr").classList.toggle("nz",S.histE[n-1]>0);
 }
 function chartHover(ev){
-  var n=S.histR.length;
-  if(!n)return;
-  var span=chartSpan();
-  if(span>n)span=n;
-  var box=$("chartbox"),r=box.getBoundingClientRect();
+  if(S.histR.length<2)return;
+  var r=$("chartbox").getBoundingClientRect();
   if(!r.width)return;
-  var step=600/(HIST_MAX-1),startx=(n-span)*step;
-  var idx=Math.round(((ev.clientX-r.left)/r.width*600-startx)/step);
-  if(idx<0)idx=0;
-  if(idx>span-1)idx=span-1;
-  var j=n-span+idx,xv=(startx+idx*step).toFixed(1);
+  var a=chartRange(),j=a.lo,target=sampleTimes[j]+(ev.clientX-r.left)/r.width*a.ms;
+  while(j<a.end&&target>(sampleTimes[j]+sampleTimes[j+1])/2)j++;
+  var xv=chartX(a,j);
   var cross=$("xcross"),tip=$("charttip");
   cross.style.display="";
   cross.setAttribute("x1",xv);
   cross.setAttribute("x2",xv);
-  var age=Math.round((span-1-idx)*HIST_DT);
+  var age=Math.round((sampleTimes[a.end]-sampleTimes[j])/1000);
   var rows='<div class="tt">'+(age?fmtRel(age)+" "+t("d_chart_ago"):t("d_chart_now"))+"</div>"
     +'<div><i style="background:var(--ac)"></i>RX <b>'+fmtPps(S.histR[j])+"</b></div>"
-    +'<div><i style="background:var(--s5g)"></i>TX <b>'+fmtPps(S.histT[j])+"</b></div>"
-    +'<div><i style="background:var(--bad)"></i>'+t("d_errs")+" <b>"+fmtPps(S.histE[j])+"</b></div>";
+    +'<div><i style="background:var(--tx)"></i>TX <b>'+fmtPps(S.histT[j])+"</b></div>"
+    +'<div><i style="background:var(--err)"></i>'+t("d_errs")+" <b>"+fmtPps(S.histE[j])+"</b></div>";
   tip.innerHTML=rows;
   tip.style.display="";
   var lx=(ev.clientX-r.left)+12;
@@ -112,7 +116,7 @@ function dashSfp(){
         g.appendChild(h("div",{class:"sens"},[h("div",{class:"sv",text:s[1]}),h("div",{class:"sl",text:t(s[0])})]));
       });
     }
-    card.appendChild(h2card(t("d_sfp"),t("c_port")+" "+p.portNum+" · SFP+ DDM"));
+    card.appendChild(h2card(t("d_sfp"),t("c_port")+" "+p.portNum+" · SFP+"+(p.sfp_options&0x40?" DDM":"")));
     card.appendChild(hd);card.appendChild(g);
     box.appendChild(card);
   });
@@ -138,7 +142,11 @@ function dashStatus(){
     var rt=S.rates[p.portNum-1];
     /* port not up: dim the numbers, keep the link badge legible */
     r.className=(p.enabled&&p.link>0)?"":"pdown";
-    r.cells[0].textContent=portLabel(p);
+    var link=r.cells[0].firstChild;
+    if(!link)link=r.cells[0].appendChild(h("button",{class:"portlink",type:"button",
+      title:t("d_edit",{n:p.portNum}),onclick:function(){editPort(p.portNum-1)}}));
+    link.textContent=portLabel(p);
+    link.setAttribute("aria-label",t("d_edit",{n:portLabel(p)}));
     r.cells[1].innerHTML=linkBadge(p);
     r.cells[2].textContent=rt?fmtPps(rt.tx):"-";
     r.cells[3].textContent=rt?fmtPps(rt.rx):"-";
@@ -153,7 +161,10 @@ function dashStatus(){
   dashSfp();
 }
 tabHooks.dash={
-  enter:function(){statusPoller.start();pollInfo().catch(function(){})},
+  enter:function(){
+    if(!S.n)$("dstate").textContent=t("c_loading");
+    statusPoller.start();pollInfo().catch(function(){});
+  },
   leave:function(){statusPoller.stop();chartLeave()},
   status:dashStatus,
 };
