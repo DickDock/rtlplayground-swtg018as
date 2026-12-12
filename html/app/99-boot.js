@@ -70,10 +70,32 @@ TABS.forEach(function(tb){
       }
     }
   });
+  document.querySelectorAll("[data-jump]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var heading=$(btn.dataset.jump);
+      if(!heading)return;
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:"start"});
+    });
+  });
   document.querySelectorAll(".scrollx").forEach(function(el){
     el.tabIndex=0;
     var title=el.closest(".card").querySelector("h2");
     if(title){title.id=title.id||"label-"+el.querySelector("table").id;el.setAttribute("aria-labelledby",title.id);el.setAttribute("role","region")}
+    if(typeof ResizeObserver!=="function")return;
+    var hint=h("p",{class:"scrollhint",text:t("c_scroll")});
+    hint.hidden=true;
+    el.parentNode.insertBefore(hint,el);
+    function hintState(){
+      var need=el.clientWidth>0&&el.scrollWidth>el.clientWidth+2;
+      hint.hidden=!need;
+      el.classList.toggle("reveal",need&&el.scrollLeft+el.clientWidth+2<el.scrollWidth);
+    }
+    var observer=new ResizeObserver(hintState);
+    observer.observe(el);
+    var table=el.querySelector("table");
+    if(table)observer.observe(table);
+    el.addEventListener("scroll",hintState,{passive:true});
   });
 })();
 applyTheme();

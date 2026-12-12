@@ -156,6 +156,8 @@ function showTab(id){
   });
   var tt=$("ttitle");
   if(tt)tt.textContent=t("nav_"+id);
+  var sub=$("tsub");
+  if(sub)sub.textContent=t("hint_"+id);
   var nav=$("nav");
   if(nav)nav.classList.remove("open");
   if(location.hash!=="#"+id)history.replaceState(null,"","#"+id);

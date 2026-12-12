@@ -12,6 +12,19 @@ const appDir=path.join(__dirname,"../html/app");
 const ALL=fs.readdirSync(appDir).sort().filter(f=>f.endsWith(".js"));
 const CORE=["00-i18n.js","01-core.js"];
 
+test("pollInfo: sidebar and device info show only the release number",async()=>{
+  let sw_ver;
+  const {ctx,el}=harness({getJSON:async()=>({sw_ver})},[...CORE,"04-status.js"]);
+  for(const [raw,shown] of [["v0.1.0+c09fa48~","V0.1.0"],["V2.10.4-preview","V2.10.4"],
+    ["3.4.5+preview","V3.4.5"],["preview",""],[undefined,""]]){
+    sw_ver=raw;
+    await ctx.pollInfo();
+    assert.equal(ctx.S.info.sw_ver,raw);
+    assert.equal(el("fver").textContent,shown);
+    assert.equal(el("sysinfo").firstChild.children[1]?.textContent||"",shown);
+  }
+});
+
 function deferred(){
   let resolve,reject;
   const promise=new Promise((a,b)=>{resolve=a;reject=b});
@@ -253,7 +266,8 @@ test("页面切换: dash → ports → vlan 共享轮询不叠加",async()=>{
     eeePoller:{start(){},stop(){}},
     pollInfo:()=>Promise.resolve(),needPorts:fn=>fn(),
     buildPorts(){},portsMacs(){},buildVlanEdit(){},vlanRefresh:()=>Promise.resolve({vlan:[]}),
-  },[...CORE,"10-dash.js","11-ports.js","12-vlan.js"]);
+  },[...CORE,"04-status.js","10-dash.js","11-ports.js","12-vlan.js"]);
+  ctx.needPorts=fn=>fn();
   ctx.l2Gen=0;
   // 真 Poller:dash/ports 两个 enter 共享它,start/stop 往返靠 busy/gen 不叠加。
   ctx.statusPoller=new ctx.Poller(()=>{const d=deferred();requests.push(d);return d.promise},2500);
@@ -770,4 +784,32 @@ test("Boot: 全部分片加载，旧 hash 映射到合并后的页面",async()=>
   key("Escape");
   assert.equal(document.activeElement,el("burger"));
   assert.equal(el("burger").getAttribute("aria-expanded"),"false");
+});
+
+test("Link events: baseline, changes only, missing polls not inferred",()=>{
+  const {ctx}=harness({},[...CORE,"04-status.js"]);
+  const port=(enabled,link)=>[{portNum:1,logPort:0,enabled,link,name:"NAS"}];
+  const up=port(1,6), off=port(0,0), down=port(1,0), fast=port(1,7);
+  ctx.watchLinks(up,null,2.5,1000);
+  ctx.watchLinks(up,down,2.5,3500); // no previous valid sample
+  assert.equal(ctx.linkEvents.length,0);
+  ctx.linkGap=false;
+  ctx.watchLinks(up,up,2.5,6000);
+  ctx.watchLinks(down,up,11,17000); // unknown transitions during a gap
+  ctx.watchLinks(down,up,-1,16000);
+  assert.equal(ctx.linkEvents.length,0);
+  ctx.watchLinks(down,up,2.5,19500);
+  ctx.watchLinks(up,down,2.5,22000);
+  ctx.watchLinks(fast,up,2.5,24500);
+  ctx.watchLinks(off,fast,2.5,27000);
+  assert.deepEqual(Array.from(ctx.linkEvents,e=>e.key),["d_evt_off","d_evt_speed","d_evt_up","d_evt_down"]);
+  assert.equal(ctx.linkEvents[0].time,27000);
+});
+test("Link events: only keeps the newest twelve",()=>{
+  const {ctx}=harness({},[...CORE,"04-status.js"]);
+  ctx.linkGap=false;
+  const up=[{portNum:1,logPort:0,enabled:1,link:5}], down=[{...up[0],link:0}];
+  for(let i=0;i<18;i++)ctx.watchLinks(i%2?up:down,i%2?down:up,2.5,2500*i);
+  assert.equal(ctx.linkEvents.length,12);
+  assert.equal(ctx.linkEvents.at(-1).time,15000);
 });

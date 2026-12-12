@@ -2,7 +2,24 @@
 // Shared port status: the /status.json poller, the front-panel port strip
 // and the system information table.
 // Part of app.js: files in html/app/ are concatenated in filename order.
-var sampleTimes=[];
+var sampleTimes=[],linkEvents=[],linkGap=true;
+function watchLinks(ports,prev,dt,now){
+  // Not a device log: don't infer transitions across dropped samples or long gaps.
+  if(linkGap||!prev||dt<.2||dt>10||ports.length!==prev.length)return;
+  if(ports.some(function(p,i){return p.portNum!==prev[i].portNum||p.logPort!==prev[i].logPort}))return;
+  ports.forEach(function(p,i){
+    var q=prev[i],key,args={},tone="down";
+    if(Boolean(p.enabled)!==Boolean(q.enabled)){
+      key=p.enabled?"d_evt_on":"d_evt_off";tone=p.enabled?"accent":"warn";
+    }else if(p.enabled&&p.link!==q.link){
+      if(!p.link){key="d_evt_down";tone="warn";}
+      else if(!q.link){key="d_evt_up";tone="ok";args={speed:LINKS[p.link]||t("p_up")};}
+      else{key="d_evt_speed";tone="accent";args={from:LINKS[q.link]||"–",to:LINKS[p.link]||"–"};}
+    }
+    if(key)linkEvents.unshift({port:portLabel(p),time:now,key:key,args:args,tone:tone});
+  });
+  if(linkEvents.length>12)linkEvents.length=12;
+}
 function statusNote(msg,bad){
   ["pstate","dstate"].forEach(function(id){
     var el=$(id);
@@ -48,11 +65,13 @@ function pollStatus(){
         if(S.histR.length>HIST_MAX){S.histR.shift();S.histT.shift();S.histE.shift();sampleTimes.shift();}
       }else{S.histR=[];S.histT=[];S.histE=[];sampleTimes=[];}
     }
+    watchLinks(s,S.prev,dt,now);linkGap=false;
     S.prev=s;S.prevT=now;
     updateStrip();
     var hk=tabHooks[curTab];
     if(hk&&hk.status)hk.status();
   }).catch(function(e){
+    linkGap=true;
     statusNote(t(S.n?"d_stale":"d_fail"),true);
     throw e;
   });
@@ -117,6 +136,9 @@ function portDetail(i){
   S.detail=i;
 }
 function renderInfo(){
+  // Display the release only; keep the full build identifier in S.info.
+  var release=/^v?(\d+\.\d+\.\d+)(?:$|[-+~\s])/i.exec(S.info.sw_ver||"");
+  var version=release?"V"+release[1]:"";
   $("ddevice").textContent=[S.info.hw_ver,S.info.ip_address].filter(Boolean).join(" · ");
   var m=[["i_host","hostname"],["i_ip","ip_address"],["i_mac","mac_address"],
     ["i_temp","chip_temp"],["i_fw","sw_ver"],["i_mask","ip_netmask"],
@@ -125,7 +147,7 @@ function renderInfo(){
   var tb=$("sysinfo");tb.innerHTML="";
   var more=[];
   m.forEach(function(r,i){
-    var v=S.info[r[1]];
+    var v=r[1]==="sw_ver"?version:S.info[r[1]];
     if(v==null||v==="")return;
     var row=h("tr",null,[h("td",{class:"mut",text:t(r[0])}),h("td",{class:"mono",text:String(v)})]);
     if(i>=5)more.push(row);
@@ -142,9 +164,7 @@ function renderInfo(){
     tb.appendChild(h("tr",null,[h("td",{colspan:2},[btn])]));
   }
   if(S.info.hostname){$("brandname").textContent=$("brandname").title=S.info.hostname;document.title=S.info.hostname;}
-  /* Footer: just the firmware version, in the v<ver>+<hash> form the
-   * images are named with. */
-  if(S.info.sw_ver)$("fver").textContent=S.info.sw_ver;
+  $("fver").textContent=version;
 }
 function pollInfo(){
   var tb=$("sysinfo");

@@ -18,7 +18,7 @@ function sysLoad(){
     if(sl[1])$("sy-sysport").value=sl[1];
     if(S.info.session_timeout)$("sy-sesstmo").value=S.info.session_timeout;
   }).catch(function(){});
-  cfgReload();
+  if(!cfgEdited())cfgReload();
 }
 function cfgParseKnown(txt){
   var igmp=false,syslog=false;
@@ -32,16 +32,30 @@ function cfgParseKnown(txt){
   $("sy-igmp").checked=igmp;
   $("sy-syslog").checked=syslog;
 }
+var cfgBase="",cfgReading=false;
+function cfgEdited(){return $("cfgedit").value!==cfgBase;}
 function cfgReload(){
+  if(cfgReading)return;
+  var ed=$("cfgedit"),state=$("cfgstate"),before=ed.value;
+  cfgReading=$("cfgreload").disabled=$("cfgwrite").disabled=true;
+  if(state)state.hidden=true;
   return getText("/config").then(function(x){
     x=x.replace(/\0[\s\S]*$/,"");
-    $("cfgedit").value=x;
-    cfgBytes();
+    if(ed.value===before){
+      ed.value=x;
+      cfgBytes();
+    }else cfgBase=x.replace(/\r\n?/g,"\n");
     cfgParseKnown(x);
-  }).catch(function(){});
+    $("cfgwrite").disabled=false;
+  }).catch(function(){
+    if(state){state.textContent=t("cfg_read_err");state.hidden=false;}
+    else toast(t("cfg_read_err"),"err");
+  }).then(function(){cfgReading=$("cfgreload").disabled=false;});
 }
-function cfgBytes(){
+function cfgBytes(event){
   var v=$("cfgedit").value,n=new Blob([v]).size;
+  // Only a load or verified write calls this without an input event.
+  if(!event)cfgBase=v;
   var el=$("cfgbytes");
   el.textContent=n+" / 2048 "+t("sy_bytes");
   el.style.color=(n>2048||cfgLongLine(v))?"var(--bad)":"";
@@ -127,7 +141,10 @@ $("sy-pwapply").addEventListener("click",pwApply);
 $("sy-send").addEventListener("click",sysConsole);
 $("sy-cmd").addEventListener("keydown",function(e){if(e.key==="Enter")sysConsole()});
 $("cfgedit").addEventListener("input",cfgBytes);
-$("cfgreload").addEventListener("click",cfgReload);
+$("cfgreload").addEventListener("click",function(){
+  if(cfgEdited())confirmModal(t("cfg_discard"),"",cfgReload);
+  else cfgReload();
+});
 $("cfgwrite").addEventListener("click",function(){
   writeConfig($("cfgedit").value,t("cw_title"));
 });
@@ -142,13 +159,22 @@ $("fwfile").addEventListener("change",function(){
   fwBuf=null;
   $("fwup").disabled=true;
   $("fwinfo").textContent="";
+  $("fwstat").textContent="";
   if(!f)return;
   var info=$("fwinfo");
+  var file=f.name+" · "+f.size+" "+t("sy_bytes");
+  function result(msg,ok){
+    info.textContent=file+" · "+msg;
+    info.style.color=ok?"var(--ok)":"var(--bad)";
+  }
+  var size=S.info.layout==="bridge"?"524288 / 1048576":"1048576";
+  if(!fwImageSizeOK(f.size)){result(t("fw_size_err",{n:f.size,size:size}));return;}
+  info.style.color="";
   info.textContent=t("fw_checking",{f:f.name,n:f.size});
-  f.arrayBuffer().then(function(buf){
+  Promise.resolve().then(function(){return f.arrayBuffer()}).then(function(buf){
     if($("fwfile").files[0]!==f)return;
     var u=new Uint8Array(buf),msg=null;
-    if(!fwImageSizeOK(u.length))msg=t("fw_size_err",{n:u.length,size:S.info.layout==="bridge"?"524288 / 1048576":"1048576"});
+    if(!fwImageSizeOK(u.length))msg=t("fw_size_err",{n:u.length,size:size});
     else if(u[0]!==0x00||u[1]!==0x40||u[2]!==0x02)msg=t("fw_magic_err");
     else{
       var crc=0;
@@ -159,24 +185,28 @@ $("fwfile").addEventListener("change",function(){
       if(crc!==0xB001)msg=t("fw_crc_err");
     }
     if(msg){
-      info.innerHTML='<span class="badge err">✕ '+esc(msg)+"</span>";
+      result(msg);
       return;
     }
     fwBuf=f;
-    info.innerHTML='<span class="badge ok">✓ '+esc(t("fw_valid"))+"</span>";
+    result(t("fw_valid"),true);
     $("fwup").disabled=false;
+  }).catch(function(){
+    if($("fwfile").files[0]===f)result(t("fw_read_err"));
   });
 });
 $("fwup").addEventListener("click",function(){
   if(!fwBuf)return;
-  confirmModal(t("fw_q"),t("fw_d"),function(){
+  var selected=fwBuf;
+  confirmModal(t("fw_q"),selected.name+" · "+selected.size+" "+t("sy_bytes")+"\n"+t("fw_d"),function(){
+    if(fwBuf!==selected||$("fwfile").files[0]!==selected)return;
     var form=new FormData();
     form.append("uploadedfile",fwBuf,fwBuf.name);
     var xhr=new XMLHttpRequest();
     var prog=$("fwprog"),st=$("fwstat");
     var sent=false,settled=false,t0=Date.now(),pct=0;
     prog.style.display="";prog.value=0;
-    $("fwup").disabled=true;
+    $("fwfile").disabled=$("fwup").disabled=true;
     function settle(fn){
       if(settled)return;
       settled=true;
@@ -205,39 +235,39 @@ $("fwup").addEventListener("click",function(){
         var why=(xhr.responseText||"").trim().split("\n")[0];
         st.textContent="✕ "+t("fw_rejected")+" (HTTP "+xhr.status+(why?": "+why:"")+")";
         st.style.color="var(--err)";
-        $("fwup").disabled=false;
+        $("fwfile").disabled=$("fwup").disabled=false;
       }
     })};
     xhr.onerror=function(){settle(function(){
-      if(!sent){st.textContent=t("fw_lost");st.style.color="var(--err)";$("fwup").disabled=false;return;}
+      if(!sent){st.textContent=t("fw_lost");st.style.color="var(--err)";$("fwfile").disabled=$("fwup").disabled=false;return;}
       fwSettle(st,false);
     })};
     xhr.open("POST","/upload");
     xhr.send(form);
   });
 });
-/* knownGood: the firmware answered 200, so an early reply only means the
- * reset is still pending. Without a verdict an early reply means no reboot
- * happened, i.e. the image was rejected. Raw fetch: a 401 from the fresh
- * boot still counts as "the switch is back". */
+/* Reachability, including a fresh login challenge, does not prove which
+ * version booted. Ask the operator to verify after signing in. */
 function fwSettle(st,knownGood){
   var waited=3,down=false;
   function probe(){
     var ctl=("AbortController"in window)?new AbortController():null;
     var to=setTimeout(function(){if(ctl)ctl.abort()},2500);
-    fetch("/information.json",{signal:ctl?ctl.signal:undefined,cache:"no-store"}).then(function(){
+    fetch("/information.json",{signal:ctl?ctl.signal:undefined,cache:"no-store"}).then(function(r){
+      if(!r.ok&&r.status!==401)throw new Error();
+    }).then(function(){
       clearTimeout(to);
       if(!down&&waited<=9){
         if(!knownGood){
           st.textContent="✕ "+t("fw_noreboot");
           st.style.color="var(--err)";
-          $("fwup").disabled=false;
+          $("fwfile").disabled=$("fwup").disabled=false;
           return;
         }
         waited+=3;setTimeout(probe,3000);
         return;
       }
-      st.textContent=t("fw_applied")+" ✓";
+      st.textContent=t("fw_applied");
       st.style.color="";
       modal(t("fw_done_t"),h("p",{class:"note",text:t("fw_done")}),
         [h("button",{class:"ctl pri",text:t("fw_login"),onclick:function(){location.href="/login.html"}})]);
@@ -249,7 +279,7 @@ function fwSettle(st,knownGood){
       if(waited>150){
         st.textContent=t("fw_timeout");
         st.style.color="var(--err)";
-        $("fwup").disabled=false;
+        $("fwfile").disabled=$("fwup").disabled=false;
         return;
       }
       setTimeout(probe,3000);

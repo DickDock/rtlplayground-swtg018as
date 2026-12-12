@@ -28,9 +28,9 @@
 }
 [data-theme="light"]{
   color-scheme:light;
-  --bg:#edf1f6;--paper:#fff;--ink:#152032;--sub:#53637a;--line:#b8c4d3;
-  --field:#fff;--ac:#185bc5;--hover:#1149a4;--on:#fff;--bad:#b33030;
-  --ring:#185bc522;--shadow:0 16px 40px #162a4812,0 2px 8px #162a480d;--dot:#dce2eb
+  --bg:#f7f7f9;--paper:#fff;--ink:#191a23;--sub:#565866;--line:#c9cad3;
+  --field:#fff;--ac:#262832;--hover:#3c3f4d;--on:#fff;--bad:#b33030;
+  --ring:#2d5cc025;--shadow:0 16px 40px #272a3910,0 2px 8px #272a390a;--dot:#e5e5ea
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{
@@ -63,7 +63,8 @@ h1{font-size:24px;letter-spacing:-.025em;line-height:1.35;font-weight:660}
 #pwd,#lb{display:block;width:100%;height:48px;border-radius:5px}
 #pwd{padding:0 48px 0 14px;font-size:16px;border:1px solid var(--line);background:var(--field);caret-color:var(--ac)}
 #pwd:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px var(--ring)}
-#pwd::placeholder{color:var(--sub);letter-spacing:.08em}
+#pwd[aria-invalid=true]{border-color:var(--bad)}
+#pwd:read-only{color:var(--sub)}
 #eye{position:absolute;right:2px;top:2px}
 #eye:focus-visible{outline-offset:-3px}
 #lb{display:flex;justify-content:center;align-items:center;gap:9px;margin-top:22px;
@@ -86,6 +87,9 @@ h1{font-size:24px;letter-spacing:-.025em;line-height:1.35;font-weight:660}
   h1{font-size:22px}
   .sub{margin-bottom:20px}
 }
+[data-theme="light"] .device{background:linear-gradient(#f8f8fa,#ededf2);color:#252835;box-shadow:inset 0 -1px #daddE5}
+[data-theme="light"] .host{color:var(--sub)}
+[data-theme="light"] .stage{border-radius:12px}
 </style>
 </head>
 <body>
@@ -123,8 +127,8 @@ h1{font-size:24px;letter-spacing:-.025em;line-height:1.35;font-weight:660}
   <label class="flabel" for="pwd" id="pl">Password</label>
   <div class="pw">
     <input id="pwd" name="pwd" type="password" autocomplete="current-password" autofocus required
-           oninput="var e=document.getElementById('err');e.textContent='';e.classList.remove('shake')">
-    <button type="button" id="eye" aria-label="Show password">
+           aria-describedby="err" autocapitalize="none" spellcheck="false">
+    <button type="button" id="eye" aria-label="Show password" aria-controls="pwd">
       <svg id="eyeon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>
       <svg id="eyeoff" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M4 4l16 16"/><path d="M9.9 5.8A10.7 10.7 0 0112 5.5c6.5 0 10 6.5 10 6.5a17.6 17.6 0 01-3.2 3.9M6.1 6.8A16.4 16.4 0 002 12s3.5 6.5 10 6.5a10 10 0 003.4-.6"/><path d="M9.9 9.9a2.9 2.9 0 004.1 4.1"/></svg>
     </button>
@@ -136,8 +140,8 @@ h1{font-size:24px;letter-spacing:-.025em;line-height:1.35;font-weight:660}
 <script>
 (function(){
   var L={
-    en:["Switch console","Sign in to manage this switch.","Admin password","Sign in","Wrong password, try again.","Signing in…","Show password","Hide password","Toggle theme"],
-    zh:["交换机管理","登录后查看端口状态和修改设置。","管理员密码","登录","密码错误，请重试。","登录中…","显示密码","隐藏密码","切换主题"]
+    en:["Switch console","Sign in to manage this switch.","Admin password","Sign in","Wrong password, try again.","Signing in…","Show password","Hide password","Toggle theme","Cannot reach the switch. Check your connection.","The switch could not process the sign-in request.","Sign-in timed out. Try again."],
+    zh:["交换机管理","登录后查看端口状态和修改设置。","管理员密码","登录","密码错误，请重试。","登录中…","显示密码","隐藏密码","切换主题","无法连接交换机，请检查网络。","交换机未能处理登录请求，请重试。","登录超时，请重试。"]
   };
   var lang="en";
   try{
@@ -168,8 +172,10 @@ h1{font-size:24px;letter-spacing:-.025em;line-height:1.35;font-weight:660}
   document.getElementById("tt").title=S[8];
   document.getElementById("tt").setAttribute("aria-label",S[8]);
   document.getElementById("host").textContent=location.host||"RTL837x";
-  /* a native POST that bounced back from the server lands on login.html again */
-  err.textContent=document.referrer.endsWith("login.html")?S[4]:"";
+  pwd.addEventListener("input",function(){
+    err.textContent="";
+    pwd.removeAttribute("aria-invalid");
+  });
 
   eye.addEventListener("click",function(){
     var show=pwd.type==="password";
@@ -183,33 +189,39 @@ h1{font-size:24px;letter-spacing:-.025em;line-height:1.35;font-weight:660}
 
   document.getElementById("lf").addEventListener("submit",function(e){
     e.preventDefault();
-    btn.disabled=true;err.textContent="";err.classList.remove("shake");
+    if(btn.disabled)return;
+    btn.disabled=pwd.readOnly=true;err.textContent="";
+    pwd.removeAttribute("aria-invalid");
+    var ctl=window.AbortController?new AbortController():null;
+    var timer=ctl?setTimeout(function(){ctl.abort()},15000):null;
     sp.hidden=false;lbt.textContent=S[5];
     /* Content-Type must be set explicitly: left to the fetch default it
      * becomes "application/x-www-form-urlencoded;charset=UTF-8", and the
      * firmware's is_word() does not treat ';' as a separator, so the
      * login is rejected as a bad request. */
-    fetch("/login",{method:"POST",
+    fetch("/login",{method:"POST",signal:ctl?ctl.signal:undefined,
       headers:{"Content-Type":"application/x-www-form-urlencoded"},
       body:new URLSearchParams({pwd:pwd.value})})
       .then(function(r){
+        clearTimeout(timer);
         var p=new URL(r.url,location.href).pathname;
         if(r.redirected&&/login\.html$/.test(p)){
-          fail();return;
+          fail(4);return;
         }
-        if(!r.ok&&!r.redirected){fail();return;}
+        if(!r.ok){fail(10);return;}
         location.replace("/");
       })
-      .catch(function(){fail();});
+      .catch(function(){clearTimeout(timer);fail(ctl&&ctl.signal.aborted?11:9);});
   });
-  function fail(){
-    btn.disabled=false;
+  function fail(i){
+    btn.disabled=pwd.readOnly=false;
     sp.hidden=true;
     lbt.textContent=S[3];
-    err.textContent=S[4];
-    err.classList.remove("shake");
-    void err.offsetWidth;   /* restart the animation on repeated failures */
-    err.classList.add("shake");
+    err.textContent=S[i];
+    if(i===4){
+      pwd.setAttribute("aria-invalid","true");
+      pwd.focus();pwd.select();
+    }else btn.focus();
   }
 
   /* theme toggle: flips data-theme and persists to localStorage 'theme' */

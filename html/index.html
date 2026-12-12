@@ -552,6 +552,143 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+/* Appliance console: outlined surfaces, compact rail, centered metal face. */
+[data-theme="light"]{
+  --bg:#fbfbfc;--s1:#fff;--s2:#f6f6f8;--s3:#eeeef1;--s4:#dedee4;--s-in:#fff;
+  --bd:#e5e5ea;--bd2:#c9cad3;--grid:#ebebef;--rail:#f7f7f9;
+  --fg:#191a23;--fg2:#30313d;--fg3:#565866;--fg4:#626573;
+  --ac:#2d5cc0;--ac2:#244898;--sel:#eaf0fd;--tx:#16825d;
+  --ok:#156d4d;--ok-dim:#eef8f2;--down:#555968;--down-dim:#f3f3f6;
+}
+/* Keep the drawer/keyboard behavior and narrow-screen settings layout. */
+@media(min-width:761px){
+  #nav{width:185px}
+  #brand,#top{min-height:55px;height:55px}
+  #navlist button{min-height:35px}
+  #ttitle{font-size:18px}
+}
+#navlist .navgrp{letter-spacing:.04em;padding-top:19px}
+#navlist li.act button:before{display:none}
+#navlist li.act button{box-shadow:inset 0 0 0 1px var(--bd)}
+#navfoot{padding-block:12px 16px}
+#fver{font-size:11.5px}
+[data-theme="light"] #saveBtn{color:#fff;border-color:#20212a;background:#20212a}
+[data-theme="light"] #saveBtn:hover{background:#393b45}
+section.tab{padding:0;background:transparent;gap:12px;border-radius:0}
+.tab> :is(:first-child,:last-child),.tab> :only-child{border-radius:0}
+.tab .card{border:1px solid var(--bd);border-radius:12px}
+.grid2,.dashgrid,#dsfpcards{gap:12px;background:transparent}
+#panel{padding:var(--pad);border-radius:12px}
+.face{padding:0;background:transparent;border-radius:0;color:var(--fg);box-shadow:none}
+#panel h2{min-height:0;justify-content:flex-start;padding:0 0 10px;border-bottom:0}
+#ddevice{color:var(--fg3);border-left-color:var(--bd2)}
+#dstate,.face .hint{color:var(--fg3)}
+#dstate.warning{color:var(--warn)}
+#strip{width:min(100%,730px);margin:4px auto 3px;padding:8px 11px;
+  border:1px solid #737989;border-radius:11px;
+  background:linear-gradient(180deg,#e1e2e9,#c8cbd5);
+  box-shadow:inset 0 1px #fff9,inset 0 -2px #6c738447,0 3px 8px #22293915}
+.port,.port .pn{color:#2a2e39}
+.port .jack{width:42px;color:#737983}
+.port .pn:before{background:#8b909e;box-shadow:0 0 0 1px #505969}
+.port.up,.port.up .jack{color:#135b45}
+.port.up .pn:before{background:#31cc7c;box-shadow:0 0 0 1px #237755}
+.port.dis .ps{color:#704d13}
+.port.dis .pn:before{background:#d49426;box-shadow:0 0 0 1px #735320}
+.port:not(.sfp)+.sfp:before{border-color:#737989}
+.port:hover,.port:focus-visible{background:#fff6;border-color:#8997ab}
+.port:focus-visible{outline-color:#254a9e}
+.face .guide{margin:8px auto 0}
+.dashchips{margin-top:14px;padding:12px 0 0;border-top:1px solid var(--bd)}
+.chip{padding-inline:11px}
+.chip:first-child{padding-inline-start:1px}
+.chip b{font-size:clamp(19px,1.6vw,24px)}
+.dashgrid{grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr)}
+#sysinfo{border:1px solid var(--bd);border-radius:var(--r);overflow:hidden}
+#sysinfo td.mut{width:29%;background:var(--s2)}
+#sysinfo td{padding:8px 12px}
+#sysinfo td.mono{text-align:left}
+.event-card h2{margin-bottom:7px}
+.event-card h2 .ctl{margin-left:auto;min-height:29px;padding:3px 9px}
+.event-list{list-style:none;margin-top:11px;max-height:174px;overflow:auto}
+.event-list:empty{display:none}
+.event-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:6px 2px;
+  align-items:center;border-bottom:1px solid var(--bd);font-size:12px}
+.event-list li:last-child{border-bottom:0}
+.event-list time{color:var(--fg3);white-space:nowrap}
+.event-list b{min-width:0;overflow-wrap:anywhere}
+.event-empty{padding:19px 0;font-size:13px;color:var(--fg3)}
+@media(max-width:970px){.dashgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){
+  #strip{padding:6px 4px}
+  .port .jack{max-width:85%}
+  .chip:first-child{padding-inline-start:11px}
+}
+
+/* Fine controls and recognisable page sections, using shared device colours. */
+.section-links{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:2px 0 4px;}
+.section-hint{font-size:12px;font-weight:650;color:var(--fg3);margin-inline-end:4px}
+.section-links button{min-height:33px;padding:4px 11px;border:1px solid var(--bd);
+  border-radius:6px;background:var(--s1);color:var(--fg2);font-size:12.5px;text-align:left}
+.section-links button:hover{border-color:var(--ac-bd);background:var(--sel);color:var(--ac)}
+.card h2[tabindex]{scroll-margin-top:4px}
+.card h2:focus-visible{outline:2px solid var(--ac);outline-offset:4px;border-radius:2px}
+.tab .card h2{column-gap:10px}
+.card h2>.hint:not(:empty){font-size:12px;line-height:1.5}
+.state-chip,.warn-pill{display:inline-flex;align-items:center;gap:.4em;padding:4px 8px;border-radius:6px;background:var(--s2);
+  border:1px solid var(--bd);color:var(--fg3);font-weight:550;font-size:12px;line-height:1.45}
+.state-chip:empty{display:none}
+.state-chip b{color:var(--fg)}
+.warn-pill{color:var(--warn);background:var(--warn-dim);border-color:var(--warn-bd);white-space:normal}
+.actionbar{align-items:flex-end;border-radius:8px;padding:10px 12px;background:var(--s2);border:1px solid var(--bd)}
+.actionbar .action-end{margin-inline-start:auto}
+button.caution{color:var(--warn);border-color:var(--warn-bd);background:var(--s1)}
+button.caution:hover{background:var(--warn-dim);color:var(--warn);border-color:var(--warn)}
+.mini-field{display:grid;align-content:start;min-width:0;max-width:100%;gap:4px;color:var(--fg2);font-size:12px;font-weight:600}
+.mini-field .in{max-width:100%}
+#l2filter{width:min(300px,100%);font-weight:400}
+#l2table [data-sort]:focus-visible{outline-offset:-3px}
+.empty-readout{color:var(--fg3);text-align:center;padding:28px 12px;border:1px dashed var(--bd2);
+  border-radius:7px;margin-top:8px;background:var(--s2)}
+#lagwrap:empty,#deventempty[hidden],#l2empty[hidden],#cfgstate[hidden]{display:none}
+.service-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(75px,110px);gap:10px;margin:2px 0 8px}
+.service-fields .in{width:100%}
+#sy-cout:empty{background:var(--s2)}
+.fw-picker{display:grid;gap:8px;margin:10px 0;padding:12px;border:1px dashed var(--bd2);border-radius:7px;background:var(--s2)}
+#fwfile{max-width:100%;min-width:0;color:var(--fg2);font-weight:400}
+#fwfile::file-selector-button{margin:0 7px 0 0;padding:7px 10px;border:1px solid var(--bd2);
+  border-radius:5px;background:var(--s-in);color:var(--fg);font:inherit;cursor:pointer}
+#fwfile::file-selector-button:hover{border-color:var(--ac);color:var(--ac)}
+#fwinfo .badge{height:auto;min-height:23px;line-height:1.55;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#fwinfo:empty{display:none}
+#fwprog{width:min(220px,100%);accent-color:var(--ac)}
+#fwstat{overflow-wrap:anywhere}
+.maintenance-note{margin:0 0 10px}
+.scrollx.reveal{box-shadow:inset -3px 0 var(--ac-bd)}
+.scrollhint{margin:0 0 5px;color:var(--fg3);font-size:12px}
+#stpids{display:inline-block;max-width:100%;padding:5px 8px;border-radius:5px;background:var(--s2)}
+#dstate{max-width:100%;font-size:12px}
+#derrs.nz{font-weight:720}
+#d-events-title{min-width:0}
+#navfoot{border-top-color:var(--bd);font-size:11px}
+#fver{color:var(--fg);font-size:12px;font-weight:550;letter-spacing:.01em}
+@media(max-width:760px){
+  .section-links{gap:6px}
+  .section-links button{min-height:39px}
+  .section-hint{flex-basis:100%}
+  .actionbar{padding:9px}
+  .actionbar .action-end{margin-inline-start:0}
+  .mini-field{flex:0 1 auto}
+  .card h2>.hint{max-width:100%;overflow-wrap:anywhere}
+}
+@media(max-width:415px){
+  #tab-l2 .mini-field{flex-basis:100%}
+  #l2filter{width:100%}
+  #vname{width:145px}
+  .event-list li{gap:5px;font-size:11.5px}
+  .event-list li>.badge{max-width:100%;overflow-wrap:anywhere;white-space:normal;height:auto;min-height:22px}
+}
+
 </style>
 </head>
 <body>
@@ -633,8 +770,16 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
             <span><i style="border-top-style:dashed;border-color:var(--err)"></i><span data-i18n="d_errs">errors</span> <b id="dnowerr">-</b></span>
           </div>
         </div>
-        <div class="card"><h2 data-i18n="d_system">System</h2><table class="t" id="sysinfo"></table></div>
+        <section class="card event-card" aria-labelledby="d-events-title">
+          <h2><span id="d-events-title" data-i18n="d_events">Recent link changes</span>
+            <button type="button" class="ctl" id="deventclear" data-i18n="d_event_clear" disabled>Clear</button>
+          </h2>
+          <p class="hint" data-i18n="d_event_scope">Recorded by this page while viewing Dashboard or Ports. Reloading clears the list.</p>
+          <p class="event-empty" id="deventempty" data-i18n="d_event_empty">No changes observed yet</p>
+          <ol class="event-list" id="devents" aria-labelledby="d-events-title"></ol>
+        </section>
       </div>
+      <div class="card"><h2 data-i18n="d_system">System</h2><table class="t" id="sysinfo"></table></div>
       <div id="dsfpcards"></div>
       <div class="card"><h2><span data-i18n="d_traffic">Traffic</span> <span class="hint" data-i18n="d_traffic_h">packets/s, live</span></h2>
         <div class="scrollx"><table class="t" id="traffic">
@@ -644,18 +789,24 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
     </section>
 
     <section class="tab" id="tab-ports">
-      <div class="card"><h2><span data-i18n="pt_title">Port configuration</span><span id="pdraft" role="status"></span><span class="hint" id="pstate" role="status"></span></h2>
+      <div class="section-links" role="group" data-i18n-a="c_jump">
+        <span class="section-hint" data-i18n="c_jump">On this page</span>
+        <button type="button" data-jump="port-settings" data-i18n="pt_title">Port settings</button>
+        <button type="button" data-jump="port-counters" data-i18n="st_title">Port statistics</button>
+        <button type="button" data-jump="port-energy" data-i18n="e_title">Energy Efficient Ethernet</button>
+      </div>
+      <div class="card"><h2 id="port-settings" tabindex="-1"><span data-i18n="pt_title">Port configuration</span><span id="pdraft" role="status"></span><span class="hint" id="pstate" role="status"></span></h2>
         <div class="scrollx"><table class="t" id="ptable">
           <thead><tr><th data-i18n="c_port">Port</th><th data-i18n="c_name">Name</th><th data-i18n="c_link">Link</th><th data-i18n="pt_conn">Connected</th><th data-i18n="pt_speed">Speed</th><th data-i18n="c_enabled">Enabled</th><th data-i18n="pt_mtu">MTU</th><th></th></tr></thead>
           <tbody></tbody></table></div>
         <p class="note" data-i18n="pt_sfp_note">SFP speed is set per slot and is not saved in the startup config.</p>
       </div>
-      <div class="card"><h2><span data-i18n="st_title">Port statistics</span> <span class="hint" data-i18n="st_h">totals since boot</span></h2>
+      <div class="card"><h2 id="port-counters" tabindex="-1"><span data-i18n="st_title">Port statistics</span> <span class="hint" data-i18n="st_h">totals since boot</span></h2>
         <div class="scrollx"><table class="t" id="stable">
           <thead><tr><th data-i18n="c_port">Port</th><th data-i18n="c_name">Name</th><th data-i18n="c_link">Link</th><th class="num" data-i18n="st_txg">TX good</th><th class="num" data-i18n="st_txb">TX bad</th><th class="num" data-i18n="st_rxg">RX good</th><th class="num" data-i18n="st_rxb">RX bad</th><th></th></tr></thead>
           <tbody></tbody></table></div>
       </div>
-      <div class="card"><h2 data-i18n="e_title">Energy Efficient Ethernet</h2>
+      <div class="card"><h2 data-i18n="e_title" id="port-energy" tabindex="-1">Energy Efficient Ethernet</h2>
         <div class="scrollx"><table class="t" id="etable">
           <thead><tr><th data-i18n="c_port">Port</th><th data-i18n="e_adv">Advertised</th><th data-i18n="e_lp">Link partner</th><th data-i18n="e_active">Active</th><th data-i18n="e_enable">Enable</th></tr></thead>
           <tbody></tbody></table></div>
@@ -664,50 +815,65 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
     </section>
 
     <section class="tab" id="tab-vlan">
-      <div class="card"><h2><span data-i18n="v_title">VLANs</span> <span class="hint"><span data-i18n="v_mgmt">Management VLAN</span>: <span id="vmgmtcur">-</span></span></h2>
+      <div class="section-links" role="group" data-i18n-a="c_jump">
+        <span class="section-hint" data-i18n="c_jump">On this page</span>
+        <button type="button" data-jump="vlan-overview" data-i18n="v_title">VLANs</button>
+        <button type="button" data-jump="vlan-editor" data-i18n="v_editor">VLAN editor</button>
+        <button type="button" data-jump="vlan-ingress" data-i18n="v_ingress">Ingress filtering</button>
+      </div>
+      <div class="card"><h2 id="vlan-overview" tabindex="-1"><span data-i18n="v_title">VLANs</span> <span class="state-chip" id="v-mgmt-summary"><span data-i18n="v_mgmt">Management VLAN</span> <b id="vmgmtcur">–</b></span></h2>
         <div class="scrollx"><table class="t" id="vtable">
           <thead><tr><th data-i18n="v_vid">VID</th><th data-i18n="c_name">Name</th><th data-i18n="v_members">Members</th><th data-i18n="v_tagged">Tagged</th><th data-i18n="v_untagged">Untagged</th><th data-i18n="v_pvid_on">PVID on</th><th></th></tr></thead>
           <tbody></tbody></table></div>
         <p class="note" id="vempty" style="display:none;margin-top:6px" data-i18n="v_empty">No VLANs configured.</p>
       </div>
-      <div class="card"><h2 data-i18n="v_editor">VLAN editor</h2>
-        <div class="hrow">
-          <label><span data-i18n="v_vid">VID</span> <input class="in sm" id="vvid" type="number" min="1" max="4094"></label>
-          <label><span data-i18n="c_name">Name</span> <input class="in" id="vname" size="12" maxlength="15" data-i18n-p="v_optional"></label>
+      <div class="card"><h2 data-i18n="v_editor" id="vlan-editor" tabindex="-1">VLAN editor</h2>
+        <div class="hrow actionbar">
+          <label class="mini-field"><span data-i18n="v_vid">VID</span> <input class="in sm" id="vvid" type="number" min="1" max="4094"></label>
+          <label class="mini-field"><span data-i18n="c_name">Name</span> <input class="in" id="vname" size="12" maxlength="15" data-i18n-p="v_optional"></label>
           <button class="ctl" id="vload" data-i18n="c_load">Load</button>
           <button class="ctl pri" id="vapply" data-i18n="c_apply">Apply</button>
-          <button class="ctl" id="vmgmt" data-i18n="v_setmgmt" data-i18n-t="v_setmgmt_t">Set as mgmt VLAN</button>
+          <button class="ctl action-end caution" id="vmgmt" aria-describedby="v-mgmt-summary" data-i18n="v_setmgmt" data-i18n-t="v_setmgmt_t">Set as mgmt VLAN</button>
         </div>
         <div class="scrollx"><table class="t" id="vedit"><tbody></tbody></table></div>
         <p class="note" data-i18n="v_legend">U = untagged member, T = tagged member, - = not a member. PVID assigns this VLAN to untagged ingress traffic.</p>
       </div>
-      <div class="card"><h2><span data-i18n="v_ingress">Ingress filtering</span> <span class="hint" data-i18n="v_ingress_h">write-only: the state is not readable from the switch</span></h2>
+      <div class="card"><h2 id="vlan-ingress" tabindex="-1"><span data-i18n="v_ingress">Ingress filtering</span> <span class="hint warn-pill" data-i18n="v_ingress_h">write-only: the state is not readable from the switch</span></h2>
         <div class="scrollx"><table class="t" id="ingress"><tbody></tbody></table></div>
         <div class="hrow" style="margin:10px 0 0"><button class="ctl pri" id="ingapply" data-i18n="v_ing_apply">Apply ingress modes</button></div>
       </div>
     </section>
 
     <section class="tab" id="tab-l2">
-      <div class="card"><h2><span data-i18n="l2_title">MAC address table</span>
-        <span class="hint"><input class="in" id="l2filter" data-i18n-p="l2_filter" size="14"></span></h2>
-        <div class="hrow">
+      <div class="card"><h2><span data-i18n="l2_title">MAC address table</span><span class="state-chip" id="l2count" role="status"></span></h2>
+        <div class="hrow actionbar">
+          <label class="mini-field"><span data-i18n="l2_search">Filter entries</span>
+            <input class="in" id="l2filter" data-i18n-p="l2_filter" type="search" size="22" spellcheck="false">
+          </label>
           <button class="ctl" id="l2refresh" data-i18n="c_refresh">Refresh</button>
-          <button class="ctl" id="l2flush" data-i18n="l2_flush">Flush learned entries</button>
-          <span class="small mut" id="l2count" style="align-self:center"></span>
+          <button class="ctl action-end caution" id="l2flush" data-i18n="l2_flush">Flush learned entries</button>
         </div>
         <div class="scrollx"><table class="t" id="l2table">
           <thead><tr><th data-sort="pport"><span data-i18n="c_port">Port</span><span class="arrow"></span></th><th data-sort="mac">MAC<span class="arrow"></span></th><th data-sort="vlan">VLAN<span class="arrow"></span></th><th data-sort="stat"><span data-i18n="c_type">Type</span><span class="arrow"></span></th><th></th></tr></thead>
           <tbody></tbody></table></div>
+        <p class="empty-readout" id="l2empty" hidden></p>
       </div>
     </section>
 
     <section class="tab" id="tab-links">
-      <div class="card"><h2 data-i18n="nav_lag">Link aggregation</h2>
+      <div class="section-links" role="group" data-i18n-a="c_jump">
+        <span class="section-hint" data-i18n="c_jump">On this page</span>
+        <button type="button" data-jump="link-groups" data-i18n="nav_lag">Link aggregation</button>
+        <button type="button" data-jump="link-lacp" data-i18n="lacp_heading">LACP (802.3ad)</button>
+        <button type="button" data-jump="link-stp" data-i18n="stp_title">Spanning tree</button>
+        <button type="button" data-jump="link-state" data-i18n="stp_status">Port status</button>
+      </div>
+      <div class="card"><h2 data-i18n="nav_lag" id="link-groups" tabindex="-1">Link aggregation</h2>
         <p class="note" style="margin:0 0 12px" data-i18n="lag_desc">Bundle several ports into one logical link for more bandwidth and redundancy.</p>
         <button class="ctl pri" id="lagnew" data-i18n="lag_new">New aggregation group</button>
       </div>
       <div id="lagwrap" class="grid2"></div>
-      <div class="card"><h2 data-i18n="lacp_heading">LACP (802.3ad)</h2>
+      <div class="card"><h2 data-i18n="lacp_heading" id="link-lacp" tabindex="-1">LACP (802.3ad)</h2>
         <div class="scrollx"><table class="t" id="lacptbl">
           <thead><tr><th data-i18n="c_port">Port</th><th>LAG</th><th data-i18n="lacp_actor">Actor</th><th data-i18n="lacp_partner">Partner</th><th data-i18n="lacp_rxstate">RX state</th><th class="num" data-i18n="lacp_rx">LACPDUs received</th><th data-i18n="lacp_psys">Partner system</th></tr></thead>
           <tbody></tbody></table></div>
@@ -715,11 +881,11 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
         <p class="note" data-i18n="lag_note">A LAG needs at least one member to be saved in the startup config; applying an empty group clears it.</p>
       </div>
 
-      <div class="card"><h2><span data-i18n="stp_title">Spanning tree</span> <span class="hint" data-i18n="stp_h">RSTP, 802.1w</span></h2>
+      <div class="card"><h2 id="link-stp" tabindex="-1"><span data-i18n="stp_title">Spanning tree</span> <span class="hint" data-i18n="stp_h">RSTP, 802.1w</span></h2>
         <label class="row"><span class="lb" data-i18n="c_enabled">Enabled</span>
           <span class="switch"><input type="checkbox" id="stpen"><i></i></span></label>
         <p class="small mono" id="stpids" data-i18n="c_loading">loading…</p>
-        <div class="hrow" id="stpbridge" style="align-items:flex-end;margin-top:10px">
+        <div class="hrow actionbar" id="stpbridge">
           <label><span class="small mut" data-i18n="stp_version">Version</span><br><select class="in" id="stpver"><option value="rstp">RSTP</option><option value="stp" data-i18n="stp_v_stp">STP compatible</option></select></label>
           <label><span class="small mut" data-i18n="stp_prio">Bridge priority</span><br><select class="in" id="stpprio"></select></label>
           <label><span class="small mut" data-i18n="stp_hello">Hello [s]</span><br><input class="in sm" id="stphello" type="number" min="1" max="10"></label>
@@ -736,7 +902,7 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
           <tbody></tbody></table></div>
         <p class="note" data-i18n="stp_port_note">Edge ports forward immediately and cause no topology change; Auto treats a port as edge after 3 s without BPDUs, and any received BPDU revokes it. Path cost 0 = automatic.</p>
       </div>
-      <div class="card"><h2 data-i18n="stp_status">Port status</h2>
+      <div class="card"><h2 data-i18n="stp_status" id="link-state" tabindex="-1">Port status</h2>
         <div class="scrollx"><table class="t" id="stpstat">
           <thead><tr><th data-i18n="c_port">Port</th><th data-i18n="stp_role">Role</th><th data-i18n="c_state">State</th><th data-i18n="stp_db">Designated bridge</th><th data-i18n="stp_dp">Designated port</th><th data-i18n="stp_dc">Designated cost</th><th data-i18n="stp_oedge">Oper. edge</th><th data-i18n="stp_op2p">Oper. P2P</th></tr></thead>
           <tbody></tbody></table></div>
@@ -744,23 +910,29 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
     </section>
 
     <section class="tab" id="tab-flows">
-      <div class="card"><h2><span data-i18n="bw_title">Bandwidth limits</span> <span class="hint" data-i18n="bw_h">Mbit/s, 0.016-10000</span></h2>
+      <div class="section-links" role="group" data-i18n-a="c_jump">
+        <span class="section-hint" data-i18n="c_jump">On this page</span>
+        <button type="button" data-jump="flow-bandwidth" data-i18n="bw_title">Bandwidth limits</button>
+        <button type="button" data-jump="flow-storm" data-i18n="sc_title">Storm control</button>
+        <button type="button" data-jump="flow-mirror" data-i18n="m_title">Port mirroring</button>
+      </div>
+      <div class="card"><h2 id="flow-bandwidth" tabindex="-1"><span data-i18n="bw_title">Bandwidth limits</span> <span class="hint" data-i18n="bw_h">Mbit/s, 0.016-10000</span></h2>
         <div class="scrollx"><table class="t" id="btable">
           <thead><tr><th data-i18n="c_port">Port</th><th data-i18n="bw_in">Ingress limit (Mbit/s)</th><th></th><th data-i18n="bw_exceed">When exceeded</th><th data-i18n="bw_out">Egress limit (Mbit/s)</th><th></th><th></th></tr></thead>
           <tbody></tbody></table></div>
       </div>
-      <div class="card"><h2><span data-i18n="sc_title">Storm control</span> <span class="hint" data-i18n="sc_h">per port and traffic type, empty = off</span></h2>
+      <div class="card"><h2 id="flow-storm" tabindex="-1"><span data-i18n="sc_title">Storm control</span> <span class="hint" data-i18n="sc_h">per port and traffic type, empty = off</span></h2>
         <div class="scrollx"><table class="t" id="sctable">
           <thead><tr><th data-i18n="c_port">Port</th><th data-i18n="sc_bcast">Broadcast</th><th data-i18n="sc_mcast">Multicast</th><th data-i18n="sc_ucast">Unknown unicast</th><th data-i18n="sc_umcast">Unknown multicast</th><th></th></tr></thead>
           <tbody></tbody></table></div>
         <p class="note" data-i18n="sc_note">Frames of a type above its limit are dropped where they enter the switch.</p>
       </div>
-      <div class="card"><h2 data-i18n="m_title">Port mirroring</h2>
+      <div class="card"><h2 data-i18n="m_title" id="flow-mirror" tabindex="-1">Port mirroring</h2>
         <div class="hrow">
-          <span class="badge" id="mstate">off</span>
-          <label><span data-i18n="m_monitor">Monitor port</span> <select class="in" id="mport"></select></label>
+          <span class="badge" id="mstate" role="status"></span>
+          <label class="mini-field"><span data-i18n="m_monitor">Monitor port</span> <select class="in" id="mport"></select></label>
           <button class="ctl pri" id="mapply" data-i18n="c_apply">Apply</button>
-          <button class="ctl" id="moff" data-i18n="c_disable">Disable</button>
+          <button class="ctl caution" id="moff" data-i18n="c_disable">Disable</button>
         </div>
         <div class="scrollx"><table class="t" id="mtable"><tbody></tbody></table></div>
         <p class="note" data-i18n="m_note">Both = mirror RX and TX of the port to the monitor port.</p>
@@ -768,8 +940,18 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
     </section>
 
     <section class="tab" id="tab-system">
+      <div class="section-links" role="group" data-i18n-a="c_jump">
+        <span class="section-hint" data-i18n="c_jump">On this page</span>
+        <button type="button" data-jump="system-network" data-i18n="sy_network">Network</button>
+        <button type="button" data-jump="system-password" data-i18n="sy_password">Admin password</button>
+        <button type="button" data-jump="system-console" data-i18n="sy_console">Console</button>
+        <button type="button" data-jump="system-display" data-i18n="sy_display">Display</button>
+        <button type="button" data-jump="system-config" data-i18n="sy_startup">Startup configuration</button>
+        <button type="button" data-jump="system-firmware" data-i18n="fw_title">Firmware update</button>
+        <button type="button" data-jump="system-maint" data-i18n="sy_maint">Maintenance</button>
+      </div>
       <div class="grid2">
-        <div class="card"><h2 data-i18n="sy_network">Network</h2>
+        <div class="card"><h2 data-i18n="sy_network" id="system-network" tabindex="-1">Network</h2>
           <label class="row"><span class="lb" data-i18n="i_host">Hostname</span><input class="in" id="sy-host" maxlength="23"></label>
           <label class="row"><span class="lb" data-i18n="i_ip">IP address</span><input class="in" id="sy-ip" size="15"></label>
           <label class="row"><span class="lb" data-i18n="i_mask">Netmask</span><input class="in" id="sy-mask" size="15"></label>
@@ -784,29 +966,30 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
             <span class="switch"><input type="checkbox" id="sy-igmp"><i></i></span></label>
           <label class="row" style="justify-content:space-between"><span data-i18n="i_syslog">Syslog</span>
             <span class="switch"><input type="checkbox" id="sy-syslog"><i></i></span></label>
-          <div class="row" style="display:flex;gap:8px;align-items:center;margin:-2px 0 10px">
-            <span class="small mut" data-i18n="sy_server">Server</span>
-            <input class="in" id="sy-sysip" style="flex:1;min-width:0;width:0" data-i18n-p="sy_sysip">
-            <span class="small mut" data-i18n="sy_port">Port</span>
-            <input class="in" id="sy-sysport" style="width:64px" type="number" min="1" max="65535"></div>
+          <div class="service-fields">
+            <label class="mini-field"><span data-i18n="sy_server">Server</span>
+              <input class="in" id="sy-sysip" inputmode="decimal" data-i18n-p="sy_sysip" spellcheck="false"></label>
+            <label class="mini-field"><span data-i18n="sy_port">Port</span>
+              <input class="in" id="sy-sysport" type="number" min="1" max="65535"></label>
+          </div>
           <label class="row" style="justify-content:space-between"><span data-i18n="sy_sesstmo">Session timeout (s)</span>
             <input class="in" id="sy-sesstmo" style="width:80px" type="number" min="1" max="65535"></label>
           <p class="note" style="margin-top:2px" data-i18n="sy_services_note">Service state reflects the startup config; runtime state is not readable.</p>
         </div>
-        <div class="card"><h2 data-i18n="sy_password">Admin password</h2>
-          <label class="row"><span class="lb" data-i18n="sy_newpw">New password</span><input class="in" id="sy-pw1" type="password" maxlength="20"></label>
-          <label class="row"><span class="lb" data-i18n="sy_repeat">Repeat</span><input class="in" id="sy-pw2" type="password" maxlength="20"></label>
+        <div class="card"><h2 data-i18n="sy_password" id="system-password" tabindex="-1">Admin password</h2>
+          <label class="row"><span class="lb" data-i18n="sy_newpw">New password</span><input class="in" id="sy-pw1" type="password" autocomplete="new-password" maxlength="20"></label>
+          <label class="row"><span class="lb" data-i18n="sy_repeat">Repeat</span><input class="in" id="sy-pw2" type="password" autocomplete="new-password" maxlength="20"></label>
           <button class="ctl pri" id="sy-pwapply" style="margin-top:8px" data-i18n="sy_pwapply">Change password</button>
           <p class="note" data-i18n="sy_pw_note">Takes effect immediately; save to flash to keep it after reboot.</p>
         </div>
-        <div class="card"><h2 data-i18n="sy_console">Console</h2>
+        <div class="card"><h2 data-i18n="sy_console" id="system-console" tabindex="-1">Console</h2>
           <div class="hrow" style="flex-wrap:nowrap;margin-bottom:0">
-            <input class="in" id="sy-cmd" style="flex:1" data-i18n-p="sy_cmd" spellcheck="false">
+            <input class="in" id="sy-cmd" data-i18n-a="sy_cmd" autocomplete="off" style="flex:1" data-i18n-p="sy_cmd" spellcheck="false">
             <button class="ctl pri" id="sy-send" data-i18n="sy_send">Send</button>
           </div>
           <pre class="cfg" id="sy-cout" style="margin-top:10px;min-height:70px;max-height:180px"></pre>
         </div>
-        <div class="card"><h2 data-i18n="sy_display">Display</h2>
+        <div class="card"><h2 data-i18n="sy_display" id="system-display" tabindex="-1">Display</h2>
           <label class="row"><span class="lb" data-i18n="sy_lang">Language</span>
             <select class="in" id="langSel">
               <option value="en">English</option>
@@ -821,26 +1004,32 @@ input[type=file]::file-selector-button:hover{background:var(--s2);color:var(--fg
           <p class="note" data-i18n="sy_display_note">Stored in this browser only.</p>
         </div>
       </div>
-      <div class="card"><h2><span data-i18n="sy_startup">Startup configuration</span>
+      <div class="card"><h2 id="system-config" tabindex="-1"><span data-i18n="sy_startup">Startup configuration</span>
         <span class="hint"><span id="cfgbytes"></span>, <span data-i18n="sy_replayed">replayed on every boot</span></span></h2>
-        <textarea class="cfg" id="cfgedit" spellcheck="false"></textarea>
+        <textarea class="cfg" id="cfgedit" data-i18n-a="sy_startup" spellcheck="false"></textarea>
+        <p id="cfgstate" role="status" class="note" hidden></p>
         <div class="hrow" style="margin:10px 0 0">
           <button class="ctl" id="cfgreload" data-i18n="sy_reload">Reload from flash</button>
-          <button class="ctl pri" id="cfgwrite" data-i18n="sy_write">Write to flash</button>
+          <button class="ctl pri" id="cfgwrite" disabled data-i18n="sy_write">Write to flash</button>
           <span class="small mut" style="align-self:center" data-i18n="sy_unknown_note">Unknown lines are highlighted before writing.</span>
         </div>
       </div>
-      <div class="card"><h2 data-i18n="fw_title">Firmware update</h2>
+      <div class="card"><h2 data-i18n="fw_title" id="system-firmware" tabindex="-1">Firmware update</h2>
         <p class="note" style="margin:0 0 12px" data-i18n="fw_intro">Upload an RTLPlayground image (512 KiB, or 1 MiB for the expanded flash layout). The image is staged to flash and CRC-checked; on success the switch reboots itself, re-verifies the image and applies it. The startup configuration is preserved.</p>
-        <input type="file" id="fwfile" accept=".bin">
-        <div id="fwinfo" class="small" style="margin:10px 0"></div>
-        <div class="hrow" style="margin:0">
+        <div class="fw-picker">
+          <label class="mini-field"><span data-i18n="fw_file">Firmware image (.bin)</span>
+            <input type="file" id="fwfile" accept=".bin">
+          </label>
+          <div id="fwinfo" class="small" role="status"></div>
+        </div>
+        <div class="hrow actionbar">
           <button class="ctl pri" id="fwup" disabled data-i18n="fw_upload">Upload</button>
-          <progress id="fwprog" max="100" value="0" style="display:none;width:220px"></progress>
-          <span class="small" id="fwstat"></span>
+          <progress id="fwprog" max="100" value="0" data-i18n-a="fw_title" style="display:none"></progress>
+          <span class="small" id="fwstat" role="status"></span>
         </div>
       </div>
-      <div class="card dangerzone"><h2 data-i18n="sy_maint">Maintenance</h2>
+      <div class="card dangerzone"><h2 data-i18n="sy_maint" id="system-maint" tabindex="-1">Maintenance</h2>
+        <p class="note maintenance-note" data-i18n="sy_reboot_hint">Restarting briefly interrupts traffic and discards unsaved settings.</p>
         <button class="ctl danger" id="sy-reboot" data-i18n="sy_reboot">Reboot switch</button>
       </div>
     </section>

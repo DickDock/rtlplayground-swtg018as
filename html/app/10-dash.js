@@ -127,6 +127,23 @@ function h2card(label,hint){
   if(hint)e.appendChild(h("span",{class:"hint",text:hint}));
   return e;
 }
+var renderedLinkEvent;
+function dashEvents(){
+  var top=linkEvents[0],list=$("devents");
+  if(!list||top===renderedLinkEvent)return;
+  renderedLinkEvent=top;
+  list.textContent="";
+  $("deventempty").hidden=!!top;
+  $("deventclear").disabled=!top;
+  linkEvents.forEach(function(e){
+    var d=new Date(e.time);
+    list.appendChild(h("li",null,[
+      h("span",{class:"badge "+e.tone,text:t(e.key,e.args)}),
+      h("b",{text:t("c_port")+" "+e.port}),
+      h("time",{datetime:d.toISOString(),text:d.toLocaleTimeString()})
+    ]));
+  });
+}
 function dashStatus(){
   var tb=$("traffic").tBodies[0];
   if(tb.rows.length!==S.n){
@@ -156,12 +173,16 @@ function dashStatus(){
     errCell(r.cells[4],p.txB);
     errCell(r.cells[5],p.rxB);
   });
+  dashEvents();
   dashChips();
   dashChart();
   dashSfp();
 }
 tabHooks.dash={
   enter:function(){
+    var cl=$("deventclear");
+    if(cl)cl.onclick=function(){linkEvents.length=0;dashEvents()};
+    dashEvents();
     if(!S.n)$("dstate").textContent=t("c_loading");
     statusPoller.start();pollInfo().catch(function(){});
   },

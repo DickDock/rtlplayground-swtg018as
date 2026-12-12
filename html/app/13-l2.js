@@ -1,7 +1,7 @@
 "use strict";
 // MAC address table tab.
 // Part of app.js: files in html/app/ are concatenated in filename order.
-var l2Rows=[],l2SortCol="pport",l2SortDir=1,l2Gen=0;
+var l2Rows=[],l2SortCol="pport",l2SortDir=1,l2Gen=0,l2Message="";
 function l2Load(){
   var seen={},all=[],idx=0,guard=0,gen=++l2Gen;
   function step(){
@@ -36,20 +36,36 @@ function l2Key(e){
   return e.mac;
 }
 function l2Fetch(){
-  $("l2count").textContent=t("l2_loading");
-  return l2Load().then(function(all){
+  l2Message="l2_loading";
+  l2Summary(0);
+  var request=l2Load(),gen=l2Gen;
+  return request.then(function(all){
+    if(gen!==l2Gen)return;
+    l2Message="";
     l2Rows=all;
     l2Render();
-  }).catch(function(e){if(e.message!=="stale")$("l2count").textContent=t("l2_failed")});
+  }).catch(function(e){
+    if(gen!==l2Gen||e.message==="stale")return;
+    l2Message="l2_failed";l2Summary(0);
+  });
+}
+function l2Summary(shown){
+  $("l2count").textContent=l2Message?t(l2Message):shown+" / "+l2Rows.length+" "+t("l2_entries");
+  var empty=$("l2empty");
+  if(!empty)return;
+  empty.hidden=!!(l2Message||shown);
+  empty.textContent=empty.hidden?"":t(l2Rows.length?"l2_no_match":"l2_empty");
 }
 function l2Render(){
-  var f=$("l2filter").value.toLowerCase();
+  var f=$("l2filter").value.trim().toLowerCase();
   var tb=$("l2table").tBodies[0];tb.innerHTML="";
   var rows=l2Rows.slice().sort(function(a,b){
     var x=l2Key(a),y=l2Key(b);
     return((x>y)-(x<y))*l2SortDir||((a.mac>b.mac)-(a.mac<b.mac));
   });
   $("l2table").querySelectorAll("th[data-sort]").forEach(function(th){
+    if(th.dataset.sort===l2SortCol)th.setAttribute("aria-sort",l2SortDir>0?"ascending":"descending");
+    else th.removeAttribute("aria-sort");
     th.querySelector(".arrow").textContent=th.dataset.sort===l2SortCol?(l2SortDir>0?" ▲":" ▼"):"";
   });
   var shown=0;
@@ -64,14 +80,14 @@ function l2Render(){
     tr.insertCell().textContent=e.vlan;
     tr.insertCell().innerHTML=e.stat?badge(ty,"accent"):badge(ty);
     var dc=tr.insertCell();
-    if(e.pport!=="CPU")dc.appendChild(h("button",{class:"ctl iconb",text:"✕",title:t("l2_del_t"),"aria-label":t("l2_del_t"),onclick:function(){
+    if(e.pport!=="CPU")dc.appendChild(h("button",{class:"ctl iconb",text:"✕",title:t("l2_del_t"),"aria-label":t("l2_del_t")+" "+e.mac,onclick:function(){
       getJSON("/l2_del.json?idx="+e.idx).then(function(){
         l2Rows=l2Rows.filter(function(x){return x!==e});
         l2Render();
-      }).catch(function(){});
+      }).catch(function(){toast(t("l2_del_failed"),"err")});
     }}));
   });
-  $("l2count").textContent=shown+" / "+l2Rows.length+" "+t("l2_entries");
+  l2Summary(shown);
   navCount("l2",l2Rows.length);
 }
 function l2SortClick(){
@@ -87,7 +103,13 @@ function l2Flush(){
 }
 tabHooks.l2={enter:function(){needPorts(function(){l2Fetch()})},leave:function(){l2Gen++}};
 $("l2table").querySelectorAll("th[data-sort]").forEach(function(th){
+  th.tabIndex=0;
   th.addEventListener("click",l2SortClick);
+  th.addEventListener("keydown",function(e){
+    if((e.key==="Enter"||e.key===" ")&&!e.repeat){
+      e.preventDefault();l2SortClick.call(th);
+    }
+  });
 });
 $("l2filter").addEventListener("input",l2Render);
 $("l2refresh").addEventListener("click",function(){l2Fetch()});

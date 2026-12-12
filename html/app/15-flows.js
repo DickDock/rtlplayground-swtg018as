@@ -1,6 +1,7 @@
 "use strict";
 // Traffic control tab: bandwidth limits, storm control, port mirroring.
 // Part of app.js: files in html/app/ are concatenated in filename order.
+function flowLabel(n,key){return t("c_port")+" "+n+" · "+t(key)}
 function bwLoad(){
   return getJSON("/bandwidth.json").then(function(s){
     var tb=$("btable").tBodies[0];tb.innerHTML="";
@@ -10,34 +11,34 @@ function bwLoad(){
       var iM=(parseInt(p.iBW,16)*16/1000),eM=(parseInt(p.eBW,16)*16/1000);
       var tr=tb.insertRow();
       tr.insertCell().textContent=n;
-      var icb=h("input",{type:"checkbox",id:"bwi"+n});icb.checked=iOn;
+      var icb=h("input",{type:"checkbox",id:"bwi"+n,"aria-label":flowLabel(n,"bw_in")+" · "+t("c_enabled")});icb.checked=iOn;
       tr.insertCell().appendChild(icb);
-      var iin=h("input",{class:"in sm",id:"bwiv"+n,type:"number",min:"0.016",max:"10000",step:"any"});
+      var iin=h("input",{class:"in sm",id:"bwiv"+n,"aria-label":flowLabel(n,"bw_in"),type:"number",min:"0.016",max:"10000",step:"any"});
       if(iOn)iin.value=+iM.toFixed(3);
       tr.insertCell().appendChild(iin);
-      var msel=h("select",{class:"in",id:"bwm"+n},[
+      var msel=h("select",{class:"in",id:"bwm"+n,"aria-label":flowLabel(n,"bw_exceed")},[
         h("option",{value:"fc",text:t("bw_fc")}),
         h("option",{value:"drop",text:t("bw_drop")}),
       ]);
       msel.value=Number(p.iFC)===1?"fc":"drop";
       tr.insertCell().appendChild(msel);
-      var ecb=h("input",{type:"checkbox",id:"bwe"+n});ecb.checked=eOn;
+      var ecb=h("input",{type:"checkbox",id:"bwe"+n,"aria-label":flowLabel(n,"bw_out")+" · "+t("c_enabled")});ecb.checked=eOn;
       tr.insertCell().appendChild(ecb);
-      var ein=h("input",{class:"in sm",id:"bwev"+n,type:"number",min:"0.016",max:"10000",step:"any"});
+      var ein=h("input",{class:"in sm",id:"bwev"+n,"aria-label":flowLabel(n,"bw_out"),type:"number",min:"0.016",max:"10000",step:"any"});
       if(eOn)ein.value=+eM.toFixed(3);
       tr.insertCell().appendChild(ein);
       var iup=function(){$("bwiv"+n).disabled=!icb.checked;$("bwm"+n).disabled=!icb.checked};
       var eup=function(){$("bwev"+n).disabled=!ecb.checked};
       icb.addEventListener("change",iup);ecb.addEventListener("change",eup);
       iup();eup();
-      tr.insertCell().appendChild(h("button",{class:"ctl",text:t("c_apply"),onclick:function(){bwApply(n)}}));
+      tr.insertCell().appendChild(h("button",{class:"ctl",text:t("c_apply"),"aria-label":flowLabel(n,"bw_title")+" · "+t("c_apply"),onclick:function(){bwApply(n)}}));
     });
   });
 }
 /* The bw command takes kbit/s and converts to 16-kbit register steps itself. */
 function bwHex(mbit){
   var kbit=Math.round(mbit*1000);
-  if(kbit<16||kbit>10000000)return null;
+  if(!Number.isFinite(kbit)||kbit<16||kbit>10000000)return null;
   var x=kbit.toString(16);
   return x.length%2?"0"+x:x;
 }
@@ -45,18 +46,23 @@ function bwApply(n){
   var cmds=[];
   if($("bwi"+n).checked){
     var ih=bwHex(parseFloat($("bwiv"+n).value));
-    if(!ih){toast(t("bw_in_err"),"err");return;}
+    if(!ih){$("bwiv"+n).focus();toast(t("bw_in_err"),"err");return;}
     cmds.push("bw in "+n+" "+ih);
     cmds.push("bw in "+n+" "+$("bwm"+n).value);
   }else cmds.push("bw in "+n+" off");
   if($("bwe"+n).checked){
     var eh=bwHex(parseFloat($("bwev"+n).value));
-    if(!eh){toast(t("bw_out_err"),"err");return;}
+    if(!eh){$("bwev"+n).focus();toast(t("bw_out_err"),"err");return;}
     cmds.push("bw out "+n+" "+eh);
   }else cmds.push("bw out "+n+" off");
   postCmds(cmds).then(bwLoad).catch(function(){});
 }
 var SC_TYPES=["bcast","mcast","ucast","umcast"],scSig="";
+function scHint(ty,n){
+  var sel=$("scu"+ty+n),input=$("scv"+ty+n);
+  input.placeholder=sel.value==="kbps"?"kbit/s":"pps";
+  input.setAttribute("aria-label",flowLabel(n,"sc_"+ty)+" · "+input.placeholder);
+}
 function scLoad(){
   return getJSON("/storm.json").then(function(s){
     var tb=$("sctable").tBodies[0];
@@ -73,13 +79,13 @@ function scLoad(){
         SC_TYPES.forEach(function(ty){
           tr.insertCell().appendChild(h("span",{class:"hrow",style:"gap:4px;flex-wrap:nowrap;margin:0"},[
             h("input",{class:"in sm",id:"scv"+ty+n,type:"number",min:"1",step:"1",placeholder:"pps"}),
-            h("select",{class:"in",id:"scu"+ty+n,style:"width:5.5em"},[
+            h("select",{class:"in",id:"scu"+ty+n,"aria-label":flowLabel(n,"sc_"+ty)+" · "+t("sc_unit"),onchange:function(){scHint(ty,n)},style:"width:5.5em"},[
               h("option",{value:"pps",text:"pps"}),
               h("option",{value:"kbps",text:"kbit/s"}),
             ]),
           ]));
         });
-        tr.insertCell().appendChild(h("button",{class:"ctl",text:t("c_apply"),onclick:function(){scApply(n)}}));
+        tr.insertCell().appendChild(h("button",{class:"ctl",text:t("c_apply"),"aria-label":flowLabel(n,"sc_title")+" · "+t("c_apply"),onclick:function(){scApply(n)}}));
       });
     }
     s.forEach(function(p){
@@ -90,6 +96,7 @@ function scLoad(){
         var inp=$("scv"+ty+n),sel=$("scu"+ty+n);
         inp.value=on?raw:"";
         sel.value=on&&!pps?"kbps":"pps";
+        scHint(ty,n);
         inp.dataset.cur=on?inp.value+" "+sel.value:"off";
       });
     });
@@ -101,7 +108,7 @@ function scApply(n){
     var ty=SC_TYPES[k],inp=$("scv"+ty+n),u=$("scu"+ty+n).value,v=inp.value.trim(),want="off";
     if(v!==""&&v!=="0"){
       var x=Number(v);
-      if(!Number.isInteger(x)||x<1||(u==="pps"&&x>1048575)||(u==="kbps"&&x>10000000)){toast(t("sc_err"),"err");return;}
+      if(!Number.isInteger(x)||x<1||(u==="pps"&&x>1048575)||(u==="kbps"&&x>10000000)){inp.focus();toast(t("sc_err"),"err");return;}
       want=x+" "+u;
     }
     if(want!==inp.dataset.cur)cmds.push("storm "+n+" "+ty+" "+want);
@@ -111,6 +118,20 @@ function scApply(n){
   postCmds(cmds).then(scLoad).catch(function(){});
 }
 
+function mirrorChoice(seg,value){
+  seg.querySelectorAll("button").forEach(function(b,i){
+    b.classList.toggle("on",i===value);b.setAttribute("aria-pressed",i===value);
+  });
+}
+function mirrorTarget(){
+  var target=$("mport").value;
+  for(var n=1;n<=S.n;n++){
+    var seg=$("mm"+n),isTarget=target===String(n);
+    seg.title=isTarget?t("m_monitor_source"):"";
+    seg.setAttribute("aria-label",flowLabel(n,isTarget?"m_monitor_source":"m_mirror"));
+    seg.querySelectorAll("button").forEach(function(b){b.disabled=isTarget});
+  }
+}
 function buildMirror(){
   var sel=$("mport");
   if(sel.options.length)return;
@@ -120,27 +141,29 @@ function buildMirror(){
   var r=tb.insertRow(),rl=r.insertCell();rl.className="mut";rl.textContent=t("m_mirror");
   for(var q=1;q<=S.n;q++)(function(q){
     var hc=hd.insertCell();hc.className="mut";hc.innerHTML='<b class="mono">'+q+"</b>";
-    var seg=h("span",{class:"seg",id:"mm"+q});
+    var seg=h("span",{class:"seg",id:"mm"+q,role:"group"});
     ["-","RX","TX",t("m_both")].forEach(function(s,ix){
-      seg.appendChild(h("button",{text:s,"data-v":ix,onclick:function(){
-        seg.querySelectorAll("button").forEach(function(b){b.classList.remove("on")});
-        this.classList.add("on");
-      }}));
+      seg.appendChild(h("button",{type:"button",text:s,"data-v":ix,
+        "aria-label":flowLabel(q,"m_mirror")+" · "+(ix?s:t("c_off")),
+        "aria-pressed":ix===0,onclick:function(){mirrorChoice(seg,ix)}}));
     });
     seg.children[0].classList.add("on");
     r.insertCell().appendChild(seg);
   })(q);
+  sel.addEventListener("change",mirrorTarget);
+  mirrorTarget();
 }
 function mirrorLoad(){
   return getJSON("/mirror.json").then(function(m){
     $("mstate").textContent=t(m.enabled?"m_active":"c_off");
     $("mstate").className="badge "+(m.enabled?"ok":"");
     if(m.enabled)$("mport").value=m.mPort;
+    mirrorTarget();
     var tx=parseInt(m.mirror_tx,2),rx=parseInt(m.mirror_rx,2);
     for(var p=1;p<=S.n;p++){
       var bit=S.physToLog[p-1];
       var v=(((rx>>bit)&1)?1:0)+(((tx>>bit)&1)?2:0);
-      $("mm"+p).querySelectorAll("button").forEach(function(b,i){b.classList.toggle("on",i===v)});
+      mirrorChoice($("mm"+p),v);
     }
   });
 }

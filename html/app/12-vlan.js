@@ -42,7 +42,7 @@ function vlanRefresh(){
           tr.insertCell().textContent=rangeStr(maskToPorts(pv));
         }
         var del=tr.insertCell();
-        if(v.id!==1)del.appendChild(h("button",{class:"ctl iconb",text:"✕","aria-label":t("v_del_t"),title:t("v_del_t"),onclick:function(){
+        if(v.id!==1)del.appendChild(h("button",{class:"ctl iconb",text:"✕","aria-label":t("v_del_t")+" · VLAN "+v.id,title:t("v_del_t"),onclick:function(){
           confirmModal(t("v_del_q",{n:v.id}),t("v_del_d"),function(){
             postCmd("vlan "+v.id+" d").then(vlanRefresh).catch(function(){});
           });
@@ -60,24 +60,24 @@ function buildVlanEdit(){
   var rP=tb.insertRow();rP.insertCell().className="rlab";rP.cells[0].textContent=t("v_pvid");
   for(var p=1;p<=S.n;p++)(function(p){
     var hc=hd.insertCell();hc.className="vh";hc.innerHTML="<b>"+p+"</b>";
-    var seg=h("span",{class:"seg",id:"vm"+p});
+    var label=t("c_port")+" "+p+" · ";
+    var seg=h("span",{class:"seg",id:"vm"+p,role:"group","aria-label":label+t("v_member")});
     ["-","U","T"].forEach(function(s,ix){
-      seg.appendChild(h("button",{text:s,"data-v":ix,onclick:function(){
-        seg.querySelectorAll("button").forEach(function(b){b.classList.remove("on")});
-        this.classList.add("on");
-      }}));
+      var mode=[t("c_off"),t("v_untagged"),t("v_tagged")][ix];
+      seg.appendChild(h("button",{type:"button",text:s,"data-v":ix,title:mode,
+        "aria-label":label+mode,"aria-pressed":ix===0,onclick:function(){segSet(p,ix)}}));
     });
     seg.children[0].classList.add("on");
     rM.insertCell().appendChild(seg);
-    rP.insertCell().appendChild(h("input",{type:"checkbox",id:"vp"+p}));
+    rP.insertCell().appendChild(h("input",{type:"checkbox",id:"vp"+p,"aria-label":label+t("v_pvid")}));
   })(p);
   var it=$("ingress").tBodies[0];
   var ih=it.insertRow();ih.insertCell().className="mut";
   var ir=it.insertRow();ir.insertCell().className="rlab";ir.cells[0].textContent=t("v_accept");
   for(var q=1;q<=S.n;q++)(function(q){
     var hc=ih.insertCell();hc.className="vh";hc.innerHTML="<b>"+q+"</b>";
-    var sel=h("select",{class:"in",id:"ing"+q});
-    [["","-"],["a",t("v_ing_all")],["u",t("v_untagged")],["t",t("v_tagged")]].forEach(function(o){
+    var sel=h("select",{class:"in",id:"ing"+q,"aria-label":t("c_port")+" "+q+" · "+t("v_accept")});
+    [["",t("v_unchanged")],["a",t("v_ing_all")],["u",t("v_untagged")],["t",t("v_tagged")]].forEach(function(o){
       sel.appendChild(h("option",{value:o[0],text:o[1]}));
     });
     ir.insertCell().appendChild(sel);
@@ -87,7 +87,9 @@ function segVal(p){
   return Number($("vm"+p).querySelector("button.on").getAttribute("data-v"));
 }
 function segSet(p,v){
-  $("vm"+p).querySelectorAll("button").forEach(function(b,i){b.classList.toggle("on",i===v)});
+  $("vm"+p).querySelectorAll("button").forEach(function(b,i){
+    b.classList.toggle("on",i===v);b.setAttribute("aria-pressed",i===v);
+  });
 }
 function vlanLoad(){
   var vid=parseInt($("vvid").value,10);
