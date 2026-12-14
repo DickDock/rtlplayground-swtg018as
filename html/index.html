@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Switch</title>
+<title>交换机管理</title>
 <link rel="icon" href="/favicon.ico">
 <script>
 (function(){
@@ -281,10 +281,8 @@ section.tab.act{display:grid}
 .grid2>.card{display:flex;flex-direction:column}
 .grid2>.card>button{align-self:flex-start}
 #tab-system>.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
-#tab-system>.grid2>.card:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
-#tab-system>.grid2>.card:last-child h2,#tab-system>.grid2>.card:last-child p{grid-column:1/-1}
-#tab-system>.grid2>.card:last-child h2{margin-bottom:4px}
-#tab-system>.grid2>.card:last-child p{margin-top:4px}
+#tab-system>.grid2>.card:last-child{grid-column:1/-1}
+#tab-system>.grid2>.card:last-child label.row{max-width:360px}
 .dashgrid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:16px}
 #dsfpcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:16px}
 #dsfpcards:empty{display:none}
@@ -723,7 +721,7 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
   #strip{gap:6px;padding:10px}
 }
 @media(max-width:970px){
-  .dashgrid,.ls-layout,#tab-system>.grid2,#tab-system>.grid2>.card:last-child{grid-template-columns:minmax(0,1fr)}
+  .dashgrid,.ls-layout,#tab-system>.grid2{grid-template-columns:minmax(0,1fr)}
   #tsub{display:none}
   .port .jack{max-width:86%}
 }
@@ -816,9 +814,6 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
   #sy-sysip{min-width:9.5em!important;width:100%!important}
   .ls-ports{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media(max-width:430px){
-  #langToggle{display:none}
-}
 @media(max-width:380px){
   #saveBtn{padding-inline:9px;font-size:12px}
   #ttitle{font-size:16px}
@@ -856,7 +851,6 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
     <div class="topcopy"><h1 id="ttitle"></h1><p id="tsub" data-i18n="hdr_sub"></p></div>
-    <button type="button" class="icon-btn" id="langToggle" data-i18n-t="sy_lang" data-i18n-a="sy_lang">EN</button>
     <button type="button" class="icon-btn" id="themeToggle" data-i18n-t="sy_theme" data-i18n-a="sy_theme">
       <svg class="ic-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 14.2A8.3 8.3 0 019.8 3.6a8.3 8.3 0 1010.6 10.6z"/></svg>
       <svg class="ic-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.3 4.3l1.6 1.6M18.1 18.1l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.3 19.7l1.6-1.6M18.1 5.9l1.6-1.6"/></svg>
@@ -1152,19 +1146,14 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
           </div>
           <pre class="cfg" id="sy-cout" style="margin-top:10px;min-height:84px;max-height:180px"></pre>
         </div>
-        <div class="card"><h2 data-i18n="sy_display" id="system-display" tabindex="-1">Display</h2>
-          <label class="row"><span class="lb" data-i18n="sy_lang">Language</span>
-            <select class="in" id="langSel">
-              <option value="en">English</option>
-              <option value="zh">中文</option>
-            </select></label>
-          <label class="row"><span class="lb" data-i18n="sy_theme">Theme</span>
+        <div class="card"><h2 data-i18n="sy_display" id="system-display" tabindex="-1">显示</h2>
+          <label class="row"><span class="lb" data-i18n="sy_theme">主题</span>
             <select class="in" id="themeSel">
-              <option value="auto" data-i18n="th_auto">System</option>
-              <option value="light" data-i18n="th_light">Light</option>
-              <option value="dark" data-i18n="th_dark">Dark</option>
+              <option value="auto" data-i18n="th_auto">跟随系统</option>
+              <option value="light" data-i18n="th_light">浅色</option>
+              <option value="dark" data-i18n="th_dark">深色</option>
             </select></label>
-          <p class="note" data-i18n="sy_display_note">Stored in this browser only.</p>
+          <p class="note" data-i18n="sy_display_note">仅保存在此浏览器中。</p>
         </div>
       </div>
       <div class="card"><h2 id="system-config" tabindex="-1"><span data-i18n="sy_startup">Startup configuration</span>

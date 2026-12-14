@@ -22,7 +22,7 @@ TABS.forEach(function(tb){
 (function(){
   var nav=$("nav"),burger=$("burger"),back=$("mback"),previous=null;
   var narrow=matchMedia("(max-width:760px)");
-  document.documentElement.lang=rtlLang==="zh"?"zh-CN":"en";
+  document.documentElement.lang="zh-CN";
   document.querySelector(".skip").addEventListener("click",function(e){
     e.preventDefault();$("main").focus({preventScroll:true});window.scrollTo(0,0);
   });
@@ -110,20 +110,6 @@ if(_tt)_tt.addEventListener("click",function(){
   applyTheme();
 });
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
-$("langSel").value=rtlLang;
-$("langSel").addEventListener("change",function(){
-  try{localStorage.setItem("rtl_lang",this.value);}catch(e){}
-  location.reload();
-});
-var _lt=$("langToggle");
-if(_lt){
-  _lt.textContent=rtlLang==="zh"?"EN":"中文";
-  _lt.addEventListener("click",function(){
-    var next=rtlLang==="zh"?"en":"zh";
-    try{localStorage.setItem("rtl_lang",next);}catch(e){}
-    location.reload();
-  });
-}
 i18nApply();
 $("mx").addEventListener("click",closeModal);
 $("mback").addEventListener("click",function(e){if(e.target===this)closeModal()});

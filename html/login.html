@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sign in</title>
+<title>交换机管理</title>
 <link rel="icon" href="/favicon.ico">
 <script>
 /* anti-FOUC: resolve the theme before first paint.
@@ -119,7 +119,7 @@ h1{font-size:21px;letter-spacing:-.025em;line-height:1.3;font-weight:700}
 </style>
 </head>
 <body>
-<button type="button" class="tt" id="tt" title="Theme">
+<button type="button" class="tt" id="tt" title="切换主题" aria-label="切换主题">
   <svg class="ic-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 14.2A8.3 8.3 0 019.8 3.6a8.3 8.3 0 1010.6 10.6z"/></svg>
   <svg class="ic-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.3 4.3l1.6 1.6M18.1 18.1l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.3 19.7l1.6-1.6M18.1 5.9l1.6-1.6"/></svg>
 </button>
@@ -167,55 +167,27 @@ h1{font-size:21px;letter-spacing:-.025em;line-height:1.3;font-weight:700}
     </svg>
   </div>
   <form class="card" id="lf" method="post" action="login">
-  <h1 id="hn">Sign in</h1>
-  <p class="sub" id="sub">Enter the admin password</p>
-  <label class="flabel" for="pwd" id="pl">Password</label>
+  <h1 id="hn">交换机管理</h1>
+  <p class="sub" id="sub">登录后查看端口状态和修改设置。</p>
+  <label class="flabel" for="pwd" id="pl">管理员密码</label>
   <div class="pw">
     <input id="pwd" name="pwd" type="password" autocomplete="current-password" autofocus required
            aria-describedby="err" autocapitalize="none" spellcheck="false">
-    <button type="button" id="eye" aria-label="Show password" aria-controls="pwd">
+    <button type="button" id="eye" title="显示密码" aria-label="显示密码" aria-controls="pwd">
       <svg id="eyeon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>
       <svg id="eyeoff" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M4 4l16 16"/><path d="M9.9 5.8A10.7 10.7 0 0112 5.5c6.5 0 10 6.5 10 6.5a17.6 17.6 0 01-3.2 3.9M6.1 6.8A16.4 16.4 0 002 12s3.5 6.5 10 6.5a10 10 0 003.4-.6"/><path d="M9.9 9.9a2.9 2.9 0 004.1 4.1"/></svg>
     </button>
   </div>
-  <button type="submit" id="lb"><span class="spin" id="sp" hidden></span><span id="lbt">Sign in</span></button>
+  <button type="submit" id="lb"><span class="spin" id="sp" hidden></span><span id="lbt">登录</span></button>
   <div id="err" role="alert"></div>
 </form>
 </main>
 <script>
 (function(){
-  var L={
-    en:["Switch console","Sign in to manage this switch.","Admin password","Sign in","Wrong password, try again.","Signing in…","Show password","Hide password","Toggle theme","Cannot reach the switch. Check your connection.","The switch could not process the sign-in request.","Sign-in timed out. Try again."],
-    zh:["交换机管理","登录后查看端口状态和修改设置。","管理员密码","登录","密码错误，请重试。","登录中…","显示密码","隐藏密码","切换主题","无法连接交换机，请检查网络。","交换机未能处理登录请求，请重试。","登录超时，请重试。"]
-  };
-  var lang="en";
-  try{
-    var s=localStorage.getItem("rtl_lang");
-    if(s&&L[s])lang=s;
-    else{
-      var list=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language];
-      for(var i=0;i<list.length;i++){
-        var l=String(list[i]||"").toLowerCase();
-        if(L[l]){lang=l;break;}
-        var b=l.split("-")[0];
-        if(L[b]){lang=b;break;}
-      }
-    }
-  }catch(e){}
-  var S=L[lang];
-  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
-  document.title=S[0];
-  document.getElementById("hn").textContent=S[0];
-  document.getElementById("sub").textContent=S[1];
-  document.getElementById("pl").textContent=S[2];
-  document.getElementById("lbt").textContent=S[3];
+  var S=["登录","密码错误，请重试。","登录中…","显示密码","隐藏密码","无法连接交换机，请检查网络。","交换机未能处理登录请求，请重试。","登录超时，请重试。"];
   var err=document.getElementById("err"),btn=document.getElementById("lb"),
       sp=document.getElementById("sp"),lbt=document.getElementById("lbt"),
       eye=document.getElementById("eye"),pwd=document.getElementById("pwd");
-  eye.title=S[6];
-  eye.setAttribute("aria-label",S[6]);
-  document.getElementById("tt").title=S[8];
-  document.getElementById("tt").setAttribute("aria-label",S[8]);
   document.getElementById("host").textContent=location.host||"RTL837x";
   pwd.addEventListener("input",function(){
     err.textContent="";
@@ -227,8 +199,8 @@ h1{font-size:21px;letter-spacing:-.025em;line-height:1.3;font-weight:700}
     pwd.type=show?"text":"password";
     document.getElementById("eyeon").style.display=show?"none":"";
     document.getElementById("eyeoff").style.display=show?"":"none";
-    eye.title=show?S[7]:S[6];
-    eye.setAttribute("aria-label",show?S[7]:S[6]);
+    eye.title=show?S[4]:S[3];
+    eye.setAttribute("aria-label",show?S[4]:S[3]);
     pwd.focus();
   });
 
@@ -239,7 +211,7 @@ h1{font-size:21px;letter-spacing:-.025em;line-height:1.3;font-weight:700}
     pwd.removeAttribute("aria-invalid");
     var ctl=window.AbortController?new AbortController():null;
     var timer=ctl?setTimeout(function(){ctl.abort()},15000):null;
-    sp.hidden=false;lbt.textContent=S[5];
+    sp.hidden=false;lbt.textContent=S[2];
     /* Content-Type must be set explicitly: left to the fetch default it
      * becomes "application/x-www-form-urlencoded;charset=UTF-8", and the
      * firmware's is_word() does not treat ';' as a separator, so the
@@ -251,19 +223,19 @@ h1{font-size:21px;letter-spacing:-.025em;line-height:1.3;font-weight:700}
         clearTimeout(timer);
         var p=new URL(r.url,location.href).pathname;
         if(r.redirected&&/login\.html$/.test(p)){
-          fail(4);return;
+          fail(1);return;
         }
-        if(!r.ok){fail(10);return;}
+        if(!r.ok){fail(6);return;}
         location.replace("/");
       })
-      .catch(function(){clearTimeout(timer);fail(ctl&&ctl.signal.aborted?11:9);});
+      .catch(function(){clearTimeout(timer);fail(ctl&&ctl.signal.aborted?7:5);});
   });
   function fail(i){
     btn.disabled=pwd.readOnly=false;
     sp.hidden=true;
-    lbt.textContent=S[3];
+    lbt.textContent=S[0];
     err.textContent=S[i];
-    if(i===4){
+    if(i===1){
       pwd.setAttribute("aria-invalid","true");
       pwd.focus();pwd.select();
     }else btn.focus();

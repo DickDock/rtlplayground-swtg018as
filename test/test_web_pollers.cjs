@@ -651,13 +651,15 @@ test("管理面：仅过渡布局接受 512 KiB，完整布局与未知布局只
   }
 });
 // ---------- i18n ----------
-test("i18n: en 与 zh 键集完全一致",()=>{
+test("i18n: 仅保留中文词表且页面引用的 key 全部存在",()=>{
   const {ctx}=harness({},["00-i18n.js"]);
-  const en=Object.keys(ctx.LANG.en).sort(),zh=Object.keys(ctx.LANG.zh).sort();
-  assert.deepEqual(zh.filter(k=>!ctx.LANG.en[k]),[]);
-  assert.deepEqual(en.filter(k=>!ctx.LANG.zh[k]),[]);
-  assert.equal(ctx.rtlLang,"en");
-  assert.equal(ctx.t("c_apply"),"Apply");
+  assert.deepEqual(Object.keys(ctx.LANG),["zh"]);
+  assert.equal(ctx.rtlLang,"zh");
+  assert.equal(ctx.t("c_apply"),"应用");
+  const html=fs.readFileSync(path.join(__dirname,"../html/index.html"),"utf8");
+  const missing=[...html.matchAll(/data-i18n(?:-[tpa])?="([^"]+)"/g)]
+    .map(m=>m[1]).filter(k=>!(k in ctx.LANG.zh));
+  assert.deepEqual(missing,[]);
 });
 
 // ---------- Dashboard / Ports ----------
@@ -700,7 +702,7 @@ test("Dashboard: chart and hover use the visible interval including error peaks"
   el("chartbox").getBoundingClientRect=()=>({left:0,width:600});
   ctx.chartHover({clientX:150});
   assert.equal(el("xcross").getAttribute("x1"),"150.0");
-  assert.match(el("charttip").innerHTML,/3s ago/);
+  assert.match(el("charttip").innerHTML,/3s 前/);
 });
 test("Ports: settings shortcut focuses the requested row; polling preserves other pending edits",async()=>{
   let focused=false;
