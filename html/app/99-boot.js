@@ -103,12 +103,27 @@ $("themeSel").addEventListener("change",function(){
   try{localStorage.setItem("theme",this.value);}catch(e){}
   applyTheme();
 });
+var _tt=$("themeToggle");
+if(_tt)_tt.addEventListener("click",function(){
+  var next=document.documentElement.dataset.theme==="dark"?"light":"dark";
+  try{localStorage.setItem("theme",next);}catch(e){}
+  applyTheme();
+});
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
 $("langSel").value=rtlLang;
 $("langSel").addEventListener("change",function(){
   try{localStorage.setItem("rtl_lang",this.value);}catch(e){}
   location.reload();
 });
+var _lt=$("langToggle");
+if(_lt){
+  _lt.textContent=rtlLang==="zh"?"EN":"中文";
+  _lt.addEventListener("click",function(){
+    var next=rtlLang==="zh"?"en":"zh";
+    try{localStorage.setItem("rtl_lang",next);}catch(e){}
+    location.reload();
+  });
+}
 i18nApply();
 $("mx").addEventListener("click",closeModal);
 $("mback").addEventListener("click",function(e){if(e.target===this)closeModal()});

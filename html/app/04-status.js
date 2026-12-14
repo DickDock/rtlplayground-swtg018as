@@ -86,15 +86,15 @@ function needPorts(fn){
 // Fixed artwork only. Device-provided names stay in text nodes and titles.
 function portJack(sfp){
   var socket=sfp?
-    '<rect x="1" y="5" width="50" height="22" rx="2" fill="currentColor"/>'
-    +'<path fill="#0d151e" d="M4 8h44v16H4z"/><path fill="#354253" d="M7 15h38v6H7z"/>'
-    +'<path stroke="#cead72" stroke-width="3" stroke-dasharray="1.5 1.5" d="M10 16.5h32"/>'
-    +'<path stroke="#c4ccd3" d="M6 9h40M19 26h14"/>':
-    '<rect x="3" y="1" width="46" height="30" rx="3" fill="currentColor"/>'
-    +'<path fill="#0d151e" d="M7 5h38v17h-9v4h-4v3H20v-3h-4v-4H7z"/>'
-    +'<path fill="#253241" d="M10 13h32v6H10z"/>'
-    +'<path stroke="#d5b67c" stroke-width="7" stroke-dasharray="2 2" d="M11 8.5h30"/>'
-    +'<path stroke="#d9e2ed" stroke-opacity=".65" d="M7 2h38"/>';
+    '<rect x="2" y="5" width="48" height="22" rx="3" fill="#151b26" stroke="currentColor" stroke-width="1.6"/>'
+    +'<rect x="5.5" y="8.5" width="41" height="15" rx="1.5" fill="#070a10"/>'
+    +'<path fill="#232d3f" d="M7.5 14.5h37v3.5h-37z"/>'
+    +'<path stroke="#e5c07b" stroke-width="1.5" stroke-dasharray="1.8 1.6" d="M10 16.2h32"/>'
+    +'<rect x="19" y="24" width="14" height="2" rx="1" fill="currentColor" fill-opacity=".6"/>':
+    '<rect x="4" y="2" width="44" height="28" rx="4" fill="#151b26" stroke="currentColor" stroke-width="1.6"/>'
+    +'<path fill="#070a10" d="M9 6h34v15h-6v3.5h-4v2.5H19v-2.5h-4V21H9z"/>'
+    +'<path stroke="#ffffff" stroke-opacity=".12" d="M9.5 6.5h33"/>'
+    +'<path stroke="#e5c07b" stroke-width="1.6" stroke-linecap="round" d="M13 8v5.5M16.7 8v5.5M20.4 8v5.5M24.1 8v5.5M27.8 8v5.5M31.5 8v5.5M35.2 8v5.5M39 8v5.5"/>';
   return '<svg viewBox="0 0 52 32" width="100%" height="100%" aria-hidden="true">'+socket+'</svg>';
 }
 function buildStrip(){
