@@ -40,9 +40,9 @@ PATH="/opt/homebrew/opt/binutils/bin:$PATH" make
 **curl（稳定，推荐）**：
 
 ```sh
-# 登录拿会话（密码当前 1234，建议先在 WebUI 改掉）
+# 登录拿会话（口令从环境变量 SW_PASSWD 传入，不写进文档；出厂默认值见 README，登录后先在 WebUI 改掉）
 curl -s -c /tmp/fw.cookie -X POST -H "Content-Type: application/x-www-form-urlencoded" \
-  -d "pwd=1234" http://192.168.31.3/login
+  -d "pwd=${SW_PASSWD}" http://192.168.31.3/login
 # 上传（必须禁用 Expect: 100-continue，嵌入式服务器吃不消）
 curl -s -b /tmp/fw.cookie -H "Expect:" \
   -F "uploadedfile=@output/rtlplayground.bin" http://192.168.31.3/upload
@@ -50,8 +50,8 @@ curl -s -b /tmp/fw.cookie -H "Expect:" \
 ```
 
 镜像写入是**暂存区设计**：上传/校验通过后重启，再二次校验才应用；上传中断不伤在役固件。
-启动配置会被保留。**变砖兜底**：SOP8 夹子 + flashrom 回退（OEM dump 与命令见
-homelab 仓库 `deploy/rtlplayground-20261006/` 与 `docs/20` 号文档）。
+启动配置会被保留。**变砖兜底**：SOP8 夹子 + flashrom 回退（OEM 原厂 dump、`flash-tool.sh` 与刷机、回退步骤
+在私有运维仓库 infra 的 `home/deploy/rtlplayground-20261006/` 与 `home/docs/60`，不在本仓库公开）。
 
 ## 4. 运行时验证与配置 API
 
@@ -73,13 +73,18 @@ curl -s -b $C -F "configuration=@/tmp/startup_config.txt;filename=config.txt" ht
 
 ## 5. 同步上游
 
+本仓库与两条上游（`HiroGitea/rtl837x-plus`、`logicog/RTLPlayground`）**没有共同祖先**
+（`git merge-base HEAD plus/main` 查无），`git merge` 会被 git 拒绝，不能当同一条历史线去合，只能按 PR 选摘：
+
 ```sh
-git fetch plus            # plus = HiroGitea/rtl837x-plus（本仓库的基座）
-git merge plus/main       # 同一条历史线，可正常 merge
+git fetch plus                                   # plus = HiroGitea/rtl837x-plus（本仓库的基座）
+git log --oneline --first-parent plus/main -20   # 看上游新合入了哪些 PR
+git diff HEAD plus/main -- <目录>                 # 按内容比，不按提交历史比
+git cherry-pick -m 1 <上游的合并提交>             # 摘其中一个 PR；普通提交不带 -m；冲突手工解
 ```
 
-注意：主线 `logicog/RTLPlayground` 与本线历史无关，其提交不可 cherry-pick；
-想要主线的新改动，等 rtl837x-plus 同步后再 merge。
+- 只挑本机型用得上的 PR；每摘一个，跑一遍 `test/` 里的主机侧测试，再在本机构建、核对 SHA256 之后才刷。
+- 主线 `logicog/RTLPlayground` 同理（本机没有配它的 remote，要先加）；它的改动如果 rtl837x-plus 已经吸收，从 plus 那边摘更省事。
 
 ## 6. 已知坑（都已在本仓库修掉，别再踩）
 
