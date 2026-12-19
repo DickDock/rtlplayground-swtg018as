@@ -8,6 +8,7 @@
 #include "rtl837x_regs.h"
 #include "rtl837x_common.h"
 #include "rtl837x_flash.h"
+#include "version.h"
 #include "rtl837x_pins.h"
 #include "rtl837x_phy.h"
 #include "rtl837x_port.h"
@@ -1210,12 +1211,12 @@ void handle_button(void)
 				print_string(">10s button detected; reverting to default settings:\n");
 				flash_default_config();
 				print_string("Now resetting...\n");
-				reset_chip();
+				reset_for(RESET_DEFAULT);
 			}
 			else if (diff_sec_counter > 3)
 			{
 				print_string(">3s button detected; resetting chip...\n");
-				reset_chip();
+				reset_for(RESET_BUTTON);
 			}
 			else
 			{
@@ -1439,8 +1440,34 @@ void sleep(uint16_t t)
 }
 
 
+/* The linker reserves the top 8 bytes across layouts. Best effort only:
+ * a cold start or unrecognised record means unknown. Never controls boot. */
+static volatile __xdata __at(0xbff8) uint8_t reset_note[8];
+__xdata uint8_t boot_reason;
+
+static void read_reset_note(void)
+{
+	boot_reason = RESET_UNKNOWN;
+	if (reset_note[0] == 0xa7 && reset_note[1] == 0x51 &&
+	    reset_note[2] == 0x82 && reset_note[3] == 0x18 &&
+	    reset_note[4] <= RESET_DEFAULT && (reset_note[4] ^ reset_note[5]) == 255)
+		boot_reason = reset_note[4];
+	reset_note[0] = 0;
+}
+
 void reset_chip(void)
 {
+	reset_for(RESET_MANUAL);
+}
+
+void reset_for(uint8_t reason)
+{
+	reset_note[4] = reason;
+	reset_note[5] = ~reason;
+	reset_note[3] = 0x18;
+	reset_note[2] = 0x82;
+	reset_note[1] = 0x51;
+	reset_note[0] = 0xa7;
 	REG_SET(RTL837X_REG_RESET, 1);
 	while(1);
 }
@@ -1648,6 +1675,21 @@ void setup_serial_timer1(void)
 }
 
 
+/* Read back from staging, never trust the filename or browser. HOME only.
+ * Shared scratch buffer is consumed here, before committing the tag. */
+bool staged_target_ok(uint8_t tag)
+{
+	flash_region.addr = FIRMWARE_UPLOAD_START + (tag == FW_STAGE_FULL ? 0xb0000UL : 0x40000UL);
+	flash_region.len = 64;
+	flash_read_bulk(flash_buf);
+	for (uint8_t i = 52; i < 64; i++) {
+		uint8_t c = flash_buf[i];
+		if (!(c >= '0' && c <= '9') && !(c >= 'a' && c <= 'f')) return false;
+	}
+	/* The expected literal ends before byte 52. strcmp stops at its NUL. */
+	return !strcmp(flash_buf, tag == FW_STAGE_FULL ? "RTLP1F:" FW_MACHINE : "RTLP1B:" FW_MACHINE);
+}
+
 void check_and_flash_update_image(void)
 {
 	__xdata uint32_t dest = 0x0;
@@ -1686,6 +1728,10 @@ void check_and_flash_update_image(void)
 #endif
 	else
 		return;
+	if (!staged_target_ok(flash_buf[0])) {
+		print_string("Wrong or missing firmware target, skipping update.\n");
+		return;
+	}
 	print_string("found committed image!\nChecking integrity");
 	flash_init(0); // Re-initialize flash for non-DIO operation, otherwise flashing will fail
 	set_sys_led_state(SYS_LED_FAST);
@@ -1774,13 +1820,14 @@ update_failed:
 	}
 	print_string("Done.\nResetting now");
 	delay(200);
-	reset_chip();
+	reset_for(RESET_INSTALLED);
 }
 
 
 
 void main(void)
 {
+	read_reset_note();
 	ticks = 0;
 	loop_ticks = last_second = system_seconds = 0;
 	uptime_days = uptime_hours = uptime_mins = uptime_secs = arp_age_secs = 0;

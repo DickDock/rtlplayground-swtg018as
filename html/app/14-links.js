@@ -153,7 +153,7 @@ function lagApply(g){
 }
 var lagPoller=new Poller(function(){return lagLoad().catch(function(){})},3000);
 
-var STP_PF={EN:1,ADMEDGE:2,AUTOEDGE:4,BPDUG:8,ROOTG:16,FILTER:32,OPEREDGE:64,TRIP:128};
+
 var stpSig="",stpCur=null;
 function stpSel(id,opts){
   var s=h("select",{class:"in",id:id,onchange:stpTouch});

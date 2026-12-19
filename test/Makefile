@@ -26,7 +26,7 @@ BUILDDIR = build
 SUBTESTS := lacp port_hash sfp
 
 # One binary per subsystem under test.
-TESTS = $(BUILDDIR)/test_update $(BUILDDIR)/test_update_bridge \
+TESTS = $(BUILDDIR)/test_health $(BUILDDIR)/test_update $(BUILDDIR)/test_update_bridge \
         $(BUILDDIR)/test_runtime \
         $(BUILDDIR)/test_cmd_editor \
         $(BUILDDIR)/test_atoi_hex \
@@ -99,8 +99,15 @@ $(BUILDDIR)/test_snmp: test_snmp.c support.c hw_mock.c $(SRCROOT)/cmd_editor.c $
 $(BUILDDIR)/test_runtime: test_runtime.c support.c hw_mock.c $(SRCROOT)/cmd_editor.c $(SRCROOT)/dhcp.c $(SRCROOT)/rtl837x_flash.c $(SRCROOT)/igmp_records.h | $(BUILDDIR)
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@ $(LDFLAGS)
 
+$(BUILDDIR)/health.inc: $(SRCROOT)/cmd_parser.c $(SRCROOT)/rtlplayground.c | $(BUILDDIR)
+	sed -n '/^__xdata uint8_t config_flags;/,/^}/p; /^void execute_config(void)/,/^}/p; /^__xdata uint16_t health_rx_frames;/,/^}/p; /^void health_loop_start(/,/^}/p; /^void health_phase(/,/^}/p' $< > $@
+	sed -n '/^static volatile .*reset_note\[/,/^}/p' $(SRCROOT)/rtlplayground.c >> $@
+
+$(BUILDDIR)/test_health: test_health.c $(BUILDDIR)/health.inc $(SRCROOT)/cmd_parser.h
+	$(CC) $(CFLAGS) $< -o $@ $(LDFLAGS)
+
 $(BUILDDIR)/update.inc: $(SRCROOT)/rtlplayground.c | $(BUILDDIR)
-	sed -n '/^void check_and_flash_update_image(void)/,/^}/p' $< > $@
+	sed -n '/^bool staged_target_ok(/,/^}/p; /^void check_and_flash_update_image(void)/,/^}/p' $< > $@
 
 $(BUILDDIR)/test_update $(BUILDDIR)/test_update_bridge: test_update.c $(BUILDDIR)/update.inc $(SRCROOT)/rtl837x_flash.h $(SRCROOT)/rtl837x_common.h
 	$(CC) $(CFLAGS) $(if $(findstring bridge,$@),-DBRIDGE_LAYOUT) $< -o $@ $(LDFLAGS)

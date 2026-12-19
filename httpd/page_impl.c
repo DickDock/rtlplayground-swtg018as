@@ -348,6 +348,7 @@ void send_basic_info(void) __banked
 #endif
 	slen += strtox(outbuf + slen, "\",\"sw_ver\":\"");
 	slen += strtox(outbuf + slen, VERSION_SW);
+	slen += strtox(outbuf + slen, "\",\"target\":\"" FW_MACHINE "\",\"build_id\":\"" FW_BUILD);
 	slen += strtox(outbuf + slen, "\",\"build_date\":\"");
 	slen += strtox(outbuf + slen, BUILD_DATE);
 	slen += strtox(outbuf + slen, "\",\"hw_ver\":\"");
@@ -1057,6 +1058,33 @@ void send_neighbors(void) __banked
 		slen += strtox(outbuf + slen, "\"}");
 	}
 	char_to_html(']');
+}
+#endif
+
+#ifndef BRIDGE_LAYOUT
+void send_health(void) __banked
+{
+	slen = strtox(outbuf, HTTP_RESPONCE_JSON);
+	slen += strtox(outbuf + slen, "{\"boot\":");
+	itoa_html(boot_reason);
+	slen += strtox(outbuf + slen, ",\"guard\":");
+	itoa16_html(session_timeout_corruptions);
+	slen += strtox(outbuf + slen, ",\"flags\":");
+	itoa_html(config_flags);
+	slen += strtox(outbuf + slen, ",\"errors\":");
+	itoa16_html(config_errors);
+	slen += strtox(outbuf + slen, ",\"first\":");
+	itoa16_html(config_first_error);
+	slen += strtox(outbuf + slen, ",\"phases\":[");
+	for (uint8_t i = 0; i < HEALTH_PHASES; i++) {
+		if (i) char_to_html(',');
+		char_to_html('[');
+		itoa_html(ph_max[i]);
+		char_to_html(',');
+		itoa16_html(ph_slow[i]);
+		char_to_html(']');
+	}
+	slen += strtox(outbuf + slen, "]}");
 }
 #endif
 

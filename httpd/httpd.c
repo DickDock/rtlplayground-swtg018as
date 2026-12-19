@@ -138,7 +138,7 @@ void httpd_second(void) __banked
 {
 	if (trial_armed == 0xa5 && trial_seconds && !--trial_seconds) {
 		trial_armed = 0;
-		reset_chip();
+		reset_for(RESET_TRIAL);
 	}
 }
 
@@ -558,6 +558,7 @@ __xdata struct {
  */
 uint8_t stream_upload(void)
 {
+	__xdata uint8_t tag;
 	__xdata struct httpd_state * __xdata s = &(uip_conn->appstate);
 
 	dbg_string("Stream_upload called: ");
@@ -579,14 +580,17 @@ uint8_t stream_upload(void)
 			if (write_len || crc_final != 0xb001)
 				goto reject;
 			if (uptr == FIRMWARE_UPLOAD_START + FIRMWARE_IMAGE_SIZE)
-				flash_buf[0] = FW_STAGE_FULL;
+				tag = FW_STAGE_FULL;
 #ifdef BRIDGE_LAYOUT
 			else if (uptr == FIRMWARE_UPLOAD_START + FIRMWARE_IMAGE_SIZE / 2)
-				flash_buf[0] = FW_STAGE_LEGACY;
+				tag = FW_STAGE_LEGACY;
 #endif
 			else
 				goto reject;
 
+			if (!staged_target_ok(tag))
+				goto reject;
+			flash_buf[0] = tag;
 			// First byte stays erased until every page has been verified.
 			flash_region.addr = FIRMWARE_UPLOAD_START;
 			flash_region.len = 1;
@@ -1063,7 +1067,7 @@ void httpd_appcall(void)
 			// The upload verdict has been fully ACKed by the client;
 			// now it is safe to reset and apply the staged image
 			print_string("Resetting to apply update\n");
-			reset_chip();
+			reset_for(RESET_STAGED);
 		}
 	} else if (uip_newdata() && s->tstate == TSTATE_POST) {
 		if (config_upload || uip_len <= max_upload) {
@@ -1134,6 +1138,8 @@ void httpd_appcall(void)
 			} else if (!strcmp(q, "/ops.json")) {
 				send_ops();
 #ifndef BRIDGE_LAYOUT
+			} else if (!strcmp(q, "/health.json")) {
+				send_health();
 			} else if (!strcmp(q, "/neighbors.json")) {
 				send_neighbors();
 #endif

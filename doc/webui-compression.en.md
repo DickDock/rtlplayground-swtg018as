@@ -20,24 +20,8 @@ html/app/*.js --(concatenate in filename order)----/
   (`.ico`) are copied through unchanged.  The raw sources in `html/` stay
   untouched for development; the minified copy in `output/` is a pure
   build artifact.
-- The authored JavaScript lives in `html/app/*.js`, one file per concern
-  (`00-i18n.js` for the dictionaries, `01-core.js` for the shared
-  helpers, `02-config.js` for the CLI grammar, one file per tab).  The
-  `html_min` target concatenates them in filename order and minifies the
-  result as a single `app.js`, so the browser fetches one script and gzip
-  can compress across all of it.  The host tests evaluate the part files
-  directly, which is why the core files must not touch the DOM at top
-  level (see the comment header of `01-core.js`).
-- The Web UI is a single-page application: `index.html` holds all seven
-  pages as sections (`#dash`, `#ports`, `#vlan`, `#l2`, `#links`,
-  `#flows`, `#system`) that the sidebar switches between via the URL
-  hash; the pre-merge hashes (`#stp`, `#lag`, `#eee`, `#stats`, `#bw`,
-  `#mirror`, `#fw`) are mapped onto the new ones at boot.  `login.html`
-  stays separate because it is the authentication gate and is
-  self-contained (its own styles and strings), so nothing else is served
-  before login.  Only these two pages plus `app.js` and the favicon are
-  embedded; the stylesheet and the theme bootstrap are inline in
-  `index.html`.
+- The build combines `html/app/14*.js` and `15*.js` into `advanced.js` and the other modules into `app.js`, in filename order within each bundle. Links and traffic controls load the shared script through the request queue on first use. A failed fetch can be retried.
+- The single-page UI uses hash navigation. Login is self-contained. The offline OUI database is a separate resource.
 - A section starts its pollers when it is shown and stops them when it is
   left; re-entering a section refetches the data.
 - `fileadder -z` gzip-compresses every file (zlib, gzip format,
@@ -52,23 +36,13 @@ html/app/*.js --(concatenate in filename order)----/
   (`/information.json`, `/vlanlist`, ...) are generated on the fly and
   stay uncompressed.
 
-## Measured effect
+## Resource budget
 
-Build on any machine (the Web UI is machine-independent):
-
-| | raw | minified | gzip (flash + wire) |
-|---|---:|---:|---:|
-| `app.js` (two languages included) | 104,464 | 94,434 | 30,781 |
-| `index.html` | 38,029 | 34,735 | 9,170 |
-| `login.html` | 5,403 | 5,109 | 2,374 |
-| `favicon.ico` | 378 | 378 | 214 |
-| total | 148,274 | 134,656 | 42,539 (28.7 %) |
-
-Sizes move with the UI itself; the number to watch is the gzip total.
-The HTML slot is the 64 KB sector-aligned window at `HTML_LOCATION`
-0xB0000, and each single file must stay below the `uint16_t` size
-limit of the file table, i.e. 64 KB gzip.  Treat ~40 KB gzip for the
-whole slot as the point where trimming is due.
+Each gzip file is limited to 65535 bytes. Assets occupy the space from
+0xB0040 to the default config at 0xFE000 (bridge 0x40040 to 0x6F000,
+end exclusive). `tools/firmware_id.py` checks index offsets and unpacks
+each resource to compare it with the minified input before stamping.
+Read `FDATA_SIZE_*` in `html_data.h` for actual sizes.
 
 ## Notes
 

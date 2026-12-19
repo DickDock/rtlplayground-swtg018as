@@ -122,6 +122,8 @@ function updateStrip(){
 }
 function renderInfo(){
   // Display the release only; keep the full build identifier in S.info.
+  var build=$("fwCurrent");
+  if(build)build.textContent=[S.info.target,S.info.sw_ver,S.info.build_id].filter(Boolean).join(" · ");
   var release=/^v?(\d+\.\d+\.\d+)(?:$|[-+~\s])/i.exec(S.info.sw_ver||"");
   var version=release?"V"+release[1]:"";
   $("ddevice").textContent=[S.info.hw_ver,S.info.ip_address].filter(Boolean).join(" · ");

@@ -227,6 +227,13 @@ static void t_information_session(void)
 	extern uint8_t session_timeout_corrupt_hours, session_timeout_corrupt_mins,
 		session_timeout_corrupt_secs;
 
+	extern uint8_t ph_max[6];
+	extern uint16_t ph_slow[6];
+	ph_max[5] = 255;
+	ph_slow[5] = 65535;
+	out_reset();
+	send_health();
+	CHECK(has("[255,65535]]}") && balanced() && slen < TCP_OUTBUF_SIZE, "bounded health snapshot");
 	printf("[test] /information.json reports the session timeout and its guard record\n");
 	hw_reset(); out_reset();
 	session_timeout_corruptions = 0;

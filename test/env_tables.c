@@ -172,3 +172,5 @@ uint8_t stp_loop_held[STP_ENTITIES];
 struct snmp_state snmp_state;
 uint32_t system_seconds;
 uint8_t trial_seconds;
+uint8_t boot_reason, config_flags, ph_max[6];
+uint16_t config_errors, config_first_error, ph_slow[6];

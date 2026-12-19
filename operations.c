@@ -23,9 +23,10 @@ __xdata struct lldp_peer peers[9];
 
 /* Passive LLDP only. Inspect the already received tagged frame without
  * changing RMA actions, learning, forwarding, or the packet itself. */
-void ops_lldp(uint16_t len) __banked
+void ops_lldp(uint16_t length) __banked
 {
-	static __xdata struct lldp_peer *peer;
+	__xdata uint16_t len = length;
+	static __xdata struct lldp_peer * __xdata peer;
 	static __xdata uint16_t pos, size, ttl, label, remote;
 	static __xdata uint8_t port, kind, mandatory, namesz, remotesz, i;
 	if (len > UIP_CONF_BUFFER_SIZE || len < 14 + RTL_TAG_SIZE + VLAN_TAG_SIZE)
@@ -96,12 +97,13 @@ void ops_init(void) __banked
 
 /* Called in the foreground after check_links sampled speed and carrier.
  * A returning link keeps its previous negotiated speed for downgrade alerts. */
-void ops_links(uint16_t carrier) __banked
+void ops_links(uint16_t bits) __banked
 {
-	static __xdata struct port_event *event;
+	__xdata uint16_t carrier = bits;
+	static __xdata struct port_event * __xdata event;
 	for (uint8_t i = machine.min_port; i <= machine.max_port; i++) {
 		uint8_t pair = i == 8 ? linkbits_last_p89 : linkbits_last[3 - (i >> 1)];
-		uint8_t speed = (carrier & (1u << i)) ? ((i & 1) ? pair >> 4 : pair & 15) + 1 : 0;
+		__xdata uint8_t speed = (carrier & (1u << i)) ? ((i & 1) ? pair >> 4 : pair & 15) + 1 : 0;
 		if (baseline && speed != previous[i]) {
 			event = &ops.events[ops.head];
 			event->at = system_seconds;

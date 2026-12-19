@@ -44,6 +44,9 @@ extern __xdata bool stp_enabled;
 extern __code const uint8_t log_to_phys_port[9];
 
 extern volatile __xdata uint32_t ticks;
+#ifdef HEALTH
+static __xdata uint32_t health_loops;
+#endif
 extern volatile __xdata uint8_t sfr_data[4];
 
 extern __code const uint8_t * __code const greeting;
@@ -1623,7 +1626,7 @@ static __code const char * __code const storm_types[STORM_TYPES] = { "bcast", "m
 
 void parse_storm(void)
 {
-	uint8_t port, type, d;
+	__xdata uint8_t port, type, d;
 	__xdata uint32_t rate;
 	__xdata uint8_t *p;
 
@@ -1778,9 +1781,9 @@ static void parse_snmp(void)
 		/* The words are joined with single spaces since the tokenizer
 		 * NUL-terminated each one in place. Locals are static __xdata:
 		 * the overlay segment has nothing left to give. */
-		static __xdata char *dst;
+		static __xdata char * __xdata dst;
 		static __xdata uint8_t n, w, c;
-		static __xdata uint8_t *sp;
+		static __xdata uint8_t * __xdata sp;
 
 		dst = cmd_compare(1, "contact") ? snmp_state.contact
 						: snmp_state.location;
@@ -2209,17 +2212,40 @@ void clear_command_history(void) __banked
 #if CONFIG_LEN % FLASH_READ_BURST_SIZE
 	#error "CONFIG_LEN not a multiple of FLASH_READ_BURST_SIZE"
 #endif
+/* Snapshot of actual boot replay. No configuration bytes or credentials
+ * leave the parser and errors never cause an automatic restore. */
+__xdata uint8_t config_flags;
+__xdata uint16_t config_errors, config_first_error;
+static __xdata uint16_t config_line;
+
+static void config_error(void)
+{
+	if (!config_errors) config_first_error = config_line;
+	config_errors++;
+}
+
 void execute_config(void) __banked
 {
 	__xdata uint32_t pos = CONFIG_START;
 	__xdata uint8_t pages_left = CONFIG_LEN / FLASH_READ_BURST_SIZE;
 
+#if defined(HEALTH) || !defined(BRIDGE_LAYOUT)
+	for (uint8_t phase = 0; phase < HEALTH_PHASES; phase++)
+		ph_slow[phase] = ph_max[phase] = 0;
+	health_rx_frames = 0;
+#ifdef HEALTH
+	health_loops = 0;
+#endif
+#endif
+	config_flags = 1; /* no NUL seen */
+	config_errors = config_first_error = 0;
+	config_line = 1;
 	// Set default password, it can be overwritten in the configuration file
 	strtox(passwd, PASSWORD);
 	save_cmd = 0;
 
 	uint8_t cmd_idx = 0;
-	uint8_t skipping = 0;
+	__xdata uint8_t skipping = 0;
 	do {
 		flash_region.addr = pos;
 		flash_region.len = FLASH_READ_BURST_SIZE;
@@ -2230,6 +2256,8 @@ void execute_config(void) __banked
 		do {
 			if (cmd_idx >= (CMD_BUF_SIZE - 1)) {
 				cmd_buffer[cmd_idx] = NUL;
+				config_flags |= 2;
+				config_error();
 				print_string("ERROR: Command too long, skipped\n");
 				cmd_idx = 0;
 				skipping = 1;
@@ -2244,10 +2272,15 @@ void execute_config(void) __banked
 						cmd_tokenize();
 						if (err_status == ERR_OK)
 							cmd_parser();
+						if (err_status != ERR_OK) config_error();
 					}
 				}
-				if (c == 0)
+				if (c == 0) {
+					config_flags &= ~1;
+					if (config_line == 1 && !cmd_idx && !config_errors) config_flags |= 4;
 					goto config_done;
+				}
+				config_line++;
 				cmd_idx = 0;
 				continue;
 			}
@@ -2306,7 +2339,7 @@ void execute_commands(__xdata uint8_t *p) __banked {
 	};
 }
 
-#ifdef HEALTH
+#if defined(HEALTH) || !defined(BRIDGE_LAYOUT)
 /*
  * Health instrumentation. The counters live in xdata and are fed from the
  * main loop through the banked entry points below; the "health" command
@@ -2317,12 +2350,11 @@ void execute_commands(__xdata uint8_t *p) __banked {
 extern __xdata uint16_t len_left;	/* httpd: bytes still to send of the current file */
 extern __xdata uint8_t entry;		/* httpd: index of the file being sent */
 
-static __xdata uint32_t health_loops;
 __xdata uint16_t health_rx_frames;
 
 static __xdata uint16_t ph_last_t;
-static __xdata uint8_t  ph_max[HEALTH_PHASES];
-static __xdata uint16_t ph_slow[HEALTH_PHASES];
+__xdata uint8_t  ph_max[HEALTH_PHASES];
+__xdata uint16_t ph_slow[HEALTH_PHASES];
 
 /* The ISR increments ticks between the two byte reads of a 16-bit load, so
  * read until two loads agree. */
@@ -2340,7 +2372,9 @@ static uint16_t ticks_lo(void)
 
 void health_loop_start(void) __banked
 {
+#ifdef HEALTH
 	health_loops++;
+#endif
 	ph_last_t = ticks_lo();
 }
 
@@ -2354,11 +2388,13 @@ void health_phase(uint8_t id) __banked
 		d = 0xff;
 	if ((uint8_t)d > ph_max[id])
 		ph_max[id] = d;
-	if (d >= 2)
+	if (d >= 2 && ph_slow[id] != 0xffff)
 		ph_slow[id]++;
 }
 
 
+#endif
+#ifdef HEALTH
 /* Fill the stack area above the current frame with a pattern; the dump scans
  * for how much of it survived. The 8051 stack grows upward, so everything
  * above SP is free at this point. Interrupts are held off so an ISR does not

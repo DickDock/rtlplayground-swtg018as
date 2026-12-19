@@ -1,6 +1,7 @@
 /* Host-only Flash model. The Makefile extracts the production update routine
  * verbatim, including its bridge-specific configuration migration. */
 #include <assert.h>
+#include <version.h>
 #include <setjmp.h>
 #include <stdio.h>
 #include "rtl837x_common.h"
@@ -21,7 +22,7 @@ void print_string(const char *p)
 void write_char(char c) {}
 void set_sys_led_state(uint8_t state) {}
 void delay(uint16_t t) {}
-void reset_chip(void) { resets++; }
+void reset_for(uint8_t reason) { assert(reason == RESET_INSTALLED); resets++; }
 void flash_read_jedecid(void) {}
 const char *get_flash_size_str(void) { return "2 MB"; }
 bool flash_update_allowed(void) { return true; }
@@ -67,6 +68,8 @@ static void stage(unsigned len)
 	memset(rom + CONFIG_START, 0x77, CONFIG_LEN);
 	memset(p, 0x33, len);
 	p[0] = 0; p[1] = 0x40; p[2] = 2;
+	strcpy((char *)p + (len == FIRMWARE_IMAGE_SIZE ? 0xb0000 : 0x40000),
+	       len == FIRMWARE_IMAGE_SIZE ? "RTLP1F:" FW_MACHINE : "RTLP1B:" FW_MACHINE);
 	crc_value = 0;
 	for (unsigned i=0; i<len-2; i++) crc16_bank1(p+i);
 	p[len-2] = (uint8_t)~crc_value;
@@ -78,16 +81,29 @@ static void stage(unsigned len)
 
 static void verify_install(unsigned len, unsigned config)
 {
+	static uint8_t expected[FIRMWARE_IMAGE_SIZE];
 	stage(len);
+	memcpy(expected, rom + FIRMWARE_UPLOAD_START, len);
 	check_and_flash_update_image();
 	assert(resets == 1 && writes && rom[FIRMWARE_UPLOAD_START] == 0xff);
 	assert(rom[0] == 0 && rom[1] == 0x40 && rom[2] == 2);
-	for (unsigned i=3; i<config; i++) assert(rom[i] == 0x33);
+	assert(!memcmp(rom+3, expected+3, config-3));
 	for (unsigned i=0; i<CONFIG_LEN; i++) assert(rom[config+i] == 0x77);
 }
 
 int main(void)
 {
+	stage(FIRMWARE_IMAGE_SIZE);
+	rom[FIRMWARE_UPLOAD_START+0xb0000] = 0;
+	check_and_flash_update_image();
+	assert(!resets && !erases && !writes);
+	stage(FIRMWARE_IMAGE_SIZE);
+	rom[FIRMWARE_UPLOAD_START+0xb0005] = 'B';
+	assert(!staged_target_ok(FW_STAGE_FULL));
+	stage(FIRMWARE_IMAGE_SIZE);
+	rom[FIRMWARE_UPLOAD_START+0xb0007] ^= 1;
+	check_and_flash_update_image();
+	assert(!resets && !erases && !writes);
 	stage(FIRMWARE_IMAGE_SIZE);
 	rom[FIRMWARE_UPLOAD_START] = 0xff;
 	check_and_flash_update_image();

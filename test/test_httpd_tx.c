@@ -111,6 +111,11 @@ void flash_read_bulk(uint8_t *dst)
 void flash_init(uint8_t enable_dio) { (void)enable_dio; }
 bool flash_sector_erase(void) { return true; }
 bool flash_write_bytes(uint8_t *ptr) { (void)ptr; return true; }
+static bool wrong_target;
+bool staged_target_ok(uint8_t tag) {
+	memset(flash_buf, 0, 64);
+	return !wrong_target && (tag == FW_STAGE_FULL || tag == FW_STAGE_LEGACY);
+}
 bool flash_update_allowed(void) { return flash_size >= FIRMWARE_UPLOAD_START + FIRMWARE_IMAGE_SIZE; }
 static unsigned writes, resets;
 static uint8_t first_byte;
@@ -123,6 +128,8 @@ bool flash_write_verified(uint8_t *ptr)
 }
 const char *get_flash_size_str(void) { return "2 MB"; }
 void crc16_bank1(uint8_t *v) { (void)v; }
+void send_health(void) {}
+void reset_for(uint8_t reason) { resets++; }
 void reset_chip(void) { resets++; }
 void delay(uint16_t t) { (void)t; }
 void write_char(char c) { (void)c; }
@@ -1152,6 +1159,11 @@ static void scenario_upload_commit(uint32_t image_size, uint8_t tag)
 	CHECK(writes == 1 && !resets && !stream_len,
 	      "upload: no commit before the closing delimiter completes");
 	client_send(TCP_ACK | TCP_PSH, "-\r\n", 3);
+	if (wrong_target) {
+		CHECK(writes == 1 && !resets && stream_len >= 12 && !memcmp(stream, "HTTP/1.1 400", 12),
+		      "upload: wrong machine never commits or resets");
+		return;
+	}
 	CHECK(writes == 2 && flash_region.addr == FIRMWARE_UPLOAD_START &&
 	      flash_region.len == 1 && first_byte == tag,
 	      "upload: only the layout tag is programmed after the last page");
@@ -1262,6 +1274,9 @@ int main(int argc, char **argv)
 	scenario_urg_get();
 	scenario_session_timeout_guard();
 	scenario_history_revision();
+	wrong_target = true;
+	scenario_upload_commit(FIRMWARE_IMAGE_SIZE, FW_STAGE_FULL);
+	wrong_target = false;
 	scenario_upload_commit(FIRMWARE_IMAGE_SIZE, FW_STAGE_FULL);
 #ifdef BRIDGE_LAYOUT
 	scenario_upload_commit(FIRMWARE_IMAGE_SIZE / 2, FW_STAGE_LEGACY);

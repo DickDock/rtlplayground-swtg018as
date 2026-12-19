@@ -152,6 +152,17 @@ $("cfgwrite").addEventListener("click",function(){
 $("sy-reboot").addEventListener("click",rebootAsk);
 
 var fwBuf=null;
+function firmwareIdentity(u,target){
+  var bridge=u.length===524288,start=bridge?0x40000:0xb0000;
+  var record=String.fromCharCode.apply(null,u.subarray(start,start+64));
+  var name=record.split("\0")[0],build=record.slice(52);
+  if(!target)return {error:"尚未读取设备型号，请刷新页面后重试"};
+  if(!/^RTLP1[FB]:/.test(name)||!/^[a-f0-9]{12}$/.test(build))
+    return {error:"缺少固件标识，旧版镜像需用新版工具重新构建"};
+  if(name!=="RTLP1"+(bridge?"B":"F")+":"+target)
+    return {error:"型号或布局不符，当前设备为 "+target};
+  return {build:build};
+}
 function fwImageSizeOK(size){
   return size===1048576||(size===524288&&S.info.layout==="bridge");
 }
@@ -178,6 +189,8 @@ $("fwfile").addEventListener("change",function(){
     if(!fwImageSizeOK(u.length))msg=t("fw_size_err",{n:u.length,size:size});
     else if(u[0]!==0x00||u[1]!==0x40||u[2]!==0x02)msg=t("fw_magic_err");
     else{
+      var identity=firmwareIdentity(u,S.info.target);
+      if(identity.error)return result(identity.error);
       var crc=0;
       for(var i=0;i<u.length;i++){
         crc^=u[i];
@@ -190,7 +203,7 @@ $("fwfile").addEventListener("change",function(){
       return;
     }
     fwBuf=f;
-    result(t("fw_valid"),true);
+    result(t("fw_valid")+" · "+S.info.target+" · "+identity.build,true);
     $("fwup").disabled=false;
   }).catch(function(){
     if($("fwfile").files[0]===f)result(t("fw_read_err"));

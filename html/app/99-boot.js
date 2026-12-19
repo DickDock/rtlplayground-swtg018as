@@ -147,8 +147,8 @@ $("chartbox").addEventListener("mousemove",chartHover);
 $("chartbox").addEventListener("mouseleave",chartLeave);
 
 // Old bookmarks pointed at the pre-merge tabs; map them so nothing 404s.
-var OLD_PANES={neighbors:"ops-peers",batch:"port-batch",qos:"policy-advanced",report:"ops-report",alerts:"ops-alerts",rollback:"ops-trial",led:"ops-led",snmp:"ops-snmp",backup:"system-config",ingress:"vlan-ingress",eee:"port-energy",stats:"port-counters",bw:"flow-bandwidth",mirror:"flow-mirror",fw:"system-firmware"};
-var OLD_TABS={neighbors:"ops",batch:"ports",qos:"policy",report:"ops",alerts:"ops",rollback:"ops",led:"ops",snmp:"ops",backup:"system",ingress:"vlan",stp:"links",lag:"links",eee:"ports",stats:"ports",bw:"flows",mirror:"flows",fw:"system"};
+var OLD_PANES={health:"ops-health",neighbors:"ops-peers",batch:"port-batch",qos:"policy-advanced",report:"ops-report",alerts:"ops-alerts",rollback:"ops-trial",led:"ops-led",snmp:"ops-snmp",backup:"system-config",ingress:"vlan-ingress",eee:"port-energy",stats:"port-counters",bw:"flow-bandwidth",mirror:"flow-mirror",fw:"system-firmware"};
+var OLD_TABS={health:"ops",neighbors:"ops",batch:"ports",qos:"policy",report:"ops",alerts:"ops",rollback:"ops",led:"ops",snmp:"ops",backup:"system",ingress:"vlan",stp:"links",lag:"links",eee:"ports",stats:"ports",bw:"flows",mirror:"flows",fw:"system"};
 window.addEventListener("hashchange",function(){
   var id=location.hash.slice(1),pane=OLD_PANES[id];
   if(OLD_TABS[id])id=OLD_TABS[id];

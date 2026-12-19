@@ -145,7 +145,36 @@ var TABS=[
   {id:"system",grp:"manage",  icon:"M12 8a4 4 0 100 8 4 4 0 000-8zM4 12h2M18 12h2M12 4v2M12 18v2M6 6l1.5 1.5M16.5 16.5L18 18M18 6l-1.5 1.5M7.5 16.5L6 18"},
 ];
 var curTab="dash";
-var tabHooks={};
+var STP_PF={EN:1,ADMEDGE:2,AUTOEDGE:4,BPDUG:8,ROOTG:16,FILTER:32,OPEREDGE:64,TRIP:128};
+var tabHooks={},advancedPending=null;
+// Keep script delivery in the same single-connection queue as JSON.
+function enterAdvanced(id){
+  var section=$("tab-"+id),status=$("advancedState");
+  section.inert=true;
+  status.hidden=false;
+  status.textContent="正在加载管理工具…";
+  if(advancedPending)return;
+  advancedPending=_q=_q.then(function(){
+    return new Promise(function(done){
+      var script=h("script",{src:"/advanced.js"});
+      script.onload=script.onerror=function(){
+        script.remove();
+        advancedPending=null;
+        done();
+        if(curTab!=="links"&&curTab!=="flows")return;
+        if(tabHooks[curTab]&&tabHooks.links&&tabHooks.flows){
+          status.hidden=true;
+          $("tab-"+curTab).inert=false;
+          tabHooks[curTab].enter();
+        }else{
+          status.textContent="管理工具加载失败。";
+          status.appendChild(h("button",{class:"text-action",text:"重试",onclick:function(){showTab(curTab)}}));
+        }
+      };
+      document.head.appendChild(script);
+    });
+  });
+}
 function openPane(id){
   var btn=document.querySelector('[data-jump="'+id+'"]');
   if(btn)btn.click();
@@ -167,6 +196,10 @@ function showTab(id){
   if(nav)nav.classList.remove("open");
   if(location.hash!=="#"+id)history.replaceState(null,"","#"+id);
   var hk=tabHooks[id];
+  if((id==="links"||id==="flows")&&!hk)return enterAdvanced(id);
+  var state=$("advancedState");
+  if(state)state.hidden=true;
+  if(id==="links"||id==="flows")$("tab-"+id).inert=false;
   if(hk&&hk.enter)hk.enter();
 }
 

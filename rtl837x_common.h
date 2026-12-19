@@ -195,6 +195,10 @@ void reg_bit_clear(uint16_t reg_addr, char bit);
 uint8_t reg_bit_test(uint16_t reg_addr, char bit);
 void sfr_mask_data(uint8_t n, uint8_t mask, uint8_t set);
 void sfr_set_zero(void);
+enum reset_reason { RESET_UNKNOWN, RESET_MANUAL, RESET_TRIAL, RESET_STAGED,
+                    RESET_INSTALLED, RESET_BUTTON, RESET_DEFAULT };
+extern __xdata uint8_t boot_reason;
+void reset_for(uint8_t reason);
 void reset_chip(void);
 /* Firmware implementations that shadow libc names. Host unit-test builds
  * (RTLP_HOST_TEST) hide these prototypes so they don't clash with glibc;

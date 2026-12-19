@@ -34,9 +34,9 @@ image, the second 1 MB is the upload staging area for Web upgrades:
 0x7C000 ├────────────────────────────┤
         │ (zero padding)              │
 0xB0000 ├────────────────────────────┤
-        │ HTML slot (64KB, gzip)      │  currently ~42.5KB; written file by file
-0xC0000 ├────────────────────────────┤
-        │ reserved (248KB)            │  future resource area
+        │ Firmware identity (64 B)   │
+0xB0040 ├────────────────────────────┤
+        │ Web assets and free space  │
 0xFE000 ├────────────────────────────┤
         │ default config (4KB)        │  copied to the active slot on factory reset
 0xFF000 ├────────────────────────────┤
@@ -78,7 +78,7 @@ image, the second 1 MB is the upload staging area for Web upgrades:
 | What | Makefile (decimal, fileadder uses atoi) | rtl837x_common.h | Value |
 |---|---|---|---|
 | Image size | `IMAGESIZE` | `FIRMWARE_IMAGE_SIZE`(= UPLOAD_START) | 0x100000 |
-| HTML slot | `HTML_LOCATION` | — (FDATA_START_* generated) | 0xB0000 |
+| HTML slot | `HTML_LOCATION` | — (FDATA_START_* generated) | 0xB0040 |
 | Default config | `DEFAULT_CONFIG_LOCATION` | `DEFAULT_CONFIG_START` | 0xFE000 |
 | Active config | `CONFIG_LOCATION` | `CONFIG_START` | 0xFF000 |
 | Staging base | — | `FIRMWARE_UPLOAD_START` | 0x100000 |
@@ -86,16 +86,25 @@ image, the second 1 MB is the upload staging area for Web upgrades:
 
 ## Upgrade flow
 
+From v0.2.0, a 64-byte record immediately follows the packed code at
+0xB0000 (full) or 0x40000 (bridge). The first 52 bytes contain the ASCII
+prefix `RTLP1F:` or `RTLP1B:` followed by the exact Makefile machine name
+and NUL padding. The last 12 bytes hold a hexadecimal build ID derived
+from source files and build options. CRC covers this record. The browser,
+upload handler and boot installer check the target against the running
+firmware. Older unmarked files cannot be uploaded through this version.
+The first upgrade from an older version still relies on the old updater.
+The record cannot authenticate the publisher or identify the physical PCB.
+
 1. The regular build accepts exactly 1 MiB. Bridge builds also accept
    512 KiB. Firmware verifies the three-byte header, each staged page
    by readback, and the complete CRC16-Modbus (residue 0xB001). Byte zero
    stays erased until the final boundary and checks pass; the last write
-   is a commit tag (0xA5 full, 0x5A legacy). The .bin format is unchanged.
+   is a commit tag (0xA5 full, 0x5A legacy).
 2. At boot only committed layouts are considered. Restore logical byte zero
    to 0, verify the CRC over the tagged size before erasing active flash,
    read each block back after copying and only then erase staging. Normal
-   upgrades preserve the active configuration. This is not a signature or
-   board identity check. The first upgrade still runs the previous updater.
+   upgrades preserve the active configuration.
 3. **Do not power off during the update (LED blinks fast)**: a power
    loss during the in-place copy leaves a half-old half-new image that
    can only be recovered through the SOIC-8 fixture (flashrom) or the

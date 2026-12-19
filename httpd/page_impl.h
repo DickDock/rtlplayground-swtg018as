@@ -9,6 +9,7 @@ void itoa16_html(uint16_t v);
 
 bool send_counters(uint8_t phys_port) __banked;
 void send_neighbors(void) __banked;
+void send_health(void) __banked;
 void send_ops(void) __banked;
 void send_monitor(void) __banked;
 void send_policy(void) __banked;

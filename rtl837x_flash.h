@@ -9,6 +9,7 @@
 #define FW_STAGE_FULL   0xa5
 #define FW_STAGE_LEGACY 0x5a
 
+bool staged_target_ok(uint8_t tag);
 bool flash_update_allowed(void);
 bool flash_write_verified(__xdata uint8_t *ptr);
 

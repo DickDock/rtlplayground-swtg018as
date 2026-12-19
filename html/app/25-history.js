@@ -57,7 +57,7 @@ $("cfgHistory").onclick=historyDialog;
 // Never serialize a raw API object. New fields remain private by default.
 function reportData(info,ports,ops,monitor){
   return {
-    generated:new Date().toISOString(),model:info.hw_ver,version:info.sw_ver,layout:info.layout,
+    generated:new Date().toISOString(),model:info.hw_ver,version:info.sw_ver,build:info.build_id,layout:info.layout,
     temperatureC:parseFloat(info.chip_temp),uptimeSeconds:Number(monitor.uptime),
     guardResets:info.session_timeout_corruptions,trialSeconds:ops.trial,
     ports:ports.map(function(p){

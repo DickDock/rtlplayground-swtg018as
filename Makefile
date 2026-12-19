@@ -1,11 +1,12 @@
-VERSION=0.1.0
+VERSION=0.2.0
+.DELETE_ON_ERROR:
 # 1MB image: banks 1-10 in 0x4000-0x7BFFF, HTML slot 0xB0000, config
 # double sector at the image tail.  fileadder's -a is atoi(): keep these
 # decimal.
 IMAGESIZE = 1048576
 DEFAULT_CONFIG_LOCATION = 1040384
 CONFIG_LOCATION = 1044480
-HTML_LOCATION = 720896
+HTML_LOCATION = 720960
 
 ifeq ($(origin CC),default)
 CC = sdcc
@@ -51,7 +52,7 @@ ifeq ($(BRIDGE),1)
 	IMAGESIZE = 524288
 	DEFAULT_CONFIG_LOCATION = 454656
 	CONFIG_LOCATION = 458752
-	HTML_LOCATION = 262144
+	HTML_LOCATION = 262208
 	BRIDGE_SUFFIX = -bridge
 	BANK_SENTINELS =
 	EXPECT_CODE_END = 262144
@@ -73,8 +74,9 @@ else
 	GIT_VERSION := $(GIT_VERSION)~
 endif
 
+BUILD_ID := $(shell python3 tools/firmware_id.py "$(MACHINE_FLAGS) $(CC_FLAGS) $(VERSION)")
 VERSION_EXTENSION = v$(VERSION)+$(GIT_VERSION)
-FILENAME_EXTENSION = $(VERSION_EXTENSION)$(BRIDGE_SUFFIX)-$(MACHINE)
+FILENAME_EXTENSION = $(VERSION_EXTENSION)-$(BUILD_ID)$(BRIDGE_SUFFIX)-$(MACHINE)
 
 # Deterministic build date: honor SOURCE_DATE_EPOCH, else the HEAD commit date,
 # else wall-clock (no-git fallback). Keeps same-commit builds byte-identical
@@ -153,16 +155,19 @@ HTML := html/oui.txt $(shell find html -name '*.js' -or -name '*.html' -or -name
 # Minified copy of the web UI sources, used as the fileadder input.
 # The raw html/ sources stay untouched for development; the minified
 # copy is a build artifact under output/.
-# html/app/*.js are the authored sources of the single app.js script;
-# they are concatenated (filename order) and minified as one file.
-APP_SRCS := $(sort $(wildcard html/app/*.js))
+# Links and traffic controls load on first use. Sort within each bundle.
+ADV_SRCS := $(sort $(wildcard html/app/14*.js html/app/15*.js))
+APP_SRCS := $(filter-out $(ADV_SRCS),$(sort $(wildcard html/app/*.js)))
 HTML_TOP := $(filter-out html/app/%,$(HTML))
 HTML_MIN := output/html_min
 .PHONY: html_min
-html_min: $(HTML_TOP) $(APP_SRCS)
+html_min: $(HTML_TOP) $(APP_SRCS) $(ADV_SRCS)
 	rm -rf $(HTML_MIN)
 	mkdir -p $(HTML_MIN)
 	@test -n "$(APP_SRCS)" || { echo "error: html/app/ contains no JS sources" >&2; exit 1; }
+	cat $(ADV_SRCS) > output/advanced.concat.js
+	python3 tools/minify.py output/advanced.concat.js $(HTML_MIN)/advanced.js
+	rm output/advanced.concat.js
 	cat $(APP_SRCS) > output/app.concat.js
 	python3 tools/minify.py output/app.concat.js $(HTML_MIN)/app.js
 	rm -f output/app.concat.js
@@ -178,12 +183,13 @@ PACK_TOOLS := tools/output/imagebuilder tools/output/fileadder tools/output/crc_
 $(PACK_TOOLS): FORCE | tools
 	@test -x $@
 
-html_data.c html_data.h &: $(HTML) html_data.stamp tools/minify.py tools/output/fileadder | html_min
+html_data.c html_data.h &: Makefile $(HTML) html_data.stamp tools/minify.py tools/output/fileadder | html_min
 	tools/output/fileadder -a $(HTML_LOCATION) -s $(IMAGESIZE) -b BANK1 -z -d $(HTML_MIN) -p html_data
 	@touch html_data.stamp
 
 $(VERSION_HEADER): FORCE
 	@printf '%s\n' "#ifndef VERSION_H" "#define VERSION_H" \
+		"#define FW_MACHINE \"$(MACHINE)\"" "#define FW_BUILD \"$(BUILD_ID)\"" \
 		"#define VERSION_SW \"$(VERSION_EXTENSION)\"" \
 		"#define BUILD_DATE \"$(BUILD_DATE)\"" \
 		"#endif" > $(VERSION_HEADER).tmp
@@ -217,7 +223,7 @@ FORCE:
 $(CCFLAGS_STAMP): FORCE | create_build_dir
 	@echo '$(CC_FLAGS) $(MACHINE_FLAGS)' | cmp -s - $@ 2>/dev/null || echo '$(CC_FLAGS) $(MACHINE_FLAGS)' > $@
 
-$(BUILDDIR)/%.rel: %.c $(CCFLAGS_STAMP) | create_build_dir html_data.h
+$(BUILDDIR)/%.rel: %.c $(CCFLAGS_STAMP) | create_build_dir html_data.h $(VERSION_HEADER)
 	$(CC) -MMD $(CC_FLAGS) $(MACHINE_FLAGS) -o $@ -c $<
 
 $(BUILDDIR)/%.rel: %.asm $(CCFLAGS_STAMP) | create_build_dir
@@ -225,12 +231,14 @@ $(BUILDDIR)/%.rel: %.asm $(CCFLAGS_STAMP) | create_build_dir
 #	mv -f $(addprefix $(basename $^), .lst .rel .sym) .
 
 $(BUILDDIR)/rtlplayground.ihx: $(OBJS) $(BUILDDIR)/crtbank.rel $(BUILDDIR)/crc16.rel
-	$(CC) $(CC_FLAGS) --xram-size 49151 -Wl-bHOME=0x00000 $(LDFLAGS_BANKS) -Wl-r -o $@ $^
+	$(CC) $(CC_FLAGS) --xram-size 49143 -Wl-bHOME=0x00000 $(LDFLAGS_BANKS) -Wl-r -o $@ $^
 
 $(BUILDDIR)/rtlplayground.img: $(BUILDDIR)/rtlplayground.ihx
+	@stack=$$(sed -nE 's/.*with ([0-9]+) bytes available.*/\1/p' $(BUILDDIR)/rtlplayground.mem); \
+	test "$$stack" -ge 150 || { echo "insufficient or unknown stack capacity ($$stack bytes)" >&2; exit 1; }
 	objcopy --input-target=ihex -O binary $< $@
 
-$(BUILDDIR)/rtlplayground-$(FILENAME_EXTENSION).bin: $(BUILDDIR)/rtlplayground.img config.txt $(PACK_TOOLS) | check_machine
+$(BUILDDIR)/rtlplayground-$(FILENAME_EXTENSION).bin: $(BUILDDIR)/rtlplayground.img config.txt $(PACK_TOOLS) tools/firmware_id.py | check_machine
 	@limit=$$(( $(IMAGESIZE) - $(CONFIG_LOCATION) - 3 )); \
 	[ $$limit -le 4095 ] || limit=4095; \
 	test "$$(wc -c < config.txt)" -le "$$limit" || { echo "config.txt exceeds $$limit bytes (sector, NUL and CRC)" >&2; exit 1; }
@@ -243,6 +251,7 @@ $(BUILDDIR)/rtlplayground-$(FILENAME_EXTENSION).bin: $(BUILDDIR)/rtlplayground.i
 	tools/output/fileadder -a $(DEFAULT_CONFIG_LOCATION) -s $(IMAGESIZE) -d config.txt $@
 	tools/output/fileadder -a $(CONFIG_LOCATION) -s $(IMAGESIZE) -d config.txt $@
 	tools/output/fileadder -a $(HTML_LOCATION) -s $(IMAGESIZE) -z -d $(HTML_MIN) -b BANK1 $@
+	python3 tools/firmware_id.py $@ $(MACHINE) $(BUILD_ID) $(IMAGESIZE)
 	tools/output/crc_calculator -u $@
 	@test $$(wc -c < $@) -eq $(IMAGESIZE) || { echo "error: final image is $$(wc -c < $@) bytes, expected $(IMAGESIZE)" >&2; exit 1; }
 	ln -sf $(MACHINE)/rtlplayground-$(FILENAME_EXTENSION).bin output/rtlplayground.bin

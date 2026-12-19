@@ -879,6 +879,14 @@ table.t tbody tr:hover{background:var(--s2)}
 #tab-ops .switch{display:inline-flex}
 #tab-ops .vcols p{line-height:1.8}
 #tab-ops .vhelp{grid-row:auto}
+#healthSummary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:18px 0 24px}
+#healthSummary>div{background:var(--s2);padding:14px;border-radius:var(--r);overflow-wrap:anywhere}
+#healthSummary strong{display:block;margin-top:6px;color:var(--fg)}
+#healthSummary .attention{color:var(--err)}
+#healthRows>div{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd);font-variant-numeric:tabular-nums;text-align:right}
+#healthRows>div>:first-child{text-align:left}
+#healthVersion,#fwCurrent{overflow-wrap:anywhere}
+#advancedState:not([hidden])~.tab.act{display:none}
 .ops-note{margin:14px 0;line-height:1.65}
 .ops-steps{padding-left:22px;line-height:1.8;margin:16px 0}
 .ops-steps li{margin-bottom:7px}
@@ -1288,6 +1296,7 @@ table.t tbody tr:hover{background:var(--s2)}
       </div>
     </section>
 
+    <div class="note ops-note" id="advancedState" role="status" hidden></div>
     <section class="tab" id="tab-links">
       <div class="ls-overview">
         <h2 data-i18n="ls_overview">Live link status</h2>
@@ -1385,12 +1394,23 @@ table.t tbody tr:hover{background:var(--s2)}
     <section class="tab" id="tab-ops">
       <div class="section-links" role="group" aria-label="运维工具">
         <button data-jump="ops-alerts">端口告警</button>
+        <button data-jump="ops-health">设备健康</button>
         <button data-jump="ops-peers">网络邻居</button>
         <button data-jump="ops-trial">配置保护</button>
         <button data-jump="ops-led">指示灯</button>
         <button data-jump="ops-snmp">SNMP</button>
         <button data-jump="ops-report">诊断报告</button>
         <button id="goBackup" class="text-action">备份与恢复 ↗</button>
+      </div>
+      <div class="card">
+        <h2 id="ops-health">设备健康 <span class="hint" role="status" id="healthTime"></span><button class="text-action" id="healthRefresh">刷新</button></h2>
+        <div id="healthData" hidden>
+          <div id="healthSummary"></div>
+          <h3>本次启动以来的任务耗时</h3>
+          <div id="healthRows"></div>
+          <p class="note ops-note">每个计时刻度为 5 ms。慢任务指耗时达到 2 个刻度的执行，偶发慢任务不代表故障。启动配置只检查本次开机时的解析结果。</p>
+          <p class="note" id="healthVersion"></p>
+        </div>
       </div>
       <div class="card">
         <h2 id="ops-report">导出故障诊断报告</h2>
@@ -1540,6 +1560,7 @@ table.t tbody tr:hover{background:var(--s2)}
       </div>
       <div class="card"><h2 data-i18n="fw_title" id="system-firmware" tabindex="-1">Firmware update</h2>
         <p class="note" style="margin:0 0 12px" data-i18n="fw_intro">Upload an RTLPlayground image (512 KiB, or 1 MiB for the expanded flash layout). The image is staged to flash and CRC-checked; on success the switch reboots itself, re-verifies the image and applies it. The startup configuration is preserved.</p>
+        <p class="note ops-note" id="fwCurrent"></p>
         <div class="fw-picker">
           <label class="mini-field"><span data-i18n="fw_file">Firmware image (.bin)</span>
             <input type="file" id="fwfile" accept=".bin">

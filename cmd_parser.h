@@ -16,9 +16,8 @@ extern __xdata uint16_t session_timeout;
 extern __xdata uint16_t session_timeout_guard;
 #define SESSION_GUARD_XOR	0x5A5A
 
-/* Health instrumentation, built with HEALTH=1. Without it the hooks below
- * compile to nothing and the "health" command does not exist. */
-#ifdef HEALTH
+/* Phase counters on full images. HEALTH additionally enables CLI and stack paint. */
+#if defined(HEALTH) || !defined(BRIDGE_LAYOUT)
 /* Phase ids, in main-loop order */
 #define HEALTH_PH_LINK	0
 #define HEALTH_PH_SFP	1
@@ -28,17 +27,22 @@ extern __xdata uint16_t session_timeout_guard;
 #define HEALTH_PH_CMD	5
 #define HEALTH_PHASES	6
 
+extern __xdata uint8_t ph_max[HEALTH_PHASES], config_flags;
+extern __xdata uint16_t ph_slow[HEALTH_PHASES], config_errors, config_first_error;
 extern __xdata uint16_t health_rx_frames;
 #define health_rx_frame()	health_rx_frames++
 
 void health_loop_start(void) __banked;	/* once per idle() pass, resets the phase baseline */
 void health_phase(uint8_t id) __banked;	/* after each phase; accounts ticks since last checkpoint */
-void health_stack_paint(void) __banked;	/* paint the unused stack area once at boot */
-void health_show(void) __banked;	/* "health" CLI dump */
 #else
 #define health_rx_frame()
 #define health_loop_start()
 #define health_phase(id)
+#endif
+#ifdef HEALTH
+void health_stack_paint(void) __banked;	/* paint the unused stack area once at boot */
+void health_show(void) __banked;	/* "health" CLI dump */
+#else
 #define health_stack_paint()
 #endif
 

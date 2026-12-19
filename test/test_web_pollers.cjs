@@ -1135,3 +1135,36 @@ test("Hardware: watch only learned unicast addresses and separate VLANs",()=>{
   assert.notEqual(ctx.watchId(device),ctx.watchId({...device,vlan:10}));
   assert.equal(ctx.watchId(device),ctx.watchId({...device,pport:4}));
 });
+
+test("固件标识按精确型号、布局和构建编号预检",()=>{
+  const {ctx}=harness({},sysFiles);
+  for(const bridge of [true,false]){
+    const u=new Uint8Array(bridge?524288:1048576),offset=bridge?0x40000:0xb0000;
+    const check=target=>ctx.firmwareIdentity(u,target);
+    assert.ok(check("BOARD").error);
+    u.set(Buffer.from("RTLP1"+(bridge?"B":"F")+":BOARD"),offset);
+    assert.ok(check("BOARD").error);
+    u.set(Buffer.from("0123456789ab"),offset+52);
+    assert.equal(check("BOARD").build,"0123456789ab");
+    assert.ok(check("BOAR").error);
+    assert.ok(check(undefined).error);
+    u[offset+5]=bridge?70:66;
+    assert.ok(check("BOARD").error);
+  }
+});
+test("设备健康仅显示本次启动检查，读取失败后清除旧结论",async()=>{
+  const data={flags:3,first:2,errors:1,boot:2,guard:1,phases:Array(6).fill([255,65535])};
+  const {ctx,el}=harness({Date,getJSON:async()=>data},[...CORE,"27-health.js"]);
+  ctx.S.info={layout:"full"};
+  await ctx.healthLoad();
+  assert.match(el("healthSummary").textContent,/配置试用超时.*缺少结束符.*行过长.*第 2 行/);
+  assert.match(el("healthRows").textContent,/1275 ms65535\+/);
+  assert.equal(el("healthData").hidden,false);
+  data.phases=[];
+  await ctx.healthLoad();
+  assert.equal(el("healthData").hidden,true);
+  assert.equal(ctx.healthConfig({flags:4,errors:0}),"配置为空");
+  ctx.S.info.layout="bridge";
+  await ctx.healthLoad();
+  assert.match(el("healthTime").textContent,/过渡固件/);
+});
