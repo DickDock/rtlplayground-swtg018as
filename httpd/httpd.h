@@ -20,6 +20,8 @@ void httpd_appcall(void);
 #define UIP_APPCALL httpd_appcall
 #endif /* UIP_APPCALL */
 
+void httpd_boot(void) __banked;
+void httpd_second(void) __banked;
 void httpd_init(void) __banked;
 
 #endif

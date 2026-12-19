@@ -28,6 +28,7 @@
 #include "snmp.h"
 #include "syslog.h"
 #include "httpd/page_impl.h"
+#include "operations.h"
 #include "boot.h"
 #include "sfp.h"
 #include "tcp_tick_gate.h"
@@ -1269,6 +1270,7 @@ void check_links(void)
 		uint16_t now = (uint16_t)sfr_data[1] | ((uint16_t)sfr_data[2] << 8);
 		uint16_t diff = now ^ link_sts_last;
 		link_sts_last = now;
+		ops_links(now);
 		for (uint8_t p = machine.min_port; diff && p <= machine.max_port; p++) {
 			if (!((diff >> p) & 1))
 				continue;
@@ -1298,6 +1300,10 @@ static void handle_tick(void)
 	while (TICKS_DUE(last_second, SYS_TICK_HZ)) {
 		last_second += SYS_TICK_HZ;
 		system_seconds++;
+		if (idle_ready) {
+			httpd_second();
+			ops_second();
+		}
 		if (++uptime_secs >= 60) {
 			uptime_secs = 0;
 			if (++uptime_mins >= 60) {
@@ -1927,6 +1933,9 @@ void main(void)
 	bandwidth_setup();
 	uip_init();
 	uip_arp_init();
+	link_sts_last = 0;
+	ops_init();
+	httpd_boot();
 	httpd_init();
 
 	management_vlan = 1; // Default management VLAN is 1

@@ -163,3 +163,10 @@ uint16_t lacp_members_last[LACP_NUM_LAGS];
 
 /* Foreground clock snapshot used by the bandwidth endpoint. */
 uint32_t loop_ticks;
+
+#include "operations.h"
+#include "snmp.h"
+struct ops_state ops;
+struct snmp_state snmp_state;
+uint32_t system_seconds;
+uint8_t trial_seconds;

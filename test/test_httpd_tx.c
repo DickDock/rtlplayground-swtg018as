@@ -172,6 +172,8 @@ bool strstart(const uint8_t *a, const uint8_t *b)
 bool strstart_x(const uint8_t *a, const uint8_t *b) { return strstart(a, b); }
 
 bool send_counters(uint8_t phys_port) { (void)phys_port; return false; }
+void send_ops(void) { }
+bool ops_led(uint8_t mode) { return mode <= 10; }
 void send_monitor(void) { }
 void send_policy(void) { }
 void send_status(void) { }
@@ -1173,6 +1175,37 @@ static void scenario_history_revision(void)
 #define CFG_BODY "Content-Type: multipart/form-data; boundary=cfg\r\n\r\n" \
 	"--cfg\r\nContent-Disposition: form-data; name=\"configuration\"; filename=\"config.txt\"\r\n" \
 	"Content-Type: application/octet-stream\r\n\r\nip dhcp\n\r\n--cfg--\r\n"
+	extern uint8_t trial_seconds;
+	session_timeout_corruptions = 64577;
+	session_timeout_corrupt_value = 20655;
+	session_timeout_corrupt_secs = 28;
+	httpd_boot();
+	CHECK(!session_timeout_corruptions && !session_timeout_corrupt_value && !session_timeout_corrupt_secs,
+	      "warm boot explicitly clears stale guard diagnostics");
+#define OP "POST /cmd" HEADERS "Content-Type: text/plain\r\nContent-Length: "
+	resets = writes = 0;
+	management_request(OP "9\r\n\r\nops trial");
+	CHECK(trial_seconds==90, "arm temporary configuration");
+	management_request("POST /config" HEADERS CFG_BODY);
+	CHECK(!writes && trial_seconds==90 && stream_len>=12 && !memcmp(stream,"HTTP/1.1 400",12),
+	      "trial blocks flash writes");
+	management_request("POST /config?rev=0" HEADERS CFG_BODY);
+	CHECK(!writes && stream_len>=12 && !memcmp(stream,"HTTP/1.1 400",12), "trial blocks save with revision");
+	management_request("POST /upload" HEADERS CFG_BODY);
+	CHECK(!writes && stream_len>=12 && !memcmp(stream,"HTTP/1.1 400",12), "trial blocks firmware upload");
+	for (int i=0;i<89;i++) httpd_second();
+	CHECK(!resets && trial_seconds==1, "no reset before expiry");
+	management_request(OP "8\r\n\r\nops keep");
+	httpd_second();
+	CHECK(!resets && !trial_seconds, "confirmation cancels timer");
+	management_request(OP "9\r\n\r\nops trial");
+	for (int i=0;i<100;i++) httpd_second();
+	CHECK(resets==1 && !trial_seconds, "disconnected trial resets once");
+	management_request(OP "9\r\n\r\nops trial");
+	httpd_boot();
+	for (int i=0;i<100;i++) httpd_second();
+	CHECK(resets==1 && !trial_seconds, "no reboot loop after warm start");
+#undef OP
 	history_revision = 42;
 	writes = 0;
 	management_request("POST /config?rev=41" HEADERS CFG_BODY);

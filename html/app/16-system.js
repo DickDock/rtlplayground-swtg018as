@@ -37,7 +37,7 @@ function cfgEdited(){return $("cfgedit").value!==cfgBase;}
 function cfgReload(){
   if(cfgReading)return;
   var ed=$("cfgedit"),state=$("cfgstate"),before=ed.value;
-  cfgReading=$("cfgreload").disabled=$("cfgwrite").disabled=true;
+  cfgReading=$("cfgreload").disabled=$("cfgImport").disabled=$("cfgDiff").disabled=$("cfgwrite").disabled=true;
   if(state)state.hidden=true;
   return getText("/config").then(function(x){
     x=x.replace(/\0[\s\S]*$/,"");
@@ -46,7 +46,7 @@ function cfgReload(){
       cfgBytes();
     }else cfgBase=x.replace(/\r\n?/g,"\n");
     cfgParseKnown(x);
-    $("cfgwrite").disabled=false;
+    $("cfgImport").disabled=$("cfgDiff").disabled=$("cfgwrite").disabled=false;
   }).catch(function(){
     if(state){state.textContent=t("cfg_read_err");state.hidden=false;}
     else toast(t("cfg_read_err"),"err");
@@ -146,6 +146,7 @@ $("cfgreload").addEventListener("click",function(){
   else cfgReload();
 });
 $("cfgwrite").addEventListener("click",function(){
+  if(typeof trialTimer!=="undefined"&&!$("trialBar").hidden)return toast("请先结束配置试用","err");
   writeConfig($("cfgedit").value,t("cw_title"));
 });
 $("sy-reboot").addEventListener("click",rebootAsk);
@@ -196,6 +197,7 @@ $("fwfile").addEventListener("change",function(){
   });
 });
 $("fwup").addEventListener("click",function(){
+  if(typeof trialTimer!=="undefined"&&!$("trialBar").hidden)return toast("请先结束配置试用","err");
   if(!fwBuf)return;
   var selected=fwBuf;
   confirmModal(t("fw_q"),selected.name+" · "+selected.size+" "+t("sy_bytes")+"\n"+t("fw_d"),function(){

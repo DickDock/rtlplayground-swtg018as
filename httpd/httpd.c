@@ -1,5 +1,6 @@
 
 #include "httpd.h"
+#include "operations.h"
 #include "page_impl.h"
 #include "rtl837x_common.h"
 #include "rtl837x_regs.h"
@@ -118,6 +119,28 @@ inline uint8_t is_separator(uint8_t c)
 	return c == ' ' || c == '\t' || c == '?' || c == '=';
 }
 
+
+/* Web trial is deliberately not a replayable config command. Only the
+ * authenticated POST handler arms it. Never carry a timer across boot. */
+__xdata uint8_t trial_seconds;
+static __xdata uint8_t trial_armed;
+
+void httpd_boot(void) __banked
+{
+	session_timeout = SESSION_TIMEOUT_DEFAULT;
+	session_timeout_guard = SESSION_TIMEOUT_DEFAULT ^ SESSION_GUARD_XOR;
+	session_timeout_corruptions = session_timeout_corrupt_value = session_timeout_corrupt_days = 0;
+	session_timeout_corrupt_hours = session_timeout_corrupt_mins = session_timeout_corrupt_secs = 0;
+	trial_seconds = trial_armed = 0;
+}
+
+void httpd_second(void) __banked
+{
+	if (trial_armed == 0xa5 && trial_seconds && !--trial_seconds) {
+		trial_armed = 0;
+		reset_chip();
+	}
+}
 
 void httpd_init(void) __banked
 {
@@ -713,6 +736,23 @@ static void run_cmd_body(__xdata uint8_t *body)
 	uint16_t hdr_len = strtox(outbuf, HTTP_RESPONCE_TXT);
 
 	slen = hdr_len;
+	if (strstart(body, "ops ")) {
+		if (!strcmp(body, "ops trial") && !trial_seconds && !fw_reset_pending) {
+			trial_seconds = 90;
+			trial_armed = 0xa5;
+		} else if (!strcmp(body, "ops keep") && trial_armed == 0xa5 && trial_seconds) {
+			trial_seconds = trial_armed = 0;
+		} else if (strstart(body, "ops led ") && body[8] && !body[9] &&
+		           ((body[8] >= '0' && body[8] <= '9') || body[8] == 'x') &&
+		           ops_led(body[8] == 'x' ? 10 : body[8] - '0')) {
+			/* Temporary, never enter the startup configuration. */
+		} else {
+			send_bad_request();
+			return;
+		}
+		slen += strtox(outbuf + slen, "OK\n");
+		return;
+	}
 	/* The body may contain several commands, including secrets.
 	 * Keep authenticated configuration history separate from syslog. */
 	print_string("Web command received\n");
@@ -851,6 +891,10 @@ void handle_post(void)
 		if (!*p || !content_type) {
 			dbg_string("Bad Request!\n");
 			send_not_found();
+			return;
+		}
+		if (trial_seconds && (is_word(request_path, "upload") || is_word(request_path, "config"))) {
+			send_bad_request();
 			return;
 		}
 		if (is_word(request_path, "upload")) {
@@ -1085,6 +1129,8 @@ void httpd_appcall(void)
 				send_status();
 			} else if (!strcmp(q, "/monitor.json")) {
 				send_monitor();
+			} else if (!strcmp(q, "/ops.json")) {
+				send_ops();
 			} else if (!strcmp(q, "/policy.json")) {
 				send_policy();
 			} else if (!strcmp(q, "/information.json")) {

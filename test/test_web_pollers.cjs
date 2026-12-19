@@ -811,7 +811,7 @@ test("Boot: 全部分片加载，旧 hash 映射到合并后的页面",async()=>
   assert.ok(el("nv-links").classList.contains("act"));
   assert.equal(el("ttitle").textContent,ctx.t("nav_links"));
   assert.equal(ctx.curTab,"links");
-  assert.equal(ctx.TABS.length,9);
+  assert.equal(ctx.TABS.length,10);
   await flush();
   const current=el("nv-links").firstChild;
   assert.equal(current.getAttribute("aria-current"),"page");
@@ -947,4 +947,41 @@ test("Port policy: priorities follow logical ports, isolation retains the CPU",a
   assert.equal(cmd,"isolate 1 0 3 7 9");
   assert.ok(ctx.isConfCmd(cmd));
   assert.throws(()=>ctx.isolationCommand({portNum:1,allow:1},[],9));
+});
+
+const opsFiles=[...CORE,"02-config.js","19-operations.js"];
+test("Operations: compare actual link rates, protect SNMP enable and preserve drafts",()=>{
+  const {ctx,el}=harness({},opsFiles);
+  assert.equal(ctx.eventKind({before:5,after:6}),"速率下降");
+  assert.equal(ctx.eventKind({before:6,after:5}),"已连接");
+  assert.equal(ctx.eventKind({before:6,after:0,frequent:1}),"频繁掉线");
+  const base={snmp:0,contact:"Admin",location:"Lab"};
+  ctx.renderSnmp(base);
+  el("snmpContact").value="Draft";
+  ctx.renderSnmp({...base,contact:"Remote"});
+  assert.equal(el("snmpContact").value,"Draft");
+  assert.throws(()=>ctx.snmpCommands(base,true,"public","",""));
+  assert.throws(()=>ctx.snmpCommands(base,true,"space key","",""));
+  assert.deepEqual(Array.from(ctx.snmpCommands(base,true,"demo","", "Rack  2")),
+    ["snmp community demo","snmp contact","snmp location Rack 2","snmp on"]);
+});
+test("Operations: backup validation, ordering and redaction",()=>{
+  const {ctx}=harness({},opsFiles);
+  assert.equal(ctx.checkBackup("ip dhcp\r\n"),"ip dhcp\n");
+  for(const s of ["","reboot","ip dhcp\0","passwd "+"a".repeat(21),"ip dhcp\n".repeat(257)])
+    assert.throws(()=>ctx.checkBackup(s));
+  assert.equal(ctx.configDiff("ip dhcp","ip dhcp\n"),"");
+  assert.ok(ctx.configDiff("snmp off\nsnmp on","snmp on\nsnmp off"));
+  const diff=ctx.configDiff(" passwd oldSecret\n","snmp community newSecret\n");
+  assert.ok(diff.includes("passwd")&&diff.includes("community")&&!diff.includes("Secret"));
+});
+test("Operations: trial banner prevents saving until confirmed",()=>{
+  const {ctx,el,clock}=harness({},opsFiles);
+  ctx.trialSync(90);
+  assert.equal(el("trialBar").hidden,false);
+  assert.equal(el("saveBtn").disabled,true);
+  ctx.trialSync(0);
+  assert.equal(el("trialBar").hidden,true);
+  assert.equal(el("saveBtn").disabled,false);
+  assert.equal(clock.timers.size,0);
 });

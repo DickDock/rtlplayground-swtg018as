@@ -87,7 +87,7 @@ $(BUILDDIR)/test_i2c: test_i2c.c support.c $(SRCROOT)/cmd_editor.c $(SRCROOT)/rt
 
 # 执行真实 LED 驱动与板型常量；只有主机侧硬件/控制台 mock。
 # 仅该 target 局部放宽：生产源为 SDCC 16-bit int 与 __code uint32_t 指针写法。
-$(BUILDDIR)/test_machine_leds: test_machine_leds.c hw_mock.c $(SRCROOT)/machine.c $(SRCROOT)/rtl837x_leds.c $(SRCROOT)/machine.h $(SRCROOT)/rtl837x_leds.h hw_mock.h | $(BUILDDIR)
+$(BUILDDIR)/test_machine_leds: test_machine_leds.c $(SRCROOT)/operations.h $(SRCROOT)/operations.c hw_mock.c $(SRCROOT)/machine.c $(SRCROOT)/rtl837x_leds.c $(SRCROOT)/machine.h $(SRCROOT)/rtl837x_leds.h hw_mock.h | $(BUILDDIR)
 	$(CC) $(CFLAGS) -Wno-misleading-indentation -Wno-incompatible-pointer-types $(filter %.c,$^) -o $@ $(LDFLAGS)
 
 # snmp.c is compiled UNMODIFIED; this test carries its uIP edge itself

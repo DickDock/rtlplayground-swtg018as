@@ -164,6 +164,7 @@ function pollInfo(){
   if(!tb.firstChild)note("c_loading");
   return getJSON("/information.json").then(function(j){
     S.info=j;renderInfo();
+    if(typeof trialSync==="function"&&Number.isInteger(j.trial))trialSync(j.trial);
     if(!tb.firstChild)note("d_missing");
   }).catch(function(e){$("ddevice").textContent="";note("d_missing");throw e});
 }

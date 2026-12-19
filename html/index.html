@@ -872,6 +872,31 @@ table.t tbody tr:hover{background:var(--s2)}
  .meter-row>span:nth-child(4):before{content:"发 ";color:var(--fg3)}
  .usage{grid-column:1/-1}
 }
+#top:has(+ #trialBar:not([hidden])){position:static}
+#trialBar{position:sticky;top:0;z-index:26;background:var(--s1);color:var(--warn);padding:10px var(--gutter);display:flex;align-items:center;justify-content:center;gap:12px;border-bottom:2px solid var(--warn)}
+#trialBar button{flex:none}
+#tab-ops .section-links #goBackup{color:var(--ac-t);margin-left:auto}
+#tab-ops .switch{display:inline-flex}
+#tab-ops .vcols p{line-height:1.8}
+#tab-ops .vhelp{grid-row:auto}
+.ops-note{margin:14px 0;line-height:1.65}
+.ops-steps{padding-left:22px;line-height:1.8;margin:16px 0}
+.ops-steps li{margin-bottom:7px}
+.ops-event{display:grid;grid-template-columns:100px 100px 1fr auto;align-items:center;gap:12px;border-top:1px solid var(--bd);padding:14px 4px}
+.ops-event .badge{justify-self:start}
+.ops-event time{font-size:12px;color:var(--fg3)}
+#ledPorts{display:grid;grid-template-columns:repeat(auto-fit,minmax(75px,1fr));gap:10px}
+#ledPorts button{height:76px;flex-direction:column}
+#ledPorts button:before{content:"";border-radius:50%;width:9px;height:9px;background:var(--fg4)}
+#ledPorts button.locating{background:var(--sel);color:var(--ac-t);border-color:var(--ac-bd)}
+#ledPorts button.locating:before{background:var(--ac);animation:locate 2s steps(2,end) infinite}
+@keyframes locate{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#ledPorts button.locating:before{animation:none}}
+@media(max-width:780px){
+ .ops-event{grid-template-columns:1fr 1fr;gap:6px}
+ .ops-event>:nth-child(even){justify-self:end}
+ #ledPorts{grid-template-columns:repeat(3,1fr)}
+}
 </style>
 </head>
 <body>
@@ -906,6 +931,7 @@ table.t tbody tr:hover{background:var(--s2)}
     <span id="dirty" data-i18n="hdr_dirty" data-i18n-t="hdr_dirty_t">unsaved changes</span>
     <button class="ctl" id="saveBtn" data-i18n-t="hdr_save_t"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 3h12l5 5v13H3V3zM8 3v6h8V3M7 21v-8h10v8"/></svg><span data-i18n="hdr_save"></span></button>
   </header>
+  <div id="trialBar" hidden><strong id="trialLabel"></strong><button class="ctl" id="trialKeep">确认保留</button></div>
 
   <main id="main" tabindex="-1">
     <section class="tab act" id="tab-dash">
@@ -1222,6 +1248,63 @@ table.t tbody tr:hover{background:var(--s2)}
       </div>
     </section>
 
+    <section class="tab" id="tab-ops">
+      <div class="section-links" role="group" aria-label="运维工具">
+        <button data-jump="ops-alerts">端口告警</button>
+        <button data-jump="ops-trial">配置保护</button>
+        <button data-jump="ops-led">指示灯</button>
+        <button data-jump="ops-snmp">SNMP</button>
+        <button id="goBackup" class="text-action">备份与恢复 ↗</button>
+      </div>
+      <p id="opsError" class="note" role="alert" hidden>设备信息读取失败，正在重试。</p>
+      <div class="card">
+        <h2 id="ops-alerts">端口事件 <span class="hint" id="opsTime"></span><button class="text-action" id="opsRefresh">刷新</button></h2>
+        <div class="meter-grid" id="eventStats">
+          <div><span>连接中断</span><strong id="lostCount">–</strong></div>
+          <div><span>频繁掉线</span><strong id="flapCount">–</strong></div>
+          <div><span>速率下降</span><strong id="slowCount">–</strong></div>
+          <div><span>记录总数</span><strong id="eventTotal">–</strong></div>
+        </div>
+        <p class="note ops-note">设备保留本次启动以来最近 16 条事件。60 秒内同一端口再次断开会标记为频繁掉线，主动关闭端口也会被记录。</p>
+        <div id="opsEvents"></div>
+      </div>
+      <div class="card">
+        <h2 id="ops-trial">配置保护 <span class="hint">90 秒试用</span></h2>
+        <div class="vcols">
+          <div>
+            <p>修改管理 IP、VLAN 或隔离策略前，先开启试用。倒计时由交换机执行，浏览器断开后仍然有效。</p>
+            <ol class="ops-steps">
+              <li>先保存可用配置，并下载一份备份。</li>
+              <li>开启试用后再修改设置。若管理地址变化，请用新地址重新登录。</li>
+              <li>确认网络正常后，在页面顶部点击「确认保留」，再点击「保存配置」。</li>
+            </ol>
+            <button class="ctl pri" id="trialStart" disabled>开启 90 秒试用</button>
+          </div>
+          <aside class="vhelp"><h3>如果失去连接</h3><p>超时后交换机将重启，网络短暂中断。设备会重新加载已保存的启动配置，所有未保存的修改都会丢失。</p><p>试用期间禁止写入启动配置或上传固件。请先确认现有启动配置可以正常联网。</p></aside>
+        </div>
+      </div>
+      <div class="card">
+        <h2 id="ops-led">端口指示灯 <span class="hint" id="ledState"></span></h2>
+        <div id="ledControls" hidden>
+          <div class="hrow"><button class="ctl" id="ledNormal">正常显示</button><button class="ctl" id="ledDark">关闭端口灯</button></div>
+          <p class="note ops-note">点击端口让已连接的指示灯交替亮灭 15 秒，随后自动恢复。未连接端口可能不亮。只影响端口灯，重启恢复默认。</p>
+          <div id="ledPorts"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 id="ops-snmp">SNMP 监控 <span class="hint" id="snmpState"></span></h2>
+        <div id="snmpControls" class="vcols" hidden>
+          <div>
+            <label class="row"><span class="lb">只读服务</span><span class="switch"><input id="snmpOn" type="checkbox"><i></i></span></label>
+            <label class="row"><span class="lb">团体字串</span><input class="in" id="snmpCommunity" type="password" maxlength="16" autocomplete="new-password" placeholder="留空保持不变"></label>
+            <label class="row"><span class="lb">联系人</span><input class="in" id="snmpContact" maxlength="23" placeholder="如 Network Team"></label>
+            <label class="row"><span class="lb">设备位置</span><input class="in" id="snmpLocation" maxlength="23" placeholder="如 Rack 01"></label>
+            <button class="ctl pri" id="snmpApply">应用设置</button>
+          </div>
+          <aside class="vhelp"><h3>SNMPv2c · UDP 161</h3><p>可读取端口统计、系统信息与芯片温度。团体字串为 1–16 个可打印 ASCII 字符，不含空格。联系人和位置限 23 个可打印 ASCII 字符。</p><p>请仅在可信管理网络中开启，并更换默认团体字串。启动配置备份中会包含明文凭据。</p></aside>
+        </div>
+      </div>
+    </section>
     <section class="tab" id="tab-system">
       <div class="section-links" role="group" data-i18n-a="c_jump">
         <button type="button" data-jump="system-network" data-i18n="sy_network">Network</button>
@@ -1283,6 +1366,13 @@ table.t tbody tr:hover{background:var(--s2)}
       </div>
       <div class="card"><h2 id="system-config" tabindex="-1"><span data-i18n="sy_startup">Startup configuration</span>
         <span class="hint"><span id="cfgbytes"></span>, <span data-i18n="sy_replayed">replayed on every boot</span></span></h2>
+        <div class="hrow">
+          <button class="ctl" id="cfgExport">下载已保存配置</button>
+          <button class="ctl" id="cfgImport" disabled>导入备份</button>
+          <input type="file" id="cfgFile" accept=".txt,.cfg,.conf" hidden>
+          <button class="ctl" id="cfgDiff" disabled>查看差异</button>
+        </div>
+        <p class="note ops-note">备份可能含有密码和团体字串，请妥善保管。导入只会填入编辑器。写入闪存后，下次启动生效。</p>
         <textarea class="cfg" id="cfgedit" placeholder="输入启动配置，每行一条命令" data-i18n-a="sy_startup" spellcheck="false"></textarea>
         <p id="cfgstate" role="status" class="note" hidden></p>
         <div class="hrow" style="margin:12px 0 0">

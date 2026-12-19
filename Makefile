@@ -109,6 +109,7 @@ SRCS = \
 	cmd_parser.c \
 	dhcp.c \
 	html_data.c \
+	operations.c \
 	rtlplayground.c \
 	boot.c \
 	sfp.c \

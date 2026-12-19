@@ -19,6 +19,8 @@
 #include "cmd_parser.h"
 #include "sfp.h"
 #include "syslog.h"
+#include "snmp.h"
+#include "operations.h"
 
 // #define DEBUG
 #include "debug.h"
@@ -306,7 +308,9 @@ void send_basic_info(void) __banked
 	itoa_html(syslog_state.server_ip[2]); char_to_html('.');
 	itoa_html(syslog_state.server_ip[3]); char_to_html(':');
 	itoa16_html(syslog_state.server_port);
-	slen += strtox(outbuf + slen, "\",\"session_timeout\":");
+	slen += strtox(outbuf + slen, "\",\"trial\":");
+	itoa_html(trial_seconds);
+	slen += strtox(outbuf + slen, ",\"session_timeout\":");
 	itoa16_html(session_timeout);
 	/* How often the guard word found the timeout changed behind the web
 	 * server's back, the last value it found and the uptime at that moment,
@@ -1018,6 +1022,57 @@ static uint8_t web_link_speed(uint8_t port)
 /* Separate from /status.json: the SFP diagnostics already use much of
  * that response buffer. Only the live bandwidth page requests octets. */
 extern __xdata uint32_t loop_ticks;
+extern __xdata uint32_t system_seconds;
+
+/* Never send the community string. The agent and its configuration
+ * commands are absent in the smaller bridge build. */
+void send_ops(void) __banked
+{
+	static __xdata struct port_event *ev;
+	static __xdata uint32_t age;
+	slen = strtox(outbuf, HTTP_RESPONCE_JSON);
+	slen += strtox(outbuf + slen, "{\"trial\":");
+	itoa_html(trial_seconds);
+#ifdef MACHINE_SWTG018AS_A_V_2_0
+	slen += strtox(outbuf + slen, ",\"dark\":");
+	bool_to_html(ops.dark);
+	slen += strtox(outbuf + slen, ",\"locate\":");
+	itoa_html(ops.locate);
+	slen += strtox(outbuf + slen, ",\"remaining\":");
+	itoa_html(ops.remaining);
+#endif
+#ifndef BRIDGE_LAYOUT
+	slen += strtox(outbuf + slen, ",\"snmp\":");
+	bool_to_html(snmp_state.enabled);
+	slen += strtox(outbuf + slen, ",\"contact\":\"");
+	for (uint8_t i = 0; i < SNMP_TEXT_MAX && snmp_state.contact[i]; i++)
+		json_char_to_html(snmp_state.contact[i]);
+	slen += strtox(outbuf + slen, "\",\"location\":\"");
+	for (uint8_t i = 0; i < SNMP_TEXT_MAX && snmp_state.location[i]; i++)
+		json_char_to_html(snmp_state.location[i]);
+	char_to_html('"');
+#endif
+	slen += strtox(outbuf + slen, ",\"events\":[");
+	for (uint8_t i = 0; i < ops.count && i < EVENT_CAP; i++) {
+		ev = &ops.events[(ops.head + EVENT_CAP - 1 - i) % EVENT_CAP];
+		age = system_seconds - ev->at;
+		if (i) char_to_html(',');
+		slen += strtox(outbuf + slen, "{\"age\":\"0x");
+		byte_to_html(age >> 24); byte_to_html(age >> 16);
+		byte_to_html(age >> 8); byte_to_html(age);
+		slen += strtox(outbuf + slen, "\",\"port\":");
+		itoa_html(ev->port);
+		slen += strtox(outbuf + slen, ",\"before\":");
+		itoa_html(ev->before);
+		slen += strtox(outbuf + slen, ",\"after\":");
+		itoa_html(ev->after);
+		slen += strtox(outbuf + slen, ",\"frequent\":");
+		bool_to_html(ev->frequent);
+		char_to_html('}');
+	}
+	slen += strtox(outbuf + slen, "]}");
+}
+
 void send_monitor(void) __banked
 {
 	slen = strtox(outbuf, HTTP_RESPONCE_JSON);

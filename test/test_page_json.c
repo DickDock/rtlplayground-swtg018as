@@ -14,6 +14,8 @@
 #include "rtl837x_port.h"
 #include "machine.h"
 #include "page_impl.h"
+#include "operations.h"
+#include "snmp.h"
 #include "support.h"
 #include "hw_mock.h"
 
@@ -275,6 +277,19 @@ static void t_monitor_policy(void)
 	send_policy();
 	CHECK(has("\"priority\":\"0x1234567\"") && has("\"ingress\":2,\"allow\":769"), "policy preserves CPU and SFP bits");
 	CHECK(balanced() && slen < TCP_OUTBUF_SIZE, "bounded policy");
+	out_reset();
+	extern uint32_t system_seconds;
+	system_seconds = 25;
+	ops.count = EVENT_CAP;
+	ops.head = 0;
+	ops.events[EVENT_CAP-1].at = 10;
+	ops.events[EVENT_CAP-1].port = 9;
+	strcpy(snmp_state.community, "private-key");
+	strcpy(snmp_state.contact, "Alice");
+	send_ops();
+	CHECK(has("\"contact\":\"Alice\"") && !has("private-key"), "SNMP secret omitted");
+	CHECK(has("\"events\":[{\"age\":\"0x0000000f\",\"port\":9"), "newest first");
+	CHECK(balanced() && slen < TCP_OUTBUF_SIZE, "bounded event log");
 }
 
 int main(void)

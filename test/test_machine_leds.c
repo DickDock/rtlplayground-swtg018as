@@ -2,6 +2,9 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "machine.h"
+#include "operations.h"
+uint32_t system_seconds;
+uint8_t linkbits_last[4], linkbits_last_p89;
 #include "rtl837x_common.h"
 #include "rtl837x_leds.h"
 #include "rtl837x_regs.h"
@@ -62,6 +65,30 @@ int main(void)
 	const uint32_t expected_mux[6] = { 0x08144040, 0x10349309, 0x12454391, 0x19616555, 0x1c79d65a, 0x0002181d };
 	for (unsigned i = 0; i < 6; i++)
 		CHECK(hw_reg_get(RTL837X_REG_LED_GLB_MUX_1 + i * 4) == expected_mux[i], "真实驱动保留整组物理 LED MUX");
+	ops_init();
+	CHECK(ops_led(1) && hw_reg_get(RTL837X_LED_PORT_SET_SEL) == 0x10003, "locate only port 1");
+	ops_second();
+	CHECK(hw_reg_get(RTL837X_LED_PORT_SET_SEL) == 0x10000, "blink returns to port profile");
+	ops_led(10);
+	CHECK(hw_reg_get(RTL837X_LED_PORT_SET_SEL) == 0x3ffff, "dark uses unused profile");
+	ops_led(9);
+	for (int n=0;n<15;n++) ops_second();
+	CHECK(!ops.locate && ops.dark && hw_reg_get(RTL837X_LED_PORT_SET_SEL) == 0x3ffff, "locate restores dark");
+	ops_led(0);
+	CHECK(hw_reg_get(RTL837X_LED_PORT_SET_SEL) == 0x10000 && !ops_led(11), "restore defaults");
+	linkbits_last[3] = 5;
+	ops_links(1);
+	CHECK(!ops.count, "initial sample is a baseline");
+	system_seconds = 2; ops_links(0);
+	linkbits_last[3] = 2;
+	system_seconds++; ops_links(1);
+	CHECK(ops.events[1].before==6 && ops.events[1].after==3, "retains pre-outage speed");
+	system_seconds++; ops_links(0);
+	CHECK(ops.events[2].frequent, "repeated outage");
+	for (int n=0;n<36;n++) ops_links(n&1);
+	CHECK(ops.count==EVENT_CAP && ops.head<EVENT_CAP, "bounded ring");
+	ops_init();
+	CHECK(!ops.count && !ops.locate, "warm boot discards old events");
 	printf("\n%u checks, %u failed\n", checks, failures);
 	return failures ? 1 : 0;
 }
