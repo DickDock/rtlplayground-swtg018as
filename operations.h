@@ -7,7 +7,17 @@ struct port_event {
 	uint32_t at;
 	uint8_t port, before, after, frequent;
 };
+#ifndef BRIDGE_LAYOUT
+struct lldp_peer {
+	uint16_t ttl;
+	uint8_t src[6], name[25], remote[19];
+};
+extern __xdata struct lldp_peer peers[9];
+void ops_lldp(uint16_t len) __banked;
+#endif
+bool ops_mask(__xdata const uint8_t *bits) __banked;
 struct ops_state {
+	uint16_t muted;
 	struct port_event events[EVENT_CAP];
 	uint8_t head, count;
 	uint8_t dark, locate, remaining;

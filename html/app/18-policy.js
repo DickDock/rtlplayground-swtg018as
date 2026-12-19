@@ -65,6 +65,9 @@ function policyLoad(){
   return readPolicy().then(function(d){
     if(seq!==policySeq)return;
     policy=d;policyRender();
+    var sel=$("advPort"),old=sel.value;sel.textContent="";
+    d.ports.forEach(function(p){sel.appendChild(h("option",{value:p.portNum,text:"端口 "+p.portNum}))});
+    if(old)sel.value=old;
   }).catch(function(){
     if(seq===policySeq)$("policyState").textContent="策略读取失败，请重新读取。";
   });
@@ -74,7 +77,7 @@ function policyApply(qos){
   var cmd=qos?"qos port "+sourcePort+" "+level:isolationCommand(src,targets,policy.ports.length);
   var detail=qos?"将端口 "+sourcePort+" 的默认优先级设为 "+level:
     "端口 "+sourcePort+" 允许转发到 "+(targets.length?"端口 "+rangeStr(targets)+" 和管理 CPU":"管理 CPU，禁止转发到其他端口")+"。可能中断经该端口的连接。";
-  confirmModal(qos?"修改默认优先级？":"修改转发范围？",detail,function(){
+  (qos?confirmModal:reviewChange)(qos?"修改默认优先级？":"修改转发范围？",detail,function(){
     var panel=$("tab-policy");
     panel.inert=true;
     postCmd(cmd,true).then(readPolicy).then(function(d){

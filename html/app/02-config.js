@@ -200,6 +200,8 @@ function writeConfig(txt,title,fromLog){
     ok.disabled=bytes>2048||!!long||badPassword;
     warn.style.color=ok.disabled?"var(--bad)":"var(--warn)";
     warn.textContent=bytes>2048?t("cw_toolarge"):long?t("cw_longline",long):badPassword?t("sy_pw_len"):(unknown.length?t("cw_unknown")+unknown.map(cmdLabel).join(" | "):"");
+    var findings=typeof auditConfig==="function"?auditConfig(v,S.n||9):[];
+    if(findings.length)warn.textContent+=" "+findings.join("。");
     prev.style.display=unknown.length?"":"none";
     if(unknown.length)prev.innerHTML=v.split("\n").map(function(l){
       return l.trim()&&!isConfCmd(confLine(l))?"<u>"+esc(cmdLabel(l))+"</u>":esc(cmdLabel(l));

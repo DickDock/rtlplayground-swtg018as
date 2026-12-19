@@ -1,12 +1,14 @@
 /* 执行真实 LED 初始化，验证触发位、打包、组选和 MUX；不模拟物理灯色。 */
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 #include "machine.h"
 #include "operations.h"
 uint32_t system_seconds;
 uint8_t linkbits_last[4], linkbits_last_p89;
 #include "rtl837x_common.h"
 #include "rtl837x_leds.h"
+uint8_t uip_buf[UIP_CONF_BUFFER_SIZE+2];
 #include "rtl837x_regs.h"
 #include "hw_mock.h"
 
@@ -76,9 +78,50 @@ int main(void)
 	CHECK(!ops.locate && ops.dark && hw_reg_get(RTL837X_LED_PORT_SET_SEL) == 0x3ffff, "locate restores dark");
 	ops_led(0);
 	CHECK(hw_reg_get(RTL837X_LED_PORT_SET_SEL) == 0x10000 && !ops_led(11), "restore defaults");
+	CHECK(ops_mask((const uint8_t *)"100000001") && ops.muted == 257 &&
+	      hw_reg_get(RTL837X_LED_PORT_SET_SEL) == 0x30003, "selectively mute ports 1 and 9");
+	CHECK(!ops_mask((const uint8_t *)"0") && !ops_mask((const uint8_t *)"00000000x") &&
+	      !ops_mask((const uint8_t *)"1111111111") && ops.muted == 257,
+	      "reject partial and extra bits without changing the mask");
+	ops_led(1);
+	for (int n=0;n<15;n++) ops_second();
+	CHECK(hw_reg_get(RTL837X_LED_PORT_SET_SEL) == 0x30003, "locate restores partial mask");
+	ops_led(0);
+
+	const uint8_t payload[] = {2,2,7,'a',4,4,5,'e','t','1',6,2,0,2,10,3,'n','a','s',0,0};
+	const unsigned start = 14 + RTL_TAG_SIZE + VLAN_TAG_SIZE;
+	const unsigned len = start + sizeof payload;
+	uip_buf[12 + RTL_TAG_SIZE - 1] = 8;
+	uip_buf[6] = 4;
+	memcpy(uip_buf + start,payload,sizeof payload);
+	for (unsigned n=0;n<len;n++) ops_lldp(n);
+	CHECK(!peers[8].ttl,"no truncated frame is committed");
+	ops_lldp(len);
+	CHECK(peers[8].ttl==2 && !strcmp((char*)peers[8].name,"nas") &&
+	      !strcmp((char*)peers[8].remote,"et1"),"complete tagged LLDP and system name");
+	uip_buf[start+15]=0xff;
+	ops_lldp(len);
+	CHECK(peers[8].ttl==2,"oversized TLV is ignored");
+	uip_buf[start+15]=3;
+	uip_buf[start+13]=0;
+	uip_buf[6]=8;
+	ops_lldp(len);
+	CHECK(peers[8].ttl==2,"shutdown from another sender is ignored");
+	uip_buf[6]=4;
+	ops_lldp(len);
+	CHECK(!peers[8].ttl,"zero TTL withdraws the neighbor");
+	uip_buf[start+13]=2;
+	ops_lldp(len);
+	ops_second();
+	CHECK(peers[8].ttl==1,"neighbor TTL decrements");
+	ops_second();
+	CHECK(!peers[8].ttl,"expired neighbor disappears");
+	ops_lldp(len);
+	uip_buf[12 + RTL_TAG_SIZE - 1]=15;
+	ops_lldp(len);
 	linkbits_last[3] = 5;
 	ops_links(1);
-	CHECK(!ops.count, "initial sample is a baseline");
+	CHECK(!ops.count && !peers[8].ttl, "initial sample is a baseline and down link clears neighbor");
 	system_seconds = 2; ops_links(0);
 	linkbits_last[3] = 2;
 	system_seconds++; ops_links(1);

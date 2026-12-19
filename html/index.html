@@ -897,6 +897,89 @@ table.t tbody tr:hover{background:var(--s2)}
  .ops-event>:nth-child(even){justify-self:end}
  #ledPorts{grid-template-columns:repeat(3,1fr)}
 }
+/* Port diagnostics and time series */
+.trend-head,.trend-key,.trend-axis,.mapbar,.diag-line,.trend-grid h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.trend-head,.mapbar{margin:16px 0}
+.trend-head select{width:auto;max-width:100%}
+.trend-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:24px;margin:16px 0}
+.trend-grid h3,.port-inspect h3{font-size:14px;margin:0;color:var(--fg);justify-content:space-between}
+.trend-grid h3 button{font-size:12px}
+.trend-key{margin:10px 0;color:var(--ac-t);font-size:13px;font-weight:600;gap:6px 18px}
+.trend-key span:before{content:"";display:inline-block;width:12px;height:3px;border-radius:2px;background:currentColor;vertical-align:middle;margin-right:6px}
+.trend-key span+span{color:var(--tx)}
+.trend-blank,.trend-plot{height:132px}
+.trend-blank{display:grid;place-items:center;font-size:13px;color:var(--fg3);background:var(--s2);border-radius:10px;margin-top:12px}
+.trend-plot{position:relative;background:linear-gradient(var(--bd) 1px,transparent 1px) 0 0/100% 25%;border-bottom:1px solid var(--bd)}
+.trend-plot svg{display:block;width:100%;height:100%}
+.trend-plot .ln{fill:none;stroke-width:2.25;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.trend-axis{font:11px var(--mono);justify-content:space-between;color:var(--fg3);margin-top:6px}
+.trend-tip{position:absolute;top:0;pointer-events:none;padding:6px 9px;border-radius:6px;background:var(--s1);border:1px solid var(--bd);font-size:12px}
+#tempAlert,.diag-warn{color:var(--warn);background:var(--warn-dim);padding:10px;border-radius:8px}
+#meterRows button{justify-self:start;margin:0}
+.mapbar .seg button.on{background:var(--sel);color:var(--ac-t)}
+.map-row{display:grid;grid-template-columns:minmax(120px,1fr) 4fr;gap:16px;align-items:center;border-top:1px solid var(--bd);padding:12px 0}
+.map-row>.text-action{margin:0;justify-self:start;text-align:left;overflow-wrap:anywhere;white-space:normal}
+.map-ports{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.map-ports button[aria-pressed=true]{outline:2px solid var(--ac);outline-offset:1px}
+.map-hint{grid-column:1/-1;line-height:1.7}
+.map-ports button{border:0;cursor:pointer;border-radius:7px;text-align:center;background:var(--s2);color:var(--fg3);position:relative;padding:8px 0 12px;font:600 14px var(--mono)}
+.map-ports .role1{background:#00786c;color:#fff}
+.map-ports .role2{background:var(--sel);color:var(--ac-t);box-shadow:inset 0 0 0 1px var(--ac-bd)}
+.map-ports .role-err,.map-ports .role0.native{color:var(--warn);background:var(--warn-dim)}
+.map-ports .native:after{content:"";background:currentColor;position:absolute;bottom:5px;left:calc(50% - 2px);height:4px;width:4px;border-radius:50%}
+.client-name{border:0;background:none;color:var(--ac-t);font:inherit;cursor:pointer;max-width:260px;overflow-wrap:anywhere;white-space:normal;text-align:left;padding:6px 0}
+.client-name:hover{text-decoration:underline}
+#mback.inspect{animation:none;padding:0;justify-content:flex-end}
+#mback.inspect #modal{width:min(510px,100%);height:100dvh;max-height:100dvh;border-radius:16px 0 0 16px;animation:none}
+.port-inspect{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.port-inspect h3,.port-inspect details{border-top:1px solid var(--bd);padding-top:15px;margin:18px 0 8px}
+.port-inspect summary{cursor:pointer;color:var(--ac-t)}
+.port-inspect .t td{white-space:normal;overflow-wrap:anywhere}
+.diag-line{justify-content:space-between;padding:5px 0;gap:6px}
+.diag-line small,.diag-numbers small{color:var(--fg3);font-size:12px}
+.diag-numbers{display:grid;grid-template-columns:repeat(4,1fr);background:var(--s2);border-radius:10px;padding:12px 4px;margin-top:10px;text-align:center}
+.diag-numbers strong{font-size:16px;display:block}
+@media(max-width:850px){
+ .trend-grid{grid-template-columns:minmax(0,1fr)}
+ .map-row{grid-template-columns:minmax(0,1fr);gap:8px}
+ .map-ports{gap:3px}
+ #mback.inspect #modal{border-radius:0}
+ #mback.inspect #mfoot button{padding:6px 8px;white-space:nowrap}
+ .trend-axis{font-size:10px;gap:4px}
+}
+
+.work-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:14px;margin:16px 0}
+.work-grid label{display:grid;gap:6px;font-size:13px;color:var(--fg3);min-width:0}
+.work-grid .in{width:100%;max-width:100%;min-width:0}
+#bulkPorts{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px;margin:14px 0}
+#bulkPorts label{display:grid;justify-items:center;gap:4px;padding:12px 4px;border:1px solid var(--bd);border-radius:10px;cursor:pointer}
+#bulkPorts label:has(:checked){background:var(--sel);border-color:var(--ac);color:var(--ac-t)}
+#bulkPorts label:has(:disabled){opacity:.6;cursor:default}
+#bulkPorts small{font-size:12px;color:var(--fg3)}
+.change-list,.audit-note{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--s2);padding:12px 14px;border-radius:10px;line-height:1.7;font-size:13px;margin:12px 0}
+.change-list{max-height:30vh;overflow:auto}
+.audit-note{background:var(--warn-dim);color:var(--warn)}
+.history-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--bd);padding:12px 0}
+.history-row strong{flex:1 1 160px;font-size:14px;overflow-wrap:anywhere}
+.history-row small{display:block;color:var(--fg3);font-weight:400}
+@media(max-width:540px){#bulkPorts{grid-template-columns:repeat(3,1fr)}}
+
+#lampGrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;margin:14px 0}
+#lampGrid button{display:flex;flex-direction:column;padding:12px 0;height:auto;gap:4px}
+#lampGrid [aria-pressed=true]{color:var(--ac-t);background:var(--sel);border-color:var(--ac-bd)}
+#lampGrid small{font-size:12px;font-weight:400}
+#lampGrid button:before{content:"";width:8px;height:8px;background:var(--fg4);border-radius:50%}
+#lampGrid [aria-pressed=true]:before{background:var(--ac)}
+#lampCustom{border-bottom:1px solid var(--bd);padding-bottom:16px;margin:16px 0}
+.peer-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px}
+.peer-list article{padding:16px;border-radius:12px;border:1px solid var(--bd);line-height:1.6;overflow-wrap:anywhere}
+.peer-list strong{display:block;margin:10px 0 4px;font-size:17px}
+.peer-list small{display:block;color:var(--fg3)}
+#watchList{margin:12px 0;overflow-wrap:anywhere}
+#watchList .diag-line{border-bottom:1px solid var(--bd);padding:10px 0}
+#watchList .text-action{margin-left:0}
+#ecoInfo{margin:12px 0;line-height:1.7}
+@media(max-width:850px){#lampGrid{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -1016,6 +1099,15 @@ table.t tbody tr:hover{background:var(--s2)}
           <div><span>运行时间</span><strong id="meterUp">–</strong></div>
           <div><span>芯片温度</span><strong id="meterTemp">–</strong></div>
         </div>
+        <div class="trend-head">
+          <select class="in" id="trendPort" aria-label="查看流量的端口"><option value="0">全部端口</option></select>
+          <select class="in" id="trendSpan" aria-label="查看时段"><option value="120">近 2 分钟</option><option value="900">近 15 分钟</option></select>
+        </div>
+        <div class="trend-grid">
+          <section><h3>带宽趋势</h3><div id="netPlot"></div></section>
+          <section><h3>芯片温度 <button class="text-action" id="tempLimit">设置提醒</button></h3><div id="tempPlot"></div></section>
+        </div>
+        <p class="note" id="tempAlert" role="status" hidden></p>
         <p class="note" id="meterGuard"></p>
       </div>
       <div class="card">
@@ -1027,19 +1119,36 @@ table.t tbody tr:hover{background:var(--s2)}
       </div>
     </section>
     <section class="tab" id="tab-policy">
+      <div class="section-links" role="group" aria-label="端口策略">
+        <button data-jump="policy-base">隔离与优先级</button><button data-jump="policy-advanced">高级 QoS</button>
+      </div>
       <div class="card">
-        <h2>选择来源端口 <button class="text-action" id="policyRefresh">重新读取</button></h2>
+        <h2 id="policy-advanced">优先级映射与调度</h2>
+        <p class="note">选择一条规则并预览影响范围。以下为待设置值，不代表当前硬件状态。</p>
+        <div class="work-grid">
+          <label>规则类型<select class="in" id="advKind"><option value="dscp">DSCP 映射</option><option value="1p">802.1p 映射</option><option value="queue">优先级到队列</option><option value="sched">出口队列调度</option><option value="trust">优先级来源</option></select></label>
+          <label id="advPortRow">出口端口<select class="in" id="advPort"></select></label>
+          <label id="advKeyRow"><span id="advLabel"></span><select class="in" id="advKey"></select></label>
+          <label><span id="advTarget"></span><select class="in" id="advValue"></select></label>
+          <label id="advWeightRow">权重 1–127<input type="number" min="1" max="127" value="1" class="in" id="advWeight"></label>
+        </div>
+        <p class="note" id="advHint"></p>
+        <div class="hrow ops-note"><button class="ctl pri" id="advApply">预览规则</button><button class="ctl" id="advRead">读取硬件映射</button></div>
+        <pre class="change-list" id="advOutput" hidden></pre>
+      </div>
+      <div class="card">
+        <h2 id="policy-base">选择来源端口 <button class="text-action" id="policyRefresh">重新读取</button></h2>
         <div id="policyPorts"></div><p class="note" role="status" id="policyState"></p>
       </div>
       <div id="policyEditor" hidden>
-        <div class="card">
-          <h2>端口隔离 <span class="hint" id="isoSource"></span></h2>
+        <div class="card" data-with="policy-base">
+          <h2 id="policy-iso">端口隔离 <span class="hint" id="isoSource"></span></h2>
           <p class="note">选择该端口允许转发到的目标端口。仅影响这个方向，反向规则需单独设置。管理 CPU 始终保留，VLAN 限制仍然有效。</p>
           <div id="destinations"></div>
           <div class="hrow"><button class="ctl pri" id="isoApply">应用转发范围</button><button class="ctl" id="isoAll">选择全部目标</button></div>
         </div>
-        <div class="card">
-          <h2>QoS 端口优先级</h2>
+        <div class="card" data-with="policy-base">
+          <h2 id="policy-priority">QoS 端口优先级</h2>
           <div class="hrow"><label>默认优先级 <select class="in" id="qosLevel"></select></label><button id="qosApply" class="ctl pri">应用优先级</button></div>
           <p class="note">0 最低，7 最高。实际排队还取决于优先级来源和队列映射。这里不会改变全局调度方式。</p>
           <p class="note" id="qosSource"></p>
@@ -1049,8 +1158,23 @@ table.t tbody tr:hover{background:var(--s2)}
     <section class="tab" id="tab-ports">
       <div class="section-links" role="group" data-i18n-a="c_jump">
         <button type="button" data-jump="port-settings" data-i18n="pt_title">Port settings</button>
+        <button data-jump="port-batch">模板与批量配置</button>
         <button type="button" data-jump="port-counters" data-i18n="st_title">Port statistics</button>
         <button type="button" data-jump="port-energy" data-i18n="e_title">Energy Efficient Ethernet</button>
+      </div>
+      <div class="card">
+        <h2 id="port-batch">批量配置电口 <button id="bulkAll" class="text-action">全选可用端口</button></h2>
+        <p class="note">仅列出 RJ45 端口。已禁用和有待编辑内容的端口不参与批量操作。请先确认上联及聚合链路。</p>
+        <div id="bulkPorts"></div>
+        <div class="work-grid">
+          <label>使用模板<select class="in" id="bulkKind"><option value="">自定义</option><option value="pc">电脑 · 节能</option><option value="nas">NAS · 持续传输</option><option value="ap">无线 AP · 优先级 4</option><option value="wan">路由上联 · 优先级 5</option></select></label>
+          <label>协商速率<select class="in" id="bulkSpeed"><option value="">不修改</option><option value="auto">自动协商</option><option value="2g5">2.5G</option><option value="1g">1G</option><option value="100m full">100M 全双工</option></select></label>
+          <label>节能以太网 EEE<select class="in" id="bulkEee"><option value="">不修改</option><option value="on">开启</option><option value="off">关闭</option></select></label>
+          <label>MTU 上限（字节）<input class="in" id="bulkMtu" type="number" min="64" max="16383" placeholder="不修改"></label>
+          <label>端口默认优先级<select class="in" id="bulkPrio"><option value="">不修改</option></select></label>
+        </div>
+        <p class="note">模板仅填入上方选项。不会更改 VLAN、端口隔离或全局 QoS 来源。更改速率和 EEE 可能导致短暂断连。</p>
+        <div class="hrow ops-note"><button class="ctl pri" id="bulkApply">预览修改</button><span role="status" id="bulkStatus" class="note"></span></div>
       </div>
       <div class="card"><h2 id="port-settings" tabindex="-1"><span data-i18n="pt_title">Port configuration</span><span id="pdraft" role="status"></span><span class="hint" id="pstate" role="status"></span></h2>
         <div class="scrollx"><table class="t" id="ptable">
@@ -1064,6 +1188,7 @@ table.t tbody tr:hover{background:var(--s2)}
           <tbody></tbody></table></div>
       </div>
       <div class="card"><h2 data-i18n="e_title" id="port-energy" tabindex="-1">Energy Efficient Ethernet</h2>
+        <div class="hrow"><p id="ecoInfo" class="note" role="status">正在读取节能状态…</p><button class="text-action" id="ecoPlan" disabled>预览节能建议</button></div>
         <div class="scrollx"><table class="t" id="etable">
           <thead><tr><th data-i18n="c_port">Port</th><th data-i18n="e_adv">Advertised</th><th data-i18n="e_lp">Link partner</th><th data-i18n="e_active">Active</th><th data-i18n="e_enable">Enable</th></tr></thead>
           <tbody></tbody></table></div>
@@ -1078,7 +1203,12 @@ table.t tbody tr:hover{background:var(--s2)}
         <button type="button" data-jump="vlan-ingress" data-i18n="v_ingress">Ingress filtering</button>
       </div>
       <div class="card"><h2 id="vlan-overview" tabindex="-1"><span data-i18n="v_title">VLANs</span> <span class="state-chip" id="v-mgmt-summary"><span data-i18n="v_mgmt">Management VLAN</span> <b id="vmgmtcur">–</b></span></h2>
-        <div class="scrollx"><table class="t" id="vtable">
+        <div class="hrow mapbar">
+          <div class="seg" id="mapSwitch"><button type="button" class="on" aria-pressed="true">端口视图</button><button type="button" aria-pressed="false">列表</button></div>
+          <span class="note" id="mapLegend">点击端口查看成员关系。深绿为不带标签，浅绿为带标签，圆点表示默认 VLAN</span>
+        </div>
+        <div id="vmap"></div>
+        <div class="scrollx" id="vlist" hidden><table class="t" id="vtable">
           <thead><tr><th data-i18n="v_vid">VID</th><th data-i18n="c_name">Name</th><th data-i18n="v_members">Members</th><th data-i18n="v_tagged">Tagged</th><th data-i18n="v_untagged">Untagged</th><th data-i18n="v_pvid_on">PVID on</th><th></th></tr></thead>
           <tbody></tbody></table></div>
         <p class="note" id="vempty" style="display:none;margin-top:6px" data-i18n="v_empty">No VLANs configured.</p>
@@ -1147,8 +1277,12 @@ table.t tbody tr:hover{background:var(--s2)}
           <button class="ctl" id="l2refresh" data-i18n="c_refresh">Refresh</button>
           <button class="ctl action-end caution" id="l2flush" data-i18n="l2_flush">Flush learned entries</button>
         </div>
+        <details id="watchBox"><summary>位置关注 <span id="watchCount" class="hint"></span></summary>
+          <p class="note ops-note">关注记录仅存于当前浏览器。刷新地址表时按 MAC 和 VLAN 比对，聚合组按组识别。位置变化可能来自正常漫游，不会阻断设备。</p>
+          <div id="watchList"></div>
+        </details>
         <div class="scrollx"><table class="t" id="l2table">
-          <thead><tr><th data-sort="pport"><span data-i18n="c_port">Port</span><span class="arrow"></span></th><th data-sort="mac">MAC<span class="arrow"></span></th><th data-sort="vlan">VLAN<span class="arrow"></span></th><th data-sort="stat"><span data-i18n="c_type">Type</span><span class="arrow"></span></th><th></th></tr></thead>
+          <thead><tr><th data-sort="pport"><span data-i18n="c_port">Port</span><span class="arrow"></span></th><th data-sort="mac">MAC<span class="arrow"></span></th><th>设备备注 / 厂商</th><th data-sort="vlan">VLAN<span class="arrow"></span></th><th data-sort="stat"><span data-i18n="c_type">Type</span><span class="arrow"></span></th><th></th></tr></thead>
           <tbody></tbody></table></div>
         <p class="empty-readout" id="l2empty" hidden></p>
       </div>
@@ -1251,10 +1385,25 @@ table.t tbody tr:hover{background:var(--s2)}
     <section class="tab" id="tab-ops">
       <div class="section-links" role="group" aria-label="运维工具">
         <button data-jump="ops-alerts">端口告警</button>
+        <button data-jump="ops-peers">网络邻居</button>
         <button data-jump="ops-trial">配置保护</button>
         <button data-jump="ops-led">指示灯</button>
         <button data-jump="ops-snmp">SNMP</button>
+        <button data-jump="ops-report">诊断报告</button>
         <button id="goBackup" class="text-action">备份与恢复 ↗</button>
+      </div>
+      <div class="card">
+        <h2 id="ops-report">导出故障诊断报告</h2>
+        <p class="note">生成本地 JSON 文件，包含型号、版本、温度、运行时间、端口链路、错误计数和近期事件。排除 IP、MAC、设备名称、凭据、配置原文和光模块序列号。</p>
+        <div class="hrow ops-note"><button class="ctl pri" id="reportGet">生成并下载</button><span id="reportState" class="note" role="status"></span></div>
+      </div>
+      <div class="card">
+        <h2 id="ops-peers">LLDP 邻居 <button class="text-action" id="peerRefresh">刷新</button></h2>
+        <p class="note ops-note">仅显示管理 CPU 收到的 LLDP 通告。每个端口保留最近一个邻居，断链或超时后清除。未发现邻居不代表端口没有连接设备。</p>
+        <div id="peerList" class="peer-list" role="status">正在读取…</div>
+        <h3 class="ops-note">生成树保护</h3>
+        <div id="loopSummary" role="status"></div>
+        <button class="text-action" id="loopOpen">查看生成树详情 →</button>
       </div>
       <p id="opsError" class="note" role="alert" hidden>设备信息读取失败，正在重试。</p>
       <div class="card">
@@ -1287,6 +1436,12 @@ table.t tbody tr:hover{background:var(--s2)}
         <h2 id="ops-led">端口指示灯 <span class="hint" id="ledState"></span></h2>
         <div id="ledControls" hidden>
           <div class="hrow"><button class="ctl" id="ledNormal">正常显示</button><button class="ctl" id="ledDark">关闭端口灯</button></div>
+          <div id="lampCustom" hidden>
+            <p class="note">选择允许亮灯的端口。开启后仍按实际链路状态显示，设置仅本次启动有效。</p>
+            <div id="lampGrid"></div>
+            <div class="hrow"><button class="ctl pri" id="lampApply" disabled>应用灯光设置</button><button class="ctl" id="lampReset">撤销选择</button><span id="lampStatus" class="note" role="status"></span></div>
+          </div>
+          <h3>定位端口</h3>
           <p class="note ops-note">点击端口让已连接的指示灯交替亮灭 15 秒，随后自动恢复。未连接端口可能不亮。只影响端口灯，重启恢复默认。</p>
           <div id="ledPorts"></div>
         </div>
@@ -1370,6 +1525,8 @@ table.t tbody tr:hover{background:var(--s2)}
           <button class="ctl" id="cfgExport">下载已保存配置</button>
           <button class="ctl" id="cfgImport" disabled>导入备份</button>
           <input type="file" id="cfgFile" accept=".txt,.cfg,.conf" hidden>
+          <button class="ctl" id="cfgHistory">本地版本</button>
+          <button class="ctl" id="cfgCheck">检查配置</button>
           <button class="ctl" id="cfgDiff" disabled>查看差异</button>
         </div>
         <p class="note ops-note">备份可能含有密码和团体字串，请妥善保管。导入只会填入编辑器。写入闪存后，下次启动生效。</p>

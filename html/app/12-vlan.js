@@ -17,18 +17,27 @@ function rangeStr(list){
   return parts.join(", ");
 }
 var vlanRequest=0,vlanListReady=false;
-function vlanRefresh(){
-  var tb=$("vtable").tBodies[0];
+function vlanDirectory(active){
   var all=[];
   function page(start){
     return getJSON(start===1?"/vlanlist":"/vlanlist?vid="+start).then(function(d){
+      if(!active())throw Error("stale");
       all=all.concat(d.vlan||[]);
       if(!d.next){d.vlan=all;return d;}
       if(!Number.isInteger(d.next)||d.next<=start||d.next>4094)throw new Error("VLAN cursor");
       return page(d.next);
     });
   }
-  return page(1).then(function(d){
+  return page(1);
+}
+var mapRead=0;
+function vlanRefresh(){
+  var tb=$("vtable").tBodies[0],gen=++mapRead;
+  $("vmap").textContent="正在读取端口成员…";
+  return vlanDirectory(function(){return gen===mapRead}).then(function(d){
+    if(gen!==mapRead)return;
+    var mgmt=d.mgmt;
+    $("vmap").textContent="";
     var vl=d.vlan||[];
     $("vmgmtcur").textContent=d.mgmt?String(d.mgmt):t("v_mgmt_none");
     $("vempty").style.display=vl.length?"none":"";
@@ -45,7 +54,12 @@ function vlanRefresh(){
     tb.innerHTML="";
     var p=Promise.resolve();
     vl.forEach(function(v){
-      p=p.then(function(){return getJSON("/vlan.json?vid="+v.id).catch(function(){return null})}).then(function(d){
+      p=p.then(function(){
+        if(gen!==mapRead)return;
+        return getJSON("/vlan.json?vid="+v.id).catch(function(){return null});
+      }).then(function(d){
+        if(gen!==mapRead)return;
+        addMapRow(v,d,mgmt);
         var tr=tb.insertRow();
         tr.insertCell().appendChild(h("a",{href:"#vlan",text:String(v.id),onclick:function(e){
           e.preventDefault();openPane("vlan-editor");$("vchoice").value=v.id;vlanLoad();window.scrollTo(0,0);
@@ -63,13 +77,17 @@ function vlanRefresh(){
         }
         var del=tr.insertCell();
         if(v.id!==1)del.appendChild(h("button",{class:"ctl iconb",text:"✕","aria-label":t("v_del_t")+" · VLAN "+v.id,title:t("v_del_t"),onclick:function(){
-          confirmModal(t("v_del_q",{n:v.id}),t("v_del_d"),function(){
+          reviewChange(t("v_del_q",{n:v.id}),t("v_del_d"),function(){
             postCmd("vlan "+v.id+" d").then(vlanRefresh).catch(function(){});
           });
         }}));
       }).catch(function(){});
     });
     return p;
+  }).catch(function(e){
+    if(gen!==mapRead)return;
+    $("vmap").textContent="无法读取 VLAN 成员";
+    throw e;
   });
 }
 function buildVlanEdit(){
@@ -187,13 +205,20 @@ function vlanApply(){
   }
   var request=vlanRequest;
   var form=$("vlan-editor").closest(".card");
-  form.inert=true;
-  postCmds(cmds).then(vlanRefresh).then(function(){
-    if(request===vlanRequest&&Number($("vvid").value)===vid){
-      $("vchoice").value=vid;
-      if($("vchoice").value)vlanLoad();
-    }
-  }).catch(function(){}).finally(function(){form.inert=false});
+  var conflicts=[];
+  for(var n=1;n<=S.n;n++)if($("vp"+n).defaultChecked&&!segVal(n))conflicts.push(n);
+  var note="修改 VLAN "+vid+" 的端口成员及默认 VLAN。";
+  if(conflicts.length)note+="端口 "+rangeStr(conflicts)+" 的 PVID 仍为此 VLAN，移除后无标签流量可能中断。";
+  if(Number($("vmgmtcur").textContent)===vid)note+="当前为管理 VLAN。";
+  return reviewChange("应用 VLAN 配置？",note,function(){
+    form.inert=true;
+    return postCmds(cmds).then(vlanRefresh).then(function(){
+      if(request===vlanRequest&&Number($("vvid").value)===vid){
+        $("vchoice").value=vid;
+        if($("vchoice").value)vlanLoad();
+      }
+    }).catch(function(){}).finally(function(){form.inert=false});
+  },cmds);
 }
 function ingressChanges(){
   var ports=[],cmd="ingress";
@@ -222,18 +247,21 @@ function ingressReset(){
 function ingressApply(){
   var changes=ingressChanges();
   if(!changes.ports.length)return;
-  $("ingress").inert=$("ingapply").disabled=$("ingreset").disabled=true;
-  return postCmd(changes.cmd).then(function(){ingressReset();if(typeof ingressRead==="function")return ingressRead()}).catch(ingressSummary).finally(function(){
-    $("ingress").inert=false;
-  });
+  return reviewChange("修改入方向过滤？","端口 "+rangeStr(changes.ports)+" 的接收规则将改变。",function(){
+    $("ingress").inert=$("ingapply").disabled=$("ingreset").disabled=true;
+    return postCmd(changes.cmd).then(function(){ingressReset();if(typeof ingressRead==="function")return ingressRead()}).catch(ingressSummary).finally(function(){
+      $("ingress").inert=false;
+    });
+  },[changes.cmd]);
 }
 function vlanMgmt(){
   var vid=parseInt($("vvid").value,10);
   if(!vid){toast(t("v_vid_first"),"err");return;}
-  confirmModal(t("v_mgmt_q",{n:vid}),t("v_mgmt_d"),
+  reviewChange(t("v_mgmt_q",{n:vid}),t("v_mgmt_d"),
     function(){postCmd("vlan "+vid+" mgmt").then(vlanRefresh).catch(function(){})});
 }
 tabHooks.vlan={
+  leave:function(){mapRead++},
   enter:function(){needPorts(function(){buildVlanEdit();if(typeof ingressRead==="function")ingressRead();vlanRefresh().catch(function(){toast("无法读取 VLAN 列表，请重新进入页面","err")})})},
 };
 $("vchoice").addEventListener("change",vlanLoad);

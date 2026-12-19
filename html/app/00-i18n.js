@@ -101,7 +101,7 @@ stp_port_note:"边缘端口立即转发且不触发拓扑变更；自动模式�
 stp_status:"端口状态",stp_role:"角色",stp_db:"指定网桥",stp_dp:"指定端口",
 stp_dc:"指定开销",stp_oedge:"实际边缘",stp_op2p:"实际 P2P",
 stp_s0:"禁用",stp_s1:"阻塞",stp_s2:"学习",stp_s3:"转发",
-stp_r1:"根端口",stp_r2:"指定端口",stp_r3:"替代端口",stp_trip:"保护触发",
+stp_r1:"根端口",stp_r2:"指定端口",stp_r3:"替代端口",stp_trip:"保护触发",stp_loop_hold:"环路阻塞",
 stp_g_none:"无",stp_g_bpdu:"BPDU",stp_g_root:"根桥",
 stp_en_q:"启用生成树?",
 stp_en_d:"端口将从阻塞状态开始，最多需要两倍 forward delay 的时间才能进入转发状态；边缘端口立即恢复。",

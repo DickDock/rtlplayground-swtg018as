@@ -93,6 +93,7 @@ function dashSfp(){
   var box=$("dsfpcards");
   box.innerHTML="";
   S.ports.forEach(function(p){
+    if(p.isSFP)recordOptics(p);
     if(!p.isSFP||!p.sfp_vendor)return;
     /* not up: dim the DDM tiles, keep the "present" badge full strength */
     var up=p.enabled&&p.link>0;
@@ -114,6 +115,14 @@ function dashSfp(){
     }
     card.appendChild(h2card(t("d_sfp"),t("c_port")+" "+p.portNum+" · SFP+"+(p.sfp_options&0x40?" DDM":"")));
     card.appendChild(hd);card.appendChild(g);
+    var store=opticSamples[p.portNum];
+    if(store){
+      var panel=h("div",{class:"trend-grid"}),power=h("section"),heat=h("section");
+      drawTrend(power,store.list,"optics",120);
+      drawTrend(heat,store.list.map(function(r){return {at:r.at,a:r.c}}),"temp",120);
+      power.prepend(h("h3",{text:"光功率"}));heat.prepend(h("h3",{text:"模块温度"}));
+      panel.appendChild(power);panel.appendChild(heat);card.appendChild(panel);
+    }else card.appendChild(h("p",{class:"note",text:"该模块未提供数字诊断数据"}));
     box.appendChild(card);
   });
 }
@@ -173,9 +182,9 @@ function dashStatus(){
     r.className=(p.enabled&&p.link>0)?"":"pdown";
     var link=r.cells[0].firstChild;
     if(!link)link=r.cells[0].appendChild(h("button",{class:"portlink",type:"button",
-      title:t("d_edit",{n:p.portNum}),onclick:function(){editPort(p.portNum-1)}}));
+      title:"查看端口详情",onclick:function(){portDetail(p.portNum-1)}}));
     link.textContent="端口 "+portLabel(p);
-    link.setAttribute("aria-label",t("d_edit",{n:portLabel(p)}));
+    link.setAttribute("aria-label","查看端口 "+portLabel(p)+" 详情");
     r.cells[1].innerHTML=linkBadge(p);
     r.cells[2].textContent=rt?fmtPps(rt.tx):"-";
     r.cells[3].textContent=rt?fmtPps(rt.rx):"-";

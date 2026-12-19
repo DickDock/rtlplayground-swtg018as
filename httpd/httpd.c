@@ -742,6 +742,8 @@ static void run_cmd_body(__xdata uint8_t *body)
 			trial_armed = 0xa5;
 		} else if (!strcmp(body, "ops keep") && trial_armed == 0xa5 && trial_seconds) {
 			trial_seconds = trial_armed = 0;
+		} else if (strstart(body, "ops mask ") && ops_mask(body + 9)) {
+			/* Volatile LED selection, excluded from startup configuration. */
 		} else if (strstart(body, "ops led ") && body[8] && !body[9] &&
 		           ((body[8] >= '0' && body[8] <= '9') || body[8] == 'x') &&
 		           ops_led(body[8] == 'x' ? 10 : body[8] - '0')) {
@@ -1131,6 +1133,10 @@ void httpd_appcall(void)
 				send_monitor();
 			} else if (!strcmp(q, "/ops.json")) {
 				send_ops();
+#ifndef BRIDGE_LAYOUT
+			} else if (!strcmp(q, "/neighbors.json")) {
+				send_neighbors();
+#endif
 			} else if (!strcmp(q, "/policy.json")) {
 				send_policy();
 			} else if (!strcmp(q, "/information.json")) {

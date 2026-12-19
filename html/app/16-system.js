@@ -72,7 +72,7 @@ function netApply(){
   }
   cmds.push("ip "+ip+"\nnetmask "+mask+"\ngw "+gw);
   var changingIp=ip!==S.info.ip_address;
-  confirmModal(t("sy_net_q"),changingIp?t("sy_net_d",{ip:ip}):"",function(){
+  reviewChange(t("sy_net_q"),changingIp?t("sy_net_d",{ip:ip}):"",function(){
     postCmds(cmds).then(function(){
       if(changingIp)toast(t("sy_ip_changed",{ip:ip}),"ok");
       else sysLoad();
@@ -80,7 +80,7 @@ function netApply(){
   });
 }
 function dhcpUse(){
-  confirmModal(t("sy_dhcp_q"),t("sy_dhcp_d"),function(){postCmd("ip dhcp").catch(function(){})});
+  reviewChange(t("sy_dhcp_q"),t("sy_dhcp_d"),function(){postCmd("ip dhcp").catch(function(){})});
 }
 function pwApply(){
   var a=$("sy-pw1").value,b=$("sy-pw2").value;

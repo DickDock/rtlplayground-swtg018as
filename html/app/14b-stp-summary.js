@@ -51,6 +51,7 @@ function drawStpSummary(box){
     });
     var key="d_missing",tone="down";
     if(Number.isInteger(p.f)&&(p.f&STP_PF.TRIP)){key="stp_trip";tone="bad";}
+    else if(p.loop===1){key="stp_loop_hold";tone="bad";}
     else if(missing){unknown=true;}
     else if(!enabled)key="p_disabled";
     else if(!up)key="c_down";

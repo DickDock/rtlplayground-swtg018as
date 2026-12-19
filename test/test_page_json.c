@@ -15,6 +15,7 @@
 #include "machine.h"
 #include "page_impl.h"
 #include "operations.h"
+#include "rtl837x_stp.h"
 #include "snmp.h"
 #include "support.h"
 #include "hw_mock.h"
@@ -290,6 +291,25 @@ static void t_monitor_policy(void)
 	CHECK(has("\"contact\":\"Alice\"") && !has("private-key"), "SNMP secret omitted");
 	CHECK(has("\"events\":[{\"age\":\"0x0000000f\",\"port\":9"), "newest first");
 	CHECK(balanced() && slen < TCP_OUTBUF_SIZE, "bounded event log");
+	out_reset();
+	memset(peers, 'X', sizeof peers);
+	peers[0].name[0] = '"';
+	send_neighbors();
+	CHECK(balanced() && slen < TCP_OUTBUF_SIZE && has("\"remote\":\"XXXX"), "bounded full neighbor table");
+	memset(peers,0,sizeof peers);
+	out_reset();
+	send_neighbors();
+	CHECK(!strcmp(body(),"[]"),"expired peers omitted");
+	extern bool stp_enabled;
+	stp_enabled = 1;
+	stp_loop_held[0] = 1;
+	out_reset();
+	send_stp();
+	CHECK(has("\"loop\":1") && balanced() && slen < TCP_OUTBUF_SIZE, "STP loop hold exposed");
+	stp_enabled = 0;
+	out_reset();
+	send_stp();
+	CHECK(!has("\"loop\":1"), "disabled STP suppresses stale holds");
 }
 
 int main(void)

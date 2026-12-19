@@ -71,6 +71,7 @@ function pollStatus(){
     var hk=tabHooks[curTab];
     if(hk&&hk.status)hk.status();
   }).catch(function(e){
+    if(S.detail!=null&&drawer)drawer.state.textContent="状态未更新";
     linkGap=true;
     statusNote(t(S.n?"d_stale":"d_fail"),true);
     var hk=tabHooks[curTab];
@@ -117,15 +118,7 @@ function updateStrip(){
   if(down)summary.push(t("d_idle",{n:down}));
   if(off)summary.push(t("d_disabled",{n:off}));
   statusNote(summary.join(" · ")||t("d_all"));
-  if(S.detail!=null){var b=$("mbody");b.innerHTML="";b.appendChild(detailTable(S.ports[S.detail]));}
-}
-function portDetail(i){
-  if(!S.ports[i])return;
-  var edit=h("button",{class:"ctl pri",text:t("d_edit",{n:i+1}),onclick:function(){editPort(i)}});
-  modal(t("c_port")+" "+portLabel(S.ports[i]),detailTable(S.ports[i]),[
-    h("button",{class:"ctl",text:t("c_close"),onclick:closeModal}),edit
-  ]);
-  S.detail=i;
+  if(S.detail!=null)drawerStatus();
 }
 function renderInfo(){
   // Display the release only; keep the full build identifier in S.info.

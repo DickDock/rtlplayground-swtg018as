@@ -39,6 +39,7 @@ function l2Fetch(){
   l2Message="l2_loading";
   l2Summary(0);
   var request=l2Load(),gen=l2Gen;
+  loadBrands().then(function(){if(gen===l2Gen&&!l2Message)l2Render()});
   return request.then(function(all){
     if(gen!==l2Gen)return;
     l2Message="";
@@ -68,18 +69,21 @@ function l2Render(){
     else th.removeAttribute("aria-sort");
     th.querySelector(".arrow").textContent=th.dataset.sort===l2SortCol?(l2SortDir>0?" ▲":" ▼"):"";
   });
+  var watched=watchRender(l2Rows);
   var shown=0;
   rows.forEach(function(e){
     var ty=t(e.stat?"l2_static":"l2_learned");
-    var hay=(e.mac+" "+e.vlan+" "+e.where+" "+ty).toLowerCase();
+    var hay=(deviceNote(e.mac)+" "+deviceBrand(e.mac)+" "+e.mac+" "+e.vlan+" "+e.where+" "+ty).toLowerCase();
     if(f&&hay.indexOf(f)<0)return;
     shown++;
     var tr=tb.insertRow();
     tr.insertCell().textContent=e.where;
     tr.insertCell().className="mono";tr.cells[1].textContent=e.mac;
+    tr.insertCell().appendChild(deviceButton(e.mac));
     tr.insertCell().textContent=e.vlan;
     tr.insertCell().innerHTML=e.stat?badge(ty,"accent"):badge(ty);
     var dc=tr.insertCell();
+    if(watchable(e))dc.appendChild(watchButton(e,watched));
     if(e.pport!=="CPU")dc.appendChild(h("button",{class:"ctl iconb",text:"✕",title:t("l2_del_t"),"aria-label":t("l2_del_t")+" "+e.mac,onclick:function(){
       getJSON("/l2_del.json?idx="+e.idx).then(function(){
         l2Rows=l2Rows.filter(function(x){return x!==e});

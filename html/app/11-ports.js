@@ -149,16 +149,18 @@ function applyPort(i){
   }else cmds.push("port "+p.portNum+" "+spd);
   if(mtu&&mtu!==S.mtu[i])cmds.push("mtu "+p.portNum+" "+mtu);
   var btn=$("papply"+i),fields=$("prow"+i).fields,sent=fields.map(portValue);
-  btn.disabled=true;btn.textContent=t("pt_applying");
-  postCmds(cmds).then(function(){
-    // Advance only to the submitted values. New edits made in flight survive.
-    fields.forEach(function(el,j){
-      if(el===speed&&!en)return;
-      el.portBase=sent[j];
-      portDraft.call(el);
-    });
-    return loadMtu();
-  }).catch(function(){}).then(function(){btn.disabled=false;btn.textContent=t("c_apply")});
+  return reviewChange("应用端口设置？","端口 "+p.portNum+" 可能重新协商链路。",function(){
+    btn.disabled=true;btn.textContent=t("pt_applying");
+    postCmds(cmds).then(function(){
+      // Advance only to the submitted values. New edits made in flight survive.
+      fields.forEach(function(el,j){
+        if(el===speed&&!en)return;
+        el.portBase=sent[j];
+        portDraft.call(el);
+      });
+      return loadMtu();
+    }).catch(function(){}).then(function(){btn.disabled=false;btn.textContent=t("c_apply")});
+  },cmds);
 }
 
 var MIB=[
@@ -288,12 +290,13 @@ function spDots(bits){
   var b=parseInt(bits,2)||0;
   var w=h("span",{class:"spdots"});
   ["100M","1G","2.5G"].forEach(function(s,i){
-    w.appendChild(h("span",{class:(b&(4>>i))?"on":"",text:s}));
+    w.appendChild(h("span",{class:(b&(1<<i))?"on":"",text:s}));
   });
   return w;
 }
 function eeeLoad(){
   return getJSON("/eee.json").then(function(s){
+    ecoRender(s);
     var tb=$("etable").tBodies[0];tb.innerHTML="";
     byPort(s).forEach(function(p){
       var tr=tb.insertRow();
@@ -310,20 +313,25 @@ function eeeLoad(){
       var on=parseInt(p.eee,2)!==0;
       var sw=h("label",{class:"switch"},[
         h("input",{type:"checkbox","aria-label":portField(p,"e_title"),onchange:function(){
-          postCmd("eee "+(this.checked?"on":"off")+" "+p.portNum)
-            .then(function(){setTimeout(eeeLoad,300)}).catch(function(){});
+          var cmd="eee "+(this.checked?"on":"off")+" "+p.portNum;
+          this.checked=on;
+          reviewChange("修改端口 "+p.portNum+" 的节能设置？","链路可能短暂中断。",function(){
+            postCmd(cmd).then(function(){eeePoller.tick()}).catch(function(){});
+          },[cmd]);
         }}),h("i")]);
       sw.firstChild.checked=on;
       tr.insertCell().appendChild(sw);
     });
   });
 }
-var eeePoller=new Poller(function(){return eeeLoad()},4000);
+var eeePoller=new Poller(function(){return eeeLoad().catch(function(){
+  $("ecoPlan").disabled=true;$("ecoInfo").textContent="节能状态读取失败，正在重试";
+})},4000);
 tabHooks.ports={
   enter:function(){
     if(!S.n)$("pstate").textContent=t("c_loading");
     statusPoller.start();eeePoller.start();
-    needPorts(function(){buildPorts();portsMacs()});
+    needPorts(function(){buildPorts();portsMacs();bulkRender()});
   },
   leave:function(){statusPoller.stop();eeePoller.stop();l2Gen++},
   status:portsStatus,

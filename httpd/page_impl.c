@@ -777,6 +777,8 @@ void send_stp(void) __banked
 			itoa_html(3);
 		slen += strtox(outbuf + slen, ",\"f\":");
 		itoa_html(stp_pflags[i]);
+		if (stp_enabled && stp_loop_held[i])
+			slen += strtox(outbuf + slen, ",\"loop\":1");
 		slen += strtox(outbuf + slen, ",\"pc\":\"");
 		pi_u32 = stp_pcost[i]; u32hex_html();
 		slen += strtox(outbuf + slen, "\",\"prio\":");
@@ -1026,6 +1028,38 @@ extern __xdata uint32_t system_seconds;
 
 /* Never send the community string. The agent and its configuration
  * commands are absent in the smaller bridge build. */
+#ifndef BRIDGE_LAYOUT
+void send_neighbors(void) __banked
+{
+	static __xdata struct lldp_peer *peer;
+	static __xdata uint8_t i, j, comma;
+	slen = strtox(outbuf, HTTP_RESPONCE_JSON);
+	comma = 0;
+	char_to_html('[');
+	for (i = machine.min_port; i <= machine.max_port; i++) {
+		peer = &peers[i];
+		if (!peer->ttl) continue;
+		if (comma) char_to_html(',');
+		comma = 1;
+		slen += strtox(outbuf + slen, "{\"port\":");
+		itoa_html(machine.log_to_phys_port[i]);
+		slen += strtox(outbuf + slen, ",\"ttl\":");
+		itoa16_html(peer->ttl);
+		slen += strtox(outbuf + slen, ",\"mac\":\"");
+		for (j = 0; j < 6; j++) {
+			if (j) char_to_html(':');
+			byte_to_html(peer->src[j]);
+		}
+		slen += strtox(outbuf + slen, "\",\"name\":\"");
+		for (j = 0; j < 24 && peer->name[j]; j++) json_char_to_html(peer->name[j]);
+		slen += strtox(outbuf + slen, "\",\"remote\":\"");
+		for (j = 0; j < 18 && peer->remote[j]; j++) json_char_to_html(peer->remote[j]);
+		slen += strtox(outbuf + slen, "\"}");
+	}
+	char_to_html(']');
+}
+#endif
+
 void send_ops(void) __banked
 {
 	static __xdata struct port_event *ev;
@@ -1036,6 +1070,8 @@ void send_ops(void) __banked
 #ifdef MACHINE_SWTG018AS_A_V_2_0
 	slen += strtox(outbuf + slen, ",\"dark\":");
 	bool_to_html(ops.dark);
+	slen += strtox(outbuf + slen, ",\"muted\":");
+	itoa16_html(ops.muted);
 	slen += strtox(outbuf + slen, ",\"locate\":");
 	itoa_html(ops.locate);
 	slen += strtox(outbuf + slen, ",\"remaining\":");

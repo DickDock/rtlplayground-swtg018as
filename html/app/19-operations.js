@@ -18,12 +18,7 @@ function trialSync(seconds){
 $("trialStart").onclick=function(){
   if(S.dirty||cfgEdited())return toast("请先处理尚未保存的修改","err");
   confirmModal("开启 90 秒试用？","请确认已保存的启动配置能正常联网。超时会重启交换机，丢弃所有未保存的修改。",function(){
-    $("trialStart").disabled=true;
-    Promise.all([savedConfig(),getText("/cmd_log")]).then(function(r){
-      if(!r[0].trim()||!/^@\d+\n/.test(r[1])||hasConfCmd(r[1].split("\0")[0]))
-        throw Error("启动配置为空或仍有未保存的命令，请先检查配置");
-      return postCmd("ops trial",true).then(function(){opsSeq++;trialSync(90);return opsLoad()});
-    }).catch(function(e){toast(e.message,"err");opsLoad()});
+    beginTrial().then(opsLoad).catch(function(e){toast(e.message,"err");opsLoad()});
   });
 };
 $("trialKeep").onclick=function(){
@@ -57,7 +52,12 @@ function opsEvents(events){
   $("slowCount").textContent=slow;$("eventTotal").textContent=events.length;
   navCount("ops",lost+slow);
 }
-function ledSet(m){postCmd("ops led "+m,true).then(opsLoad,opsLoad)}
+function ledSet(m){
+  postCmd("ops led "+m,true).then(function(){
+    if(m===0||m==="x")lampDraft=null;
+    return opsLoad();
+  },opsLoad);
+}
 $("ledNormal").onclick=function(){ledSet(0)};
 $("ledDark").onclick=function(){ledSet("x")};
 function renderLed(d){
@@ -65,7 +65,9 @@ function renderLed(d){
   $("ledState").textContent=d.dark==null?"当前机型不支持":d.locate?"正在定位端口 "+d.locate+" · 剩余 "+d.remaining+" 秒":d.dark?"端口灯已关闭":"正常显示";
   if(d.dark==null)return;
   $("ledDark").disabled=!!d.dark&&!d.locate;
-  $("ledNormal").disabled=!d.dark&&!d.locate;
+  $("ledNormal").disabled=!d.dark&&!d.muted&&!d.locate;
+  if(d.muted&&!d.dark&&!d.locate)$("ledState").textContent="部分端口已关闭灯光";
+  lampRender(d.muted);
   var box=$("ledPorts");
   if(!box.children.length)for(let i=1;i<=9;i++)
     box.appendChild(h("button",{class:"ctl",text:"端口 "+i,onclick:function(){ledSet(i)}}));
@@ -118,11 +120,12 @@ function opsLoad(){
     $("opsError").hidden=true;
     trialSync(d.trial);renderLed(d);renderSnmp(d);opsEvents(d.events);
     $("opsTime").textContent=new Date().toLocaleTimeString()+" 更新";
+    if(curTab==="ops"&&!$("ops-peers").closest(".card").hidden)return peerLoad();
   }).catch(function(){if(seq===opsSeq)$("opsError").hidden=false});
 }
 var opsPoll=new Poller(opsLoad,5000);
 tabHooks.ops={enter:function(){opsPoll.start()},leave:function(){
-  opsPoll.stop();opsSeq++;snmpBase=null;$("snmpCommunity").value="";
+  opsPoll.stop();opsSeq++;peerSeq++;snmpBase=null;$("snmpCommunity").value="";
 }};
 $("opsRefresh").onclick=opsLoad;
 $("goBackup").onclick=function(){showTab("system");openPane("system-config");window.scrollTo(0,0)};
@@ -155,9 +158,12 @@ function checkBackup(raw){
   });
   return s;
 }
-function reviewBackup(s,load){
+function reviewBackup(s,load,version){
   var before=$("cfgedit").value;
   return savedConfig().then(function(base){
+    if(version){
+      try{s=restoreVersion(s,base)}catch(e){toast(e.message,"err");return}
+    }
     var diff=configDiff(base,s),buttons=[h("button",{class:"ctl",text:"关闭",onclick:closeModal})];
     if(load)buttons.push(h("button",{class:"ctl pri",text:"载入编辑器",onclick:function(){
       closeModal();

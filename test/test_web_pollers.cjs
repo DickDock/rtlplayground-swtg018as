@@ -68,6 +68,7 @@ class Element{
     this.classList={add:v=>change(v,true),remove:v=>change(v,false),contains:v=>classes.has(v),
       toggle:(v,on)=>change(v,on==null?!classes.has(v):on)};
   }
+  prepend(el){this.children.unshift(el);el.parentNode=this}
   appendChild(el){this.children.push(el);el.parentNode=this;return el}
   set textContent(v){this._text=String(v);this.children=[]}
   get textContent(){return this._text+this.children.map(e=>e.textContent).join("")}
@@ -265,7 +266,7 @@ test("页面切换: dash → ports → vlan 共享轮询不叠加",async()=>{
   const {ctx,clock}=harness({
     eeePoller:{start(){},stop(){}},
     pollInfo:()=>Promise.resolve(),needPorts:fn=>fn(),
-    buildPorts(){},portsMacs(){},buildVlanEdit(){},vlanRefresh:()=>Promise.resolve({vlan:[]}),
+    buildPorts(){},portsMacs(){},bulkRender(){},buildVlanEdit(){},vlanRefresh:()=>Promise.resolve({vlan:[]}),
   },[...CORE,"04-status.js","10-dash.js","11-ports.js","12-vlan.js"]);
   ctx.needPorts=fn=>fn();
   ctx.l2Gen=0;
@@ -462,7 +463,7 @@ function dashSfpVals(ctx,el){
     .map(e=>e.children[0].textContent);
 }
 test("SFP: dashboard 中 DDM 读取失败显示不可用",()=>{
-  const {ctx,el}=harness({},[...CORE,"03-sfp.js","10-dash.js"]);
+  const {ctx,el}=harness({},[...CORE,"03-sfp.js","10-dash.js","20-trends.js"]);
   ctx.S.ports=[sfpPort({sfp_temp:"0x",sfp_vcc:"0x",sfp_txpower:"0x",sfp_rxpower:"0x"})];
   assert.deepEqual(dashSfpVals(ctx,el),["-","-","-","-"]);
 });
@@ -481,7 +482,7 @@ test("SFP: 缺少可选 calibration 的旧字段仍支持真实零值",()=>{
   assert.equal(rows.find(r=>r[0]===ctx.t("p_txpower"))[1],"0.000 mW / -40.00 dBm");
 });
 test("SFP: enabled 仅代表 admin，metadata 未 ready 不冒充 module present",()=>{
-  const {ctx,el}=harness({},[...CORE,"03-sfp.js","10-dash.js"]);
+  const {ctx,el}=harness({},[...CORE,"03-sfp.js","10-dash.js","20-trends.js"]);
   const p={portNum:9,isSFP:true,enabled:1,link:0,txG:"0x0",txB:"0x0",rxG:"0x0",rxB:"0x0",sfp_los:1};
   const rows=ctx.portRows(p);
   assert.equal(rows.find(r=>r[0]===ctx.t("p_state"))[1],ctx.t("c_down"));
@@ -492,7 +493,7 @@ test("SFP: enabled 仅代表 admin，metadata 未 ready 不冒充 module present
   ctx.S.ports=[p];ctx.dashSfp();assert.equal(el("dsfpcards").children.length,0);
 });
 test("SFP: vendor 有而 options 缺失不读取 DDM",()=>{
-  const {ctx,el}=harness({},[...CORE,"03-sfp.js","10-dash.js"]);
+  const {ctx,el}=harness({},[...CORE,"03-sfp.js","10-dash.js","20-trends.js"]);
   const p=sfpPort({sfp_options:undefined});
   assert.equal(ctx.portRows(p).some(r=>r[0]==="p_temp"),false);
   ctx.S.ports=[p];assert.equal(dashSfpVals(ctx,el).length,0);
@@ -773,7 +774,7 @@ test("Dashboard: panel shows the actual socket type, port number and data state"
 test("Ports: draft and applied states stay distinct, including edits made during Apply",async()=>{
   const request=deferred();
   const {ctx,el,document}=harness({getJSON:async()=>[{portNum:1,mtu:"05dc"}],
-    postCmds:()=>request.promise},[...CORE,"11-ports.js"]);
+    reviewChange:(title,detail,apply)=>apply(),postCmds:()=>request.promise},[...CORE,"11-ports.js"]);
   const tb=document.createElement("tbody");tb.rows=tb.children;
   tb.insertRow=()=>{
     const tr=tb.appendChild(document.createElement("tr"));tr.cells=tr.children;
@@ -854,6 +855,7 @@ test("Link events: only keeps the newest twelve",()=>{
 test("VLAN: encode membership, only assign new PVIDs and reject a duplicate ID",async()=>{
   let commands,warning;
   const {ctx,el}=harness({
+    reviewChange:(title,detail,apply)=>apply(),
     segVal:p=>[0,1,2,1,0][p],
     toast:msg=>{warning=msg},
     postCmds:async list=>{commands=Array.from(list)},
@@ -879,7 +881,7 @@ test("VLAN: encode membership, only assign new PVIDs and reject a duplicate ID",
 
 test("Ingress: submit selected ports only, preserve failed edits and clear successful ones",async()=>{
   const sent=[];
-  const {ctx,el}=harness({postCmd:async cmd=>{
+  const {ctx,el}=harness({reviewChange:(title,detail,apply)=>apply(),postCmd:async cmd=>{
     sent.push(cmd);
     if(sent.length===1)throw new Error("offline");
   }},[...CORE,"12-vlan.js"]);
@@ -984,4 +986,152 @@ test("Operations: trial banner prevents saving until confirmed",()=>{
   assert.equal(el("trialBar").hidden,true);
   assert.equal(el("saveBtn").disabled,false);
   assert.equal(clock.timers.size,0);
+});
+
+test("Trends: select physical port, avoid partial totals and reset on uptime rollback",()=>{
+  const {ctx}=harness({},[...CORE,"20-trends.js"]);
+  const rows=[{portNum:3,link:6,rx:0,tx:5},{portNum:2,link:3,rx:12,tx:4},{portNum:1,link:0}];
+  ctx.recordTraffic(rows,80);
+  const sample=ctx.trafficSamples[0];
+  assert.equal(ctx.trafficPoint(sample,2).a,12);
+  assert.equal(ctx.trafficPoint(sample,0).b,9);
+  delete rows[1].rx;
+  assert.equal(ctx.trafficPoint(sample,0).a,undefined);
+  ctx.recordTemp({chip_temp:"63.4 C"});
+  ctx.recordTraffic(rows,1);
+  assert.equal(ctx.trafficSamples.length,1);
+  assert.equal(ctx.tempSamples.length,0);
+  const list=[];
+  for(let i=0;i<600;i++)ctx.remember(list,{at:i*3000});
+  assert.equal(list.length,301);
+  assert.equal(ctx.trendSlice(list,120,599*3000).length,41);
+});
+test("Trends: missing optical power is a gap and replacement modules start fresh",()=>{
+  const {ctx}=harness({},[...sfpFiles,"20-trends.js"]);
+  ctx.recordOptics(sfpPort({sfp_rxpower:"0x2710",sfp_temp:"0x2800"}));
+  const first=ctx.opticSamples[9].list[0];
+  assert.equal(first.a,0);assert.equal(first.b,null);assert.equal(first.c,40);
+  ctx.recordOptics(sfpPort({sfp_serial:"other",sfp_rxpower:"0x"}));
+  assert.equal(ctx.opticSamples[9].list.length,1);
+  assert.equal(ctx.opticSamples[9].list[0].a,null);
+  ctx.recordOptics(sfpPort({sfp_vendor:""}));
+  assert.equal(ctx.opticSamples[9],undefined);
+});
+test("Devices: offline lookup, private MACs, notes and VLAN bits",()=>{
+  const store=new Map();
+  const {ctx}=harness({localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}},
+    [...CORE,"20-trends.js","21-devices.js"]);
+  ctx.brandTable=ctx.parseBrands(fs.readFileSync(path.join(appDir,"../oui.txt"),"utf8"));
+  assert.equal(ctx.deviceBrand("00:11:32:00:01:02"),"群晖");
+  assert.equal(ctx.deviceBrand("02:11:32:00:01:02"),"本地管理地址");
+  assert.equal(ctx.deviceBrand("01:00:5e:00:01:02"),"组播地址");
+  ctx.localWrite("note:001132000102","客厅");
+  assert.equal(ctx.deviceNote("00-11-32-00-01-02"),"客厅");
+  const d={members:"0x20108",pvid:"0x80"};
+  assert.equal(ctx.memberMode(d,7).pvid,true);
+  assert.equal(ctx.memberMode(d,8).role,2);
+  assert.equal(ctx.memberMode(d,0).role,0);
+  assert.equal(ctx.memberMode({members:"0x",pvid:"0x0"},0),null);
+  assert.equal(ctx.memberMode({members:"0x20188",pvid:"0x80"},7).role,1);
+});
+test("Port drawer: exact high and low MIB halves and truncated reply",()=>{
+  const {ctx}=harness({},[...CORE,"11-ports.js","22-drawer.js"]);
+  const words=Array(55).fill("0x0");
+  words[8]="0x400000005";words[15]="0x200000001";words[36]="0x300000006";
+  assert.deepEqual(Array.from(ctx.diagnosticCounts(words)),[1n,2n,3n,4n]);
+  assert.throws(()=>ctx.diagnosticCounts(words.slice(0,54)));
+  words[8]="0x";assert.throws(()=>ctx.diagnosticCounts(words));
+});
+
+const safetyFiles=[...opsFiles,"23-safety.js"];
+test("Trial: pending edits, cancelled dialogs and missing acknowledgements stop changes",async()=>{
+  const sent=[];
+  const {ctx}=harness({
+    cfgEdited:()=>false,savedConfig:async()=>"ip dhcp\n",getText:async()=>"@3\nport 1 off\n",
+    postCmd:async line=>sent.push(line),opsLoad:async()=>{}
+  },safetyFiles);
+  await assert.rejects(ctx.beginTrial(),/未保存/);
+  ctx.getText=async()=>"@3\n";
+  await ctx.beginTrial(()=>false);
+  assert.deepEqual(sent,[]);
+  ctx.postCmd=async()=>{throw Error("timeout")};
+  await assert.rejects(ctx.beginTrial(),/未能确认/);
+  assert.equal(ctx.arming,false);
+  ctx.postCmd=async line=>sent.push(line);
+  await ctx.beginTrial();
+  assert.deepEqual(sent,["ops trial"]);
+  await assert.rejects(ctx.beginTrial(),/试用已开启/);
+});
+test("Audit: final membership, blocked management path and ingress rules",()=>{
+  const {ctx}=harness({},safetyFiles);
+  const cfg="vlan 20 Office 2 3t\nvlan 20 mgmt\nport 2 off\nisolate 3 4\npvid 1 20\ningress 1t\n";
+  const warnings=ctx.auditConfig(cfg,9).join("/");
+  for(const phrase of ["管理 CPU","未加入","管理 VLAN","无标签"])assert.ok(warnings.includes(phrase));
+  assert.equal(ctx.auditConfig(cfg+"pvid 1 1\ningress a\nisolate 3 off\n",9).length,0);
+  assert.doesNotMatch(ctx.auditConfig("passwd secretA\nsnmp community secretB\nunknown secretC",9).join(" "),/secret/);
+});
+test("Batch and QoS: only selected changes and validated command fields",()=>{
+  const {ctx}=harness({},[...CORE,"02-config.js","24-batch.js"]);
+  const list=ctx.bulkCommands([1,3],"","off","9000","0");
+  assert.deepEqual(Array.from(list),["mtu 1 9000","qos port 1 0","eee off 1","mtu 3 9000","qos port 3 0","eee off 3"]);
+  assert.throws(()=>ctx.bulkCommands([1],"","","0",""));
+  assert.throws(()=>ctx.bulkCommands([1],"auto\nport 2 off","","",""));
+  assert.throws(()=>ctx.qosRule("dscp",64,1));
+  assert.throws(()=>ctx.qosRule("sched",2,"weight",1,0));
+  for(const cmd of [ctx.qosRule("dscp",63,7),ctx.qosRule("1p",4,2),ctx.qosRule("queue",2,1),
+    ctx.qosRule("trust",0,"1p"),ctx.qosRule("sched",1,"strict",3),ctx.qosRule("sched",7,"weight",9,127)])
+    assert.ok(ctx.isConfCmd(cmd),cmd);
+});
+test("Local history: omit both credentials and carry forward only current values",()=>{
+  const {ctx}=harness({},[...opsFiles,"25-history.js"]);
+  const v=ctx.splitVersion(" passwd first key\nsnmp  community older\nip dhcp\n");
+  assert.equal(v.body,"ip dhcp");
+  const active="passwd fresh key\nsnmp community new\n";
+  assert.equal(ctx.restoreVersion(v.body,active),active+"ip dhcp\n");
+  assert.throws(()=>ctx.restoreVersion("passwd injected\nip dhcp",active));
+  assert.throws(()=>ctx.restoreVersion("reboot",active));
+});
+test("Diagnostics: omit private fields even when new fields are added",()=>{
+  const {ctx}=harness({Date},[...CORE,"25-history.js"]);
+  const hidden={name:"secret",ip_address:"secret",mac_address:"secret",serial:"secret",contact:"secret"};
+  const report=ctx.reportData(hidden,[{...hidden,portNum:1,rxB:"0x02",txB:"0x03"}],
+    {...hidden,events:[{...hidden,age:"0x0a"}]},{...hidden,uptime:"0xff"});
+  assert.equal(report.events[0].ageSeconds,10);
+  assert.equal(report.ports[0].rxErrors,"2");
+  assert.doesNotMatch(JSON.stringify(report),/secret/);
+});
+
+const hardwareFiles=[...CORE,"26-hardware.js"];
+test("Hardware: LED mask is physical port order, location does not change it",()=>{
+  const {ctx}=harness({},hardwareFiles);
+  assert.equal(ctx.lampBits(0),"000000000");
+  assert.equal(ctx.lampBits(258),"010000001");
+  assert.equal(ctx.lampBits(511),"111111111");
+});
+test("Hardware: STP distinguishes ordinary blocking, loop hold and BPDU guard",()=>{
+  const {ctx}=harness({STP_PF:{TRIP:128}},hardwareFiles);
+  const ports=[{p:1,st:1,f:1},{lag:2,st:1,f:1,loop:1},{p:8,f:128}];
+  assert.doesNotMatch(ctx.protectionText({on:0,ports}),/聚合组/);
+  const summary=ctx.protectionText({on:1,ports});
+  assert.doesNotMatch(summary,/端口 1/);
+  assert.match(summary,/聚合组 2 .*环路/);
+  assert.match(summary,/端口 8 .*BPDU/);
+});
+test("Hardware: EEE uses the negotiated speed and excludes down, active and missing data",()=>{
+  const {ctx}=harness({},hardwareFiles);
+  const ports=[6,3,2,0,6,6,6,6,6].map((link,i)=>({link,portNum:i+1,enabled:i!==6,isSFP:i===8}));
+  const data=["100","010","001","111","001","0x0","100","111","111"].map((eee_lp,i)=>({eee_lp,portNum:i+1,active:i===7?1:0,eee:"000"}));
+  assert.deepEqual(Array.from(ctx.ecoCandidates(data,ports)),[1,2,3]);
+  data[0].eee="111";
+  assert.deepEqual(Array.from(ctx.ecoCandidates(data,ports)),[2,3]);
+});
+test("Hardware: watch only learned unicast addresses and separate VLANs",()=>{
+  const {ctx}=harness({},hardwareFiles);
+  const device={mac:"02:00:00:00:00:01",vlan:1,pport:3,where:"LAG1"};
+  assert.ok(ctx.watchable(device));
+  assert.ok(!ctx.watchable({...device,mac:"01:80:c2:00:00:0e"}));
+  assert.ok(!ctx.watchable({...device,stat:true}));
+  assert.ok(!ctx.watchable({...device,pport:"CPU"}));
+  assert.notEqual(ctx.watchId(device),ctx.watchId({...device,vlan:10}));
+  assert.equal(ctx.watchId(device),ctx.watchId({...device,pport:4}));
 });

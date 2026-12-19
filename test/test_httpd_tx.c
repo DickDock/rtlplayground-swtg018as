@@ -173,6 +173,8 @@ bool strstart_x(const uint8_t *a, const uint8_t *b) { return strstart(a, b); }
 
 bool send_counters(uint8_t phys_port) { (void)phys_port; return false; }
 void send_ops(void) { }
+void send_neighbors(void) { }
+bool ops_mask(const uint8_t *bits) { return false; }
 bool ops_led(uint8_t mode) { return mode <= 10; }
 void send_monitor(void) { }
 void send_policy(void) { }

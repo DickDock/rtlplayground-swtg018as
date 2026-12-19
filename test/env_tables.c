@@ -167,6 +167,8 @@ uint32_t loop_ticks;
 #include "operations.h"
 #include "snmp.h"
 struct ops_state ops;
+struct lldp_peer peers[9];
+uint8_t stp_loop_held[STP_ENTITIES];
 struct snmp_state snmp_state;
 uint32_t system_seconds;
 uint8_t trial_seconds;

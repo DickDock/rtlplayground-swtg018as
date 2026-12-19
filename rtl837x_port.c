@@ -783,7 +783,7 @@ void port_eee_status_all(void) __banked
 }
 
 /*
- * Enable RLDP, Realtek's version of LLDP
+ * Configure the Realtek loop detection timer (independent of LLDP)
  */
 void port_rldp_on(__xdata uint16_t p_ms)
 {
