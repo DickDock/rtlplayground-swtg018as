@@ -102,7 +102,18 @@ uip_ipaddr_t uip_hostaddr, uip_draddr, uip_netmask;
 struct uip_eth_addr uip_ethaddr = { .addr = { 0x02, 0x11, 0x22, 0x33, 0x44, 0x55 } };
 
 /* ---- leaf calls into subsystems not under test ---- */
-void     flash_read_bulk(uint8_t *dst) { (void)dst; }
+unsigned config_mock_len, flash_reads;
+void flash_read_bulk(uint8_t *dst)
+{
+	flash_reads++;
+	for (unsigned i = 0; i < flash_region.len; i++)
+		dst[i] = flash_region.addr + i - CONFIG_START < config_mock_len ? 'a' : 0;
+	while (flash_region.len > 4) {
+		flash_region.addr += 4;
+		flash_region.len -= 4;
+	}
+	flash_region.addr += 4;
+}
 const char *get_flash_size_str(void) { return "2M"; }
 uint8_t  sfp_read_reg(uint8_t slot, uint8_t reg) { (void)slot; (void)reg; return 0; }
 bool     gpio_pin_test(uint8_t pin) { (void)pin; return false; }

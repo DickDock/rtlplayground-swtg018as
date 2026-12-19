@@ -125,3 +125,9 @@ of the upper half of staging no longer determines image length.
   placement and the 16KB HOME budget.
 - CI `firmware.yml`: reports the free bytes of all ten banks and the
   stack headroom (minimum 150 bytes) per machine.
+
+## Flash failure handling
+
+A full image reserves one byte for the configuration terminator and two for CRC. The build accepts at most 4093 bytes of configuration text. The legacy OEM packer rejects full images.
+
+If the write-enable latch fails to set, the driver restores MMIO and rejects the operation. A persistent BUSY signal or a failure after replacing active code requires a different response. The CPU stays in HOME and emits a serial diagnostic. Automatic restart is unsafe. This protection cannot recover an interrupted in-place installation.

@@ -70,11 +70,10 @@ make MACHINE=<device>
 - 端口数据包统计的详细信息
 - 通过 Web 界面将配置保存到 Flash
 - 通过 Web 升级固件
-- 可从原厂 Web 界面以固件升级方式安装
 
 <img width="1673" height="977" alt="GUI" src="doc/images/gui.png" />
 
-虽然该固件相比原厂网管固件已有长足改进,但仍缺少对专有环路防护协议以及 DHCP 的支持。生成树(Spanning Tree)功能可用(参见 doc/stp.md),但它是一个简化实现 — 在你通过网络管理的交换机上启用它之前,请先阅读该文档。如果你需要这些功能,请不要在网管型设备上安装本固件。无论如何,强烈不建议安装,除非你至少能够通过 SOIC 夹具(与 BIOS 备份所用相同)对原始 Flash 内容做好备份,并且在出问题时能重新刷回该固件。为此并不需要焊接技能。
+固件支持 DHCP 客户端，不提供 DHCP 服务器和原厂专有环路防护协议。生成树(Spanning Tree)功能可用(参见 doc/stp.md),但它是一个简化实现 — 在你通过网络管理的交换机上启用它之前,请先阅读该文档。如果你需要这些功能,请不要在网管型设备上安装本固件。无论如何,强烈不建议安装,除非你至少能够通过 SOIC 夹具(与 BIOS 备份所用相同)对原始 Flash 内容做好备份,并且在出问题时能重新刷回该固件。为此并不需要焊接技能。
 
 本固件支持以下配置设备的全部硬件功能:
 - 4 个 2.5GBit 端口 + 2 个 SFP+ 端口
@@ -160,42 +159,9 @@ rtlplayground-v0.1.0+12c98ba~-LIANGUO_ZX_SWTGW215AS.bin
 > [!CAUTION]
 > 该镜像既可以直接烧写到芯片,也可以通过 RTLPlayground 的固件更新/升级界面刷入
 
-## (2) 为带管理功能的 OEM 在用设备编译(Web 升级)
+## (2) OEM 安装
 
-网管型交换机可以使用一个专用的升级镜像,从原有的原厂固件进行更新。你首先需要构建用于直接烧写芯片的固件:见下文 (1)
-
-然后
-
-```
-cd installer
-make 
-```
-镜像位置为  `RTLPlayground/installer/output/rtlplayground_oem_upgrade.bin`
-
-> [!CAUTION]
-> 该镜像只能用于原厂 OEM 固件 Web 界面的固件升级。
-> 如果你已经在运行 RTLPlayground 固件,则不需要这个镜像。
-> 除非你退回原厂 OEM 固件,否则这个专用镜像只会刷写一次。之后升级 RTLPlayground 只需按照 (1) 操作
-
-编译控制台输出示例
-
-```
-RTLPlayground/installer$ make
-mkdir -p output
-gcc updatebuilder.c -o output/updatebuilder
-sdas8051 -plosgff -o output/crtstart.rel crtstart.asm
-sdcc -mmcs51 --code-loc 0x1000 -o output/installer.rel -c installer.c
-sdcc -mmcs51 -Wl-bHOME=0x1100 -Wl-r -o output/rtlinstaller.ihx output/crtstart.rel output/installer.rel
-./output/updatebuilder -i output/rtlinstaller.ihx -o output/rtlplayground_oem_upgrade.bin ../output/rtlplayground.bin
-Input file size: 524288
-Bytes read: 524288
-EOF
-Payload sum 1 is: 0x25100
-Payload sum 2 is: 0x25100
-Payload sum with header is: 0x264ec
-Payload sum is: 0xf8fe94
-Header checksum is: 0x5a1
-```
+旧安装器只复制 480 KiB，已阻止打包 1 MiB 镜像。请勿向原厂固件上传普通镜像或旧的 OEM 安装包。512 KiB 布局也不能保证原厂引导程序和板型兼容。
 
 ## (3) 用 Ghidra 进行沙盒研究(可选)
 
@@ -203,14 +169,13 @@ Header checksum is: 0x5a1
 
 ## (4) 通过 Web 界面安装(软件方式)
 
-网管型交换机(OEM 固件或 RTLPlayground 固件)可以通过 Web 界面升级。
+已经运行兼容版本 RTLPlayground 的交换机可以通过 Web 界面升级。
 非网管型交换机无法用这种方式刷写(见 5)。
 
 进入 “Firmware update” 标签页,选择正确的文件。
 
 > [!IMPORTANT]
 > 如果你的设备已经在运行 RTLPlayground,必须上传二进制文件 /RTLPlayground/output/rtlplayground_Version_Machine.bin
-> 如果你的设备是 OEM,必须上传二进制文件 /RTLPlayground/installer/outputrtlplayground_oem_upgrade.bin
 
 > [!CAUTION]
 > 烧写之前,请再次确认你的设备与所选机型一致。
@@ -360,6 +325,8 @@ nano config.txt
 <img width="1673" height="978" alt="ADVANCED SETTINGS" src="doc/images/advanced_settings.png" />
 
 ```
+ip dhcp                 = 启用 DHCP 客户端
+history clear           = 清空命令历史。历史覆盖后，请先核对并手工保存完整启动配置
 ip xxx.xxx.xxx.xxx      = IP address of the switch
 gw yyy.yyy.yyy.yyy      = IP address of the gateway
 netmask zzz.zzz.zzz.zzz = Network mask of the switch 

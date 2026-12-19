@@ -56,36 +56,8 @@ struct l2mc_table_entry {
 static __xdata struct l2mc_table_entry entry;
 #endif
 
-struct igmp_pkt {
-	uint8_t ipv4mc_addr[6];
-	uint8_t src_addr[6];
-	struct rtl_tag rtl_tag;
-	uint16_t ipv4_tag;
-	uint8_t hlen;
-	uint8_t dscp;
-	uint16_t len;
-	uint16_t id;
-	uint16_t flags;
-	uint8_t ttl;
-	uint8_t protocol;
-	uint16_t checksum;
-	uint8_t src_ip[4];
-	uint8_t dst_ip[4];
-	uint8_t ip_opt;
-	uint8_t ip_len;
-	uint16_t ra;
-	uint8_t igmp_type;
-	uint8_t igmp_res1;
-	uint16_t igmp_checksum;
-	uint16_t igmp_res2;
-	uint16_t igmp_records;
-	uint8_t igmp_rtype;
-	uint8_t igmp_auxlen;
-	uint16_t igmp_nsrc;
-	uint8_t mc_ip[4];
-};
-#define IGMP_I ((__xdata struct igmp_pkt *)&uip_buf[0])
-
+// RTL source port is in the low nibble of the last tag byte.
+#define IGMP_PORT (uip_buf[12 + RTL_TAG_SIZE - 1] & 0x0f)
 
 void igmp_setup(void) __banked
 {
@@ -203,37 +175,14 @@ void entry_to_l2mc(void)
 #endif
 
 
-void igmp_packet_handler(void) __banked
+static void update_group(__xdata uint8_t *record)
 {
-	// By default we do not send anything out
-	uip_len = 0;
-
-#ifdef DEBUG
-	print_string("\nIPv4 MC packet:\n");
-	for (uint8_t i = 0; i < 80; i++) {
-		print_byte(uip_buf[i]);
-		write_char(' ');
-	}
-	write_char('\n');
-#endif
-	if (IGMP_I->protocol != 2)
-		return;
-#ifdef DEBUG
-	print_string("Found IGMP, type: "); print_byte(IGMP_I->igmp_type); write_char('\n');
-#endif
-	// We react to IGMPv1/v2 and v3 membership reports
-	if (!(IGMP_I->igmp_type == 0x12 || IGMP_I->igmp_type == 0x16 || IGMP_I->igmp_type == 0x22))
-		return;
-#ifdef DEBUG
-	print_string("IGMP membership report, type "); print_byte(IGMP_I->igmp_rtype); write_char('\n');
-#endif
-
 #ifdef IPMC_USES_L3MC
 	memset((__xdata uint8_t *)&entry, 0, sizeof(struct ipmc_table_entry));
 	// For IPv4 MC, the Source-IP is 0.0.0.0
 	entry.sip[0] = 0x00; entry.sip[1] = 0x00; entry.sip[2] = 0x00; entry.sip[3] = 0x00;
 	// For IPv4 MC, the Destination-IP is the IPv4 MC address
-	entry.dip[0] = IGMP_I->mc_ip[0]; entry.dip[1] = IGMP_I->mc_ip[1]; entry.dip[2] = IGMP_I->mc_ip[2]; entry.dip[3] = IGMP_I->mc_ip[3];
+	entry.dip[0] = record[4]; entry.dip[1] = record[5]; entry.dip[2] = record[6]; entry.dip[3] = record[7];
 	entry_to_l3mc();
 #else
 	/* The L2 Multicast MAC for IP-Multicast is 01:00:5e:xx:yy:zz, where
@@ -243,9 +192,9 @@ void igmp_packet_handler(void) __banked
 	 */
 	memset((__xdata uint8_t *)&entry, 0, sizeof(struct l2mc_table_entry));
 	entry.mac[0] = 0x01; entry.mac[1] = 0x00; entry.mac[2] = 0x5e;
-	entry.mac[3] = IGMP_I->mc_ip[1] & 0x7f; entry.mac[4] = IGMP_I->mc_ip[2]; entry.mac[5] = IGMP_I->mc_ip[3];
+	entry.mac[3] = record[5] & 0x7f; entry.mac[4] = record[6]; entry.mac[5] = record[7];
 	entry.vlan = 1; //TODO: Get this out of the packet and compare with VLAN table!
-	entry_to_ipmc();
+	entry_to_l2mc();
 #endif
 	// Wait for any pending Table operations to end
 	do {
@@ -291,7 +240,7 @@ void igmp_packet_handler(void) __banked
 	print_sfr_data();
 #endif
 	idx = ((sfr_data[2] & 0xf) << 8) | sfr_data[3];
-	if (IGMP_I->igmp_rtype == 0x4) {// Join group
+	if (record[0] == 0x4) {// Join group
 		if (sfr_data[2] & 0x10) {
 			print_string("\nIGMP-Entry FOUND\n");
 			reg_read_m(RTL837x_L2_DATA_OUT_B);
@@ -300,9 +249,9 @@ void igmp_packet_handler(void) __banked
 			entry.pmask |= ((uint16_t)sfr_data[3]) << 2;
 		}
 		// Update (found) entry with portmask from trapped Packet
-		entry.pmask |= ((uint16_t)1) << ((IGMP_I->rtl_tag.pmask >> 8) & 0x0f);  // Swap bytes from network order, only 4 LSB count
+		entry.pmask |= ((uint16_t)1) << IGMP_PORT;  // Swap bytes from network order, only 4 LSB count
 //		print_string("\nPort-Mask: "); print_short(entry.pmask); write_char('\n');
-	} else if (IGMP_I->igmp_rtype == 0x3){  // Leave group
+	} else if (record[0] == 0x3){  // Leave group
 		if (sfr_data[2] & 0x10) {
 			print_string("\nIGMP_Entry FOUND\n");
 			reg_read_m(RTL837x_L2_DATA_OUT_B);
@@ -317,13 +266,13 @@ void igmp_packet_handler(void) __banked
 			write_char('\n');
 #endif
 			// Remove portmask of IGMP packet from entry
-			entry.pmask &= ~(((uint16_t)1) << ((IGMP_I->rtl_tag.pmask >> 8) & 0x0f));  // Swap bytes from network order, only 4 LSB count
+			entry.pmask &= ~(((uint16_t)1) << IGMP_PORT);  // Swap bytes from network order, only 4 LSB count
 //			print_string("\nPort-Mask: "); print_short(entry.pmask); write_char('\n');
 		} else {
 			print_string("IGMP Entry already deleted\n");
 			return;
 		}
-		if (!entry.pmask && idx) { // No more ports in that group and an actual entry?
+		if (!entry.pmask) { // The lookup hit bit also validates index zero.
 			// Delete Entry
 			reg_read_m(RTL837x_TBL_DATA_0);
 			sfr_data[1] |= 0x04;	// Clear entry
@@ -346,7 +295,7 @@ void igmp_packet_handler(void) __banked
 #ifdef IPMC_USES_L3MC
 	entry_to_l3mc();
 #else
-	entry_to_ipmc();
+	entry_to_l2mc();
 #endif
 	reg_read_m(RTL837x_TBL_DATA_0);
 #ifdef DEBUG
@@ -377,4 +326,14 @@ void igmp_packet_handler(void) __banked
 	reg_read_m(RTL837x_TBL_DATA_0);
 	print_sfr_data();
 #endif
+}
+
+#include "igmp_records.h"
+
+void igmp_packet_handler(void) __banked
+{
+	uint16_t len = uip_len;
+	uip_len = 0;
+	if (len <= UIP_CONF_BUFFER_SIZE && len >= 14 + RTL_TAG_SIZE && IGMP_PORT < CPU_PORT)
+		igmp_groups(uip_buf + 12 + RTL_TAG_SIZE, len - 12 - RTL_TAG_SIZE);
 }

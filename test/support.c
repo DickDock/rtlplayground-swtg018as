@@ -26,6 +26,8 @@ uint8_t                  cmd_buffer[CMD_BUF_SIZE];   /* ASan-instrumented: OOB c
 uint8_t                  cmd_available;
 uint8_t                  err_status;
 uint8_t                  cmd_history[CMD_HISTORY_SIZE];
+uint16_t history_revision;
+uint8_t history_lost;
 uint16_t                 cmd_history_ptr;
 __xdata uint16_t         session_timeout = 200;   /* httpd global, referenced by page_impl.c */
 /* What httpd.c's guard word found in it; page_impl.c reports them */

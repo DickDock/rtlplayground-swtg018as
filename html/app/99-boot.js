@@ -141,7 +141,7 @@ window.addEventListener("hashchange",function(){
   pollInfo().catch(function(){});
   getText("/cmd_log").then(function(x){
     x=x.replace(/\0[\s\S]*$/,"").trim();
-    if(x&&x.split(/\r?\n/).some(function(l){return isConfCmd(l.trim())}))setDirty(true);
+    if(x[0]==="!"||x&&x.split(/\r?\n/).some(function(l){return isConfCmd(l.trim())}))setDirty(true);
   }).catch(function(){});
   showTab(id);
 })();

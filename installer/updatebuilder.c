@@ -133,11 +133,13 @@ int main(int argc, char **argv)
 	filesize = ftell(inptr);
 	rewind(inptr);
 	printf("Input file size: %ld\n", filesize);
-	if (filesize > BUFFER_SIZE) {
-		printf("File too large.\n");
+	/* The installer copies 120 sectors. Only the legacy 512 KiB layout
+	 * keeps all executable banks, HTML and configuration in that range. */
+	if (filesize != 524288) {
+		fprintf(stderr, "OEM installer requires a legacy 512 KiB image; refusing incompatible layout.\n");
 		return 5;
 	}
-	size_t bytes_read = fread(buffer + SEG_1d000_OFFSET + 2 * HEADER_LENGTH, 1, sizeof(buffer), inptr);
+	size_t bytes_read = fread(buffer + SEG_1d000_OFFSET + 2 * HEADER_LENGTH, 1, filesize, inptr);
 
 	printf("Bytes read: %ld\n", bytes_read);
 

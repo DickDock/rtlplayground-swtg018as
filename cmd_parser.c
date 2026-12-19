@@ -92,6 +92,8 @@ __xdata uint8_t cmd_words_b[N_WORDS];
 
 __xdata uint8_t cmd_history[CMD_HISTORY_SIZE];
 __xdata uint16_t cmd_history_ptr;
+__xdata uint16_t history_revision;
+__xdata uint8_t history_lost;
 
 // Error set by commands
 __xdata uint8_t err_status;
@@ -632,6 +634,8 @@ void parse_vlan(void)
 		vlan_settings.vlan = atoi_results_short;
 
 		if (cmd_compare(2, "mgmt")) {
+			if (cmd_words_len != 3)
+				goto err;
 			port_l2_static_mgmt(uip_ethaddr.addr, management_vlan, true);
 			management_vlan = vlan_settings.vlan;
 			port_l2_static_mgmt(uip_ethaddr.addr, management_vlan, false);
@@ -1974,9 +1978,9 @@ void cmd_parser(void) __banked
 			} else if (cmd_words_len == 1) {
 				print_string("Current IP: ");
 				print_ip(uip_hostaddr);
-				if (dhcp_state.state == DHCP_LEASING) {
+				if (dhcp_state.state >= DHCP_LEASING) {
 					print_string(" (dhcp, renewal in sec: ");
-					print_short(dhcp_state.dhcp_timer);
+					print_long(dhcp_state.dhcp_timer);
 					write_char(')');
 				} else {
 					print_string(" (static)");
@@ -2137,6 +2141,9 @@ void cmd_parser(void) __banked
 			reg_read_m(RTL837X_REG_SEC_COUNTER);
 			print_sfr_data();
 			write_char('\n');
+		} else if (cmd_compare(0, "history") && cmd_words_len == 2 && cmd_compare(1, "clear")) {
+			clear_command_history();
+			return;
 		} else if (cmd_compare(0, "history")) {
 			__xdata uint16_t p = (cmd_history_ptr + 1) & CMD_HISTORY_MASK;
 			__xdata uint8_t found_begin = 0;
@@ -2168,6 +2175,10 @@ void cmd_parser(void) __banked
 				i++;
 			} while(cmd_buffer[i] != NUL);
 
+			// The reader needs one empty byte before the oldest line.
+			if (cmd_history_ptr + i + 1 >= CMD_HISTORY_SIZE - 1)
+				history_lost = 1;
+			history_revision++;
 			// Copy last cmd-buffer to history.
 			cmd_history_ptr = (cmd_history_ptr + i) & CMD_HISTORY_MASK;
 			__xdata uint16_t p = cmd_history_ptr;
@@ -2183,6 +2194,8 @@ void cmd_parser(void) __banked
 
 void clear_command_history(void) __banked
 {
+	history_lost = 0;
+	history_revision++;
 	for (cmd_history_ptr = 0; cmd_history_ptr < CMD_HISTORY_SIZE; cmd_history_ptr++)
 		cmd_history[cmd_history_ptr] = 0;
 	cmd_history_ptr = 0;
@@ -2250,7 +2263,8 @@ void execute_config(void) __banked
 	} while(pages_left);
 
 config_done:
-	// Start saving commands to cmd_history
+	// XDATA is not cleared on reset.
+	history_revision = 0;
 	clear_command_history();
 	save_cmd = 1;
 }

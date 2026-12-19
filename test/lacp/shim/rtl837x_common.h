@@ -58,6 +58,7 @@ void write_char(char c);
 #define RTL_TAG_KEEP      0x0080
 #define SYS_TICK_HZ 200
 extern volatile uint32_t ticks;
-#define TICKS_DUE(last, period)	((uint8_t)((uint8_t)ticks - (last)) >= (period))
+#define loop_ticks ticks
+#define TICKS_DUE(last, period) ((uint32_t)(loop_ticks - (last)) >= (period))
 
 #endif

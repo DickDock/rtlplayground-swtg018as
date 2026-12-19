@@ -16,6 +16,7 @@
 #include "rtl837x_stp.h"
 #include "rtl837x_lacp.h"
 #include "page_impl.h"
+#include "cmd_parser.h"
 #include "sfp.h"
 #include "syslog.h"
 
@@ -1140,7 +1141,7 @@ void send_config(void) __banked
 	dbg_string("send_config called\n");
 	__xdata uint32_t pos = CONFIG_START;
 	__xdata uint16_t valid_len = 0;
-	__xdata uint16_t len_left = CONFIG_LEN;
+	__xdata uint16_t len_left = CONFIG_LEN, chunk;
 	__xdata uint8_t flash_buf[256];
 	
 	slen = strtox(outbuf, HTTP_RESPONCE_TXT);
@@ -1148,11 +1149,13 @@ void send_config(void) __banked
 	// Scan through config to find the end of valid data (null terminator)
 	do {
 		flash_region.addr = pos;
-		flash_region.len = (len_left > 256) ? 256 : len_left;
+		// flash_read_bulk consumes flash_region.len.
+		chunk = (len_left > sizeof(flash_buf)) ? sizeof(flash_buf) : len_left;
+		flash_region.len = chunk;
 		flash_read_bulk(flash_buf);
 		
 		// Look for null terminator in this chunk
-		for (uint16_t i = 0; i < flash_region.len; i++) {
+		for (uint16_t i = 0; i < chunk; i++) {
 			if (flash_buf[i] == 0) {
 				// Found end of valid data
 				valid_len += i;
@@ -1160,9 +1163,9 @@ void send_config(void) __banked
 			}
 		}
 		
-		valid_len += flash_region.len;
-		len_left -= flash_region.len;
-		pos += flash_region.len;
+		valid_len += chunk;
+		len_left -= chunk;
+		pos += chunk;
 	} while (len_left > 0);
 	
 found_end:
@@ -1183,6 +1186,9 @@ void send_cmd_log(void) __banked
 {
 	dbg_string("send_cmd_log called\n");
 	slen = strtox(outbuf, HTTP_RESPONCE_TXT);
+	char_to_html(history_lost ? '!' : '@');
+	itoa16_html(history_revision);
+	char_to_html('\n');
 	__xdata uint16_t p = (cmd_history_ptr + 1) & CMD_HISTORY_MASK;
 	__xdata uint8_t found_begin = 0;
 	dbg_string("History ptr: ");
@@ -1197,7 +1203,7 @@ void send_cmd_log(void) __banked
 }
 
 
-void send_vlanlist(void) __banked
+void send_vlanlist(uint16_t first_vid) __banked
 {
 	/* Worst case per entry: {"id":4094,"name":"<117-char name>"} = 138 bytes
 	 * (name bound: CMD_BUF_SIZE=128 minus command prefix); +1 for closing ']'.
@@ -1211,13 +1217,13 @@ void send_vlanlist(void) __banked
 	itoa16_html(management_vlan);
 	slen += strtox(outbuf + slen, ",\"vlan\":[");
 
-	for (i = 1; i < 4095; i++) {
+	for (i = first_vid ? first_vid : 1; i < 4095; i++) {
 		if (vlan_get(i) < 0)
 			continue;
 		if (!(sfr_data[0] & 0x02)) /* bit 1: VLAN table entry valid */
 			continue;
 
-		if (slen + 141 > TCP_OUTBUF_SIZE) /* comma + 138-byte worst-case entry + closing "]}" */
+		if (slen + 160 > TCP_OUTBUF_SIZE) /* comma + 138-byte worst-case entry + closing "]}" */
 			break;
 
 		if (!first)
@@ -1238,6 +1244,7 @@ void send_vlanlist(void) __banked
 
 	}
 
-	char_to_html(']');
+	slen += strtox(outbuf + slen, "],\"next\":");
+	itoa16_html(i < 4095 ? i : 0);
 	char_to_html('}');
 }

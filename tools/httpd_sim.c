@@ -4,6 +4,7 @@
 #include <string.h>
 #include <ctype.h>
 #include <stdint.h>
+#include <inttypes.h>
 #include <stdbool.h>
 #include <time.h>
 #include "httpd_sim.h"
@@ -67,7 +68,7 @@ char upload_buffer[4194304]; // 4MB
 char *content_type = NULL;
 char boundary[72];
 char cmd_history[1024][256];
-uint16_t cmd_ptr = 0;
+uint16_t cmd_ptr = 0, history_rev = 1;
 char *uploaded_config = NULL;
 int uploaded_config_len;
 const char *session = NULL;
@@ -175,10 +176,10 @@ void send_status(int s)
 			txB[i-1] += rate * (now - last_called) / 10000000;
 			rxB[i-1] += rate * (now - last_called) / 10000000;
 		}
-		sprintf(txG_buff, "0x%016lx", txG[i-1]);
-		sprintf(txB_buff, "0x%016lx", txB[i-1]);
-		sprintf(rxG_buff, "0x%016lx", rxG[i-1]);
-		sprintf(rxB_buff, "0x%016lx", rxB[i-1]);
+		sprintf(txG_buff, "0x%016" PRIx64, txG[i-1]);
+		sprintf(txB_buff, "0x%016" PRIx64, txB[i-1]);
+		sprintf(rxG_buff, "0x%016" PRIx64, rxG[i-1]);
+		sprintf(rxB_buff, "0x%016" PRIx64, rxB[i-1]);
 		json_object_object_add(v, "txG", json_object_new_string(txG_buff));
 		json_object_object_add(v, "txB", json_object_new_string(txB_buff));
 		json_object_object_add(v, "rxG", json_object_new_string(rxG_buff));
@@ -464,6 +465,7 @@ void send_cmd_log(int s)
                          "Content-Type: text/plain; charset=UTF-8\r\n\r\n";
         write(s, header, strlen(header));
 
+	dprintf(s, "@%u\n", history_rev);
 	for (int i = 0; i < cmd_ptr; i++) {
 		write(s, cmd_history[i], strlen(cmd_history[i]));
 		write(s, "\n", 1);
@@ -631,7 +633,7 @@ void launch(struct Server *server)
 		ssize_t bytesRead = read(new_socket, buffer, BUFFER_SIZE - 1);
 		printf("bytesRead: %ld\n", bytesRead);
 		int filesize = 0;
-		char *mime;
+		char *mime = NULL;
 
 		if (bytesRead > 0) {
 			buffer[bytesRead] = '\0';  // Null terminate the string
@@ -705,6 +707,15 @@ void launch(struct Server *server)
 						send_unauthorized(new_socket);
 					else
 						send_vlan(new_socket, vlan);
+					goto done;
+				} else if (!strncmp(&buffer[4], "/cmd_log_clear?rev=", 19)) {
+					if (!authenticated) send_unauthorized(new_socket);
+					else if (atoi(buffer + 23) != history_rev) send_bad_request(new_socket);
+					else {
+						cmd_ptr = 0;
+						history_rev++;
+						send_cmd_log(new_socket);
+					}
 					goto done;
 				} else if (!strncmp(&buffer[4], "/cmd_log", 8)) {
 					printf("Request cmd_log\n");
@@ -801,6 +812,11 @@ void launch(struct Server *server)
 				if (is_word(&buffer[5], "/cmd")) {
 					printf("POST cmd\n");
 					printf("CMD: %s\n", p + 4);
+					if (cmd_ptr >= 1024 || strlen(p + 4) >= sizeof cmd_history[0]) {
+						send_bad_request(new_socket);
+						goto done;
+					}
+					history_rev++;
 					strcpy(cmd_history[cmd_ptr], p + 4);
 					cmd_ptr++;
 					print_cmd_history();
@@ -832,6 +848,10 @@ void launch(struct Server *server)
 					goto done;
 				} else if (is_word(&buffer[5], "/upload") || is_word(&buffer[5], "/config")) {
 					printf("POST upload/config request\n");
+					if (!strncmp(buffer+5, "/config?rev=", 12) && atoi(buffer+17) != history_rev) {
+						send_bad_request(new_socket);
+						goto done;
+					}
 					bool config_upload = false;
 					if (is_word(&buffer[5], "/config"))
 						config_upload = true;
@@ -893,6 +913,10 @@ void launch(struct Server *server)
 					}
 					goto done;
 				}
+			}
+			if (!mime) {
+				send_bad_request(new_socket);
+				goto done;
 			}
 			char *response = "HTTP/1.1 200 OK\r\n"
 					 "Cache-Control: max-age=60, must-revalidate\r\n"

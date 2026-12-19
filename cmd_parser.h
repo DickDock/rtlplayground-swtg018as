@@ -49,6 +49,8 @@ void execute_commands(__xdata uint8_t *p) __banked;
 void print_ip(__xdata uint8_t *ptr) __banked;
 void print_mac(__xdata uint8_t *ptr) __banked;
 void print_sw_version(void) __banked;
+extern __xdata uint16_t history_revision;
+extern __xdata uint8_t history_lost;
 void clear_command_history(void) __banked;
 
 #endif

@@ -33,6 +33,8 @@ __xdata uip_ipaddr_t server;
 #define DHCP_MESSAGE_OFFER	2
 #define DHCP_MESSAGE_REQUEST	3
 #define DHCP_MESSAGE_ACK	5
+#define DHCP_MESSAGE_NAK	6
+extern __xdata uint32_t system_seconds;
 #define DHCP_LEASE 		51
 #define DHCP_LEASE_LEN		4
 #define DHCP_RENEWAL 		58
@@ -168,7 +170,6 @@ void dhcp_send_discover(void)
 	DHCP_OPT[dhcp_state.opt_ptr++] = DHCP_MESSAGE_DISCOVER;
 
 	dhcp_addopt_client_id();
-	dhcp_addopt_request_ip();
 	dhcp_addopt_hostname();
 
 	DHCP_OPT[dhcp_state.opt_ptr++] = DHCP_PARAMS;
@@ -188,7 +189,7 @@ void dhcp_send_discover(void)
 
 	uip_udp_send(sizeof(struct dhcp_pkt) + dhcp_state.opt_ptr);
 	dhcp_state.state = DHCP_DISCOVER_SENT;
-	dhcp_state.ticks = SYS_TICK_HZ;
+	dhcp_state.last_poll = system_seconds;
 	dhcp_state.dhcp_timer = 30; // Timeout for discover
 }
 
@@ -203,8 +204,12 @@ void dhcp_send_request(void)
 	DHCP_OPT[dhcp_state.opt_ptr++] = DHCP_MESSAGE_REQUEST;
 
 	dhcp_addopt_client_id();
-	dhcp_addopt_request_ip();
-	dhcp_addopt_server_id();
+	if (dhcp_state.state >= DHCP_LEASING) {
+		memcpy(DHCP_P->client_ip, dhcp_state.current_ip, 4);
+	} else {
+		dhcp_addopt_request_ip();
+		dhcp_addopt_server_id();
+	}
 	dhcp_addopt_hostname();
 
 	DHCP_OPT[dhcp_state.opt_ptr++] = DHCP_PARAMS;
@@ -223,8 +228,9 @@ void dhcp_send_request(void)
 	DHCP_OPT[dhcp_state.opt_ptr++] = 0;
 
 	uip_udp_send(sizeof(struct dhcp_pkt) + dhcp_state.opt_ptr);
-	dhcp_state.state = DHCP_REQUEST_SENT;
-	dhcp_state.ticks = SYS_TICK_HZ;
+	if (dhcp_state.state < DHCP_LEASING)
+		dhcp_state.state = DHCP_REQUEST_SENT;
+	dhcp_state.last_poll = system_seconds;
 	dhcp_state.dhcp_timer = 30; // Timeout for request
 }
 
@@ -262,7 +268,13 @@ uint8_t long_opt(void)
 
 void parse_opts(void)
 {
-	while (DHCP_OPT[dhcp_state.opt_ptr] && DHCP_OPT[dhcp_state.opt_ptr] != DHCP_END) {
+	while (dhcp_state.opt_ptr < uip_len - sizeof(struct dhcp_pkt)) {
+		uint8_t code = DHCP_OPT[dhcp_state.opt_ptr];
+		if (code == DHCP_END) break;
+		if (!code) { dhcp_state.opt_ptr++; continue; }
+		if (dhcp_state.opt_ptr + 2 > uip_len - sizeof(struct dhcp_pkt) ||
+		    dhcp_state.opt_ptr + 2 + DHCP_OPT[dhcp_state.opt_ptr+1] > uip_len - sizeof(struct dhcp_pkt))
+			break;
 		switch(DHCP_OPT[dhcp_state.opt_ptr]) {
 		case DHCP_SUBNET_MASK:
 			ip_opt(&dhcp_state.subnet[0]);
@@ -303,8 +315,28 @@ void parse_opts(void)
 }
 
 
+static void restart_discovery(void)
+{
+	if (dhcp_state.state >= DHCP_LEASING) {
+		memset((__xdata uint8_t *)uip_hostaddr, 0, 4);
+		memset((__xdata uint8_t *)uip_draddr, 0, 4);
+		memset((__xdata uint8_t *)uip_netmask, 0, 4);
+	}
+	dhcp_state.transaction_id++;
+	memset((__xdata uint8_t *)dhcp_state.conn->ripaddr, 0xff, 4);
+	memset(dhcp_state.current_ip, 0, 4);
+	memset(dhcp_state.router, 0, 4);
+	memset(dhcp_state.subnet, 0, 4);
+	memset(dhcp_state.server, 0, 4);
+	dhcp_state.lease = dhcp_state.renewal = dhcp_state.rebind = 0;
+	dhcp_state.state = DHCP_START;
+}
+
 void parse_dhcp(void)
 {
+	if (uip_len < sizeof(struct dhcp_pkt) + 3 || DHCP_P->type != 2 ||
+	    memcmp(DHCP_P->client_addr, uip_ethaddr.addr, 6))
+		return;
 	if (DHCP_P->tid != dhcp_state.transaction_id)
 		return;
 	if (DHCP_P->cookie[0] != 0x63 || DHCP_P->cookie[1] != 0x82 || DHCP_P->cookie[2] != 0x53 || DHCP_P->cookie[3] != 0x63)
@@ -313,7 +345,13 @@ void parse_dhcp(void)
 	dhcp_state.opt_ptr = 0;
 	if (DHCP_OPT[dhcp_state.opt_ptr++] != DHCP_MESSAGE_TYPE || DHCP_OPT[dhcp_state.opt_ptr++] != DHCP_MESSAGE_TYPE_LEN)
 		return;
+	if (DHCP_OPT[dhcp_state.opt_ptr] == DHCP_MESSAGE_NAK) {
+		if (dhcp_state.state >= DHCP_REQUEST_SENT && dhcp_state.state != DHCP_LEASING)
+			restart_discovery();
+		return;
+	}
 	if (DHCP_OPT[dhcp_state.opt_ptr] == DHCP_MESSAGE_OFFER) {
+		if (dhcp_state.state != DHCP_DISCOVER_SENT) return;
 		dhcp_state.opt_ptr++;
 		dhcp_state.current_ip[0] = DHCP_P->your_ip[0];
 		dhcp_state.current_ip[1] = DHCP_P->your_ip[1];
@@ -324,7 +362,12 @@ void parse_dhcp(void)
 		write_char('\n');
 		dhcp_send_request();
 	} else if (DHCP_OPT[dhcp_state.opt_ptr++] == DHCP_MESSAGE_ACK) {
+		if (dhcp_state.state < DHCP_REQUEST_SENT || dhcp_state.state == DHCP_LEASING) return;
+		dhcp_state.renewal = dhcp_state.rebind = 0;
+		if (dhcp_state.state != DHCP_REQUEST_SENT) dhcp_state.lease = 0;
 		parse_opts();
+		if (DHCP_P->your_ip[0]) memcpy(dhcp_state.current_ip, DHCP_P->your_ip, 4);
+		memset((__xdata uint8_t *)dhcp_state.conn->ripaddr, 0xff, 4);
 		print_string("DHCP ACK, our IP is "); dhcp_print_ip(dhcp_state.current_ip);
 		write_char('\n');
 		print_string("DHCP netmask "); dhcp_print_ip(dhcp_state.subnet);
@@ -337,21 +380,18 @@ void parse_dhcp(void)
 		uip_ipaddr(&uip_hostaddr, dhcp_state.current_ip[0], dhcp_state.current_ip[1], dhcp_state.current_ip[2], dhcp_state.current_ip[3]);
 		uip_ipaddr(&uip_draddr, dhcp_state.router[0], dhcp_state.router[1], dhcp_state.router[2], dhcp_state.router[3]);
 		uip_ipaddr(&uip_netmask, dhcp_state.subnet[0], dhcp_state.subnet[1], dhcp_state.subnet[2], dhcp_state.subnet[3]);
-		/* T1 is optional. Without it the renewal time stays zero, which
-		 * makes dhcp_timer zero, and the callback then sends a REQUEST on
-		 * every pass through LEASING: client and server trade REQUEST and
-		 * ACK as fast as the round trip allows. RFC 2131 has the client
-		 * renew at half the lease when the server does not say, and if
-		 * there is no lease either, pick something rather than zero. Only
-		 * filled in when absent, so a server that asks for a short renewal
-		 * still gets it. */
-		if (!dhcp_state.renewal)
+		// Relative countdowns stay valid across system_seconds wrap.
+		if (!dhcp_state.lease) dhcp_state.lease = 120;
+		if (!dhcp_state.renewal || dhcp_state.renewal >= dhcp_state.lease)
 			dhcp_state.renewal = dhcp_state.lease / 2;
-		if (!dhcp_state.renewal)
-			dhcp_state.renewal = 60;
+		if (!dhcp_state.rebind || dhcp_state.rebind <= dhcp_state.renewal ||
+		    dhcp_state.rebind >= dhcp_state.lease)
+			dhcp_state.rebind = dhcp_state.lease - dhcp_state.lease / 8 - ((dhcp_state.lease & 7) != 0);
+		if (dhcp_state.rebind <= dhcp_state.renewal)
+			dhcp_state.rebind = dhcp_state.renewal + 1;
 		dhcp_state.state = DHCP_LEASING;
-		dhcp_state.ticks = SYS_TICK_HZ;
-		dhcp_state.dhcp_timer = dhcp_state.renewal > 0xffff ? 0xffff : dhcp_state.renewal;
+		dhcp_state.last_poll = system_seconds;
+		dhcp_state.dhcp_timer = dhcp_state.renewal;
 	}
 }
 
@@ -364,6 +404,7 @@ void dhcp_start(void) __banked
 	 * runs the state machine too and the timers count down once per socket. */
 	if (dhcp_state.state != DHCP_OFF)
 		dhcp_stop();
+	memset((__xdata uint8_t *)&dhcp_state, 0, sizeof dhcp_state);
 	uip_ipaddr(server, 255,255,255,255);
 	dhcp_state.conn = uip_udp_new(&server, HTONS(DHCPC_SERVER_PORT));
 	dhcp_state.current_ip[0] = dhcp_state.current_ip[1] = dhcp_state.current_ip[2] = dhcp_state.current_ip[3] = 0;
@@ -375,7 +416,7 @@ void dhcp_start(void) __banked
 	}
 	get_random_32();
 	// Workaround SDCC bug 4070: dhcp_state.transaction_id = SFR_DATA_U32;
-	__xdata uint8_t * tid = &dhcp_state.transaction_id;
+	__xdata uint8_t * tid = (__xdata uint8_t *)&dhcp_state.transaction_id;
 	*tid++ = SFR_DATA_24;
 	*tid++ = SFR_DATA_16;
 	*tid++ = SFR_DATA_8;
@@ -403,25 +444,36 @@ void dhcp_callback(uint16_t lport) __banked
 	} else if (uip_newdata()) {
 		parse_dhcp();
 	} else {
+		static __xdata uint32_t elapsed;
+		elapsed = system_seconds - dhcp_state.last_poll;
+		dhcp_state.last_poll = system_seconds;
+		if (dhcp_state.state >= DHCP_LEASING && dhcp_state.lease != 0xffffffffUL) {
+			if (elapsed >= dhcp_state.lease) {
+				restart_discovery();
+			} else {
+				dhcp_state.lease -= elapsed;
+				if (elapsed >= dhcp_state.rebind && dhcp_state.state != DHCP_REBINDING) {
+					dhcp_state.state = DHCP_REBINDING;
+					memset((__xdata uint8_t *)dhcp_state.conn->ripaddr, 0xff, 4);
+					dhcp_state.dhcp_timer = 0;
+				} else if (dhcp_state.state != DHCP_REBINDING)
+					dhcp_state.rebind -= elapsed;
+			}
+		}
 		if (dhcp_state.state == DHCP_START) {
 			dhcp_send_discover();
-		} else if (!--dhcp_state.ticks) {
-//			print_string("Timer: "); print_short(dhcp_state.ticks); write_char(' '); print_short(dhcp_state.dhcp_timer);
-			dhcp_state.dhcp_timer--;
-			dhcp_state.ticks = SYS_TICK_HZ;
-		}
-		if (!dhcp_state.dhcp_timer) {
-			switch (dhcp_state.state) {
-			case DHCP_DISCOVER_SENT:
-				dhcp_send_discover();
-				break;
-			case DHCP_LEASING:
-			case DHCP_REQUEST_SENT:
-				dhcp_send_request();
-				break;
-			default:
-				print_string("UNKNOWN STATE\n");
+		} else if (dhcp_state.dhcp_timer > elapsed) {
+			dhcp_state.dhcp_timer -= elapsed;
+		} else if (dhcp_state.state < DHCP_LEASING) {
+			restart_discovery();
+			dhcp_send_discover();
+		} else if (dhcp_state.lease != 0xffffffffUL) {
+			if (dhcp_state.state == DHCP_LEASING) {
+				dhcp_state.state = DHCP_RENEWING;
+				if (dhcp_state.server[0])
+					memcpy(dhcp_state.conn->ripaddr, dhcp_state.server, 4);
 			}
+			dhcp_send_request();
 		}
 	}
 

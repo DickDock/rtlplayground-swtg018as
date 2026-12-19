@@ -12,6 +12,8 @@
 #define DHCP_DISCOVER_SENT	2
 #define DHCP_REQUEST_SENT	3
 #define DHCP_LEASING		4
+#define DHCP_RENEWING		5
+#define DHCP_REBINDING		6
 
 void dhcp_start(void) __banked;
 void dhcp_stop(void) __banked;
@@ -22,8 +24,8 @@ void dhcp_callback(uint16_t lport) __banked;
 struct dhcp_state {
 	uint8_t state;
 	uint32_t transaction_id;
-	uint16_t dhcp_timer;
-	uint8_t ticks;
+	uint32_t dhcp_timer;
+	uint32_t last_poll;
 	uint16_t opt_ptr;
 	uint8_t current_ip[4];
 	uint8_t server[4];

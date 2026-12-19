@@ -18,7 +18,16 @@ function rangeStr(list){
 }
 function vlanRefresh(){
   var tb=$("vtable").tBodies[0];
-  return getJSON("/vlanlist").then(function(d){
+  var all=[];
+  function page(start){
+    return getJSON(start===1?"/vlanlist":"/vlanlist?vid="+start).then(function(d){
+      all=all.concat(d.vlan||[]);
+      if(!d.next){d.vlan=all;return d;}
+      if(!Number.isInteger(d.next)||d.next<=start||d.next>4094)throw new Error("VLAN cursor");
+      return page(d.next);
+    });
+  }
+  return page(1).then(function(d){
     var vl=d.vlan||[];
     $("vmgmtcur").textContent=d.mgmt?String(d.mgmt):t("v_mgmt_none");
     $("vempty").style.display=vl.length?"none":"";
@@ -110,7 +119,7 @@ function vlanApply(){
   var vid=parseInt($("vvid").value,10);
   if(!vid||vid<1||vid>4094){toast(t("v_vid_err"),"err");return;}
   var name=$("vname").value.trim();
-  if(name&&!/^[a-zA-Z]\w*$/.test(name)){toast(t("v_name_err"),"err");return;}
+  if(name==="mgmt"||(name&&!/^[a-zA-Z]\w*$/.test(name))){toast(t("v_name_err"),"err");return;}
   var cmd="vlan "+vid+(name?" "+name:""),members=0;
   for(var p=1;p<=S.n;p++){
     var v=segVal(p);

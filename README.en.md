@@ -93,13 +93,12 @@ only the following features are provided:
 - Detailed information on port packet statistics
 - Configuration saved to flash via the web-interface
 - Firmware updates via the web
-- Installation as a firmware upgrade from the original web-interface
 
 <img width="1673" height="977" alt="GUI" src="doc/images/gui.png" />
 
 While the firmware provides already considerable improvements over the original managed firmware,
 the firmware still lacks support for the proprietary loop prevention
-protocols as well as DHCP. Spanning Tree is available (see doc/stp.md), but is
+protocols and a DHCP server. A DHCP client is available. Spanning Tree is available (see doc/stp.md), but is
 a simplified implementation - read that document before enabling it on a
 switch you administer over the network. If you need these features, do not install the playground on your managed
 devices. In any case, installation is strongly discouraged unless you can at least make
@@ -204,44 +203,9 @@ rtlplayground-v0.1.0+12c98ba~-LIANGUO_ZX_SWTGW215AS.bin
 > This image can be flashed directly to the chip OR through the firmware update/upgrade
 > interface of RTLPlayground interface
 
-## (2) Compiling for OEM running device with management options (web upgrade)
+## (2) OEM installation
 
-Managed switches can be updated from the existing original firmware using a SPECIFIC upgrade image.
-You first need to build the firmware for direct chip flashing : See below (1)
-
-Then
-
-```
-cd installer
-make 
-```
-image location is stored in  `RTLPlayground/installer/output/rtlplayground_oem_upgrade.bin`
-
-> [!CAUTION]
-> This image must ONLY be used for original OEM firmware web interface firmware upgrade.
-> You do not need this image if you are already on RTLplayground firmware.
-> Unless you go back to the original OEM firmware, you would only flash this specific firmware
-> only once. Future upgrades of RTLPlayground will only need to follow (1)
-
-example of compilation console output
-
-```
-RTLPlayground/installer$ make
-mkdir -p output
-gcc updatebuilder.c -o output/updatebuilder
-sdas8051 -plosgff -o output/crtstart.rel crtstart.asm
-sdcc -mmcs51 --code-loc 0x1000 -o output/installer.rel -c installer.c
-sdcc -mmcs51 -Wl-bHOME=0x1100 -Wl-r -o output/rtlinstaller.ihx output/crtstart.rel output/installer.rel
-./output/updatebuilder -i output/rtlinstaller.ihx -o output/rtlplayground_oem_upgrade.bin ../output/rtlplayground.bin
-Input file size: 524288
-Bytes read: 524288
-EOF
-Payload sum 1 is: 0x25100
-Payload sum 2 is: 0x25100
-Payload sum with header is: 0x264ec
-Payload sum is: 0xf8fe94
-Header checksum is: 0x5a1
-```
+The legacy installer copies only 480 KiB. It rejects 1 MiB images. Do not upload a regular image or stale OEM package to factory firmware. A 512 KiB layout alone does not establish board compatibility.
 
 ## (3) Sandbox Usage with Ghidra (optional)
 
@@ -250,14 +214,13 @@ ghidra see this information about [Ghidra images](doc/ghidra.en.md).
 
 ## (4) Installation through the Web interface (software way)
 
-Managed switches (OEM firmware of RTLplayground firmware) can be upgraded via the web interface.
+Switches already running compatible RTLPlayground firmware can be upgraded via the web interface.
 Unmanaged switch cannot be flashed this way (see 5).
 
 Go to "Firmware update" tab, select the correct file.
 
 > [!IMPORTANT]
 > If your device already runs RTLPlayground, you must upload the binary file /RTLPlayground/output/rtlplayground_Version_Machine.bin
-> If your device is OEM, you must upload the binary file /RTLPlayground/installer/outputrtlplayground_oem_upgrade.bin
 
 > [!CAUTION]
 > Check one more time that your device matches the machine type before flashing.
@@ -409,6 +372,8 @@ If you want to modify settings after the flash is done, go to the System tab and
 <img width="1673" height="978" alt="ADVANCED SETTINGS" src="doc/images/advanced_settings.png" />
 
 ```
+ip dhcp                 = Enable the DHCP client
+history clear           = Discard command history after reconciling startup configuration
 ip xxx.xxx.xxx.xxx      = IP address of the switch
 gw yyy.yyy.yyy.yyy      = IP address of the gateway
 netmask zzz.zzz.zzz.zzz = Network mask of the switch 

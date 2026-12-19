@@ -28,8 +28,8 @@ update the L3 and L2 switching tables to include switch ports in a stream or rem
 them. This trapping to the CPU is also called IGMP snooping. While there is support
 in the HW to handle IGMP/MLD packets (v3 has only limited support) entirely in hardware
 and even send out reports, it is currently not understood
-how this works, and instead IGMP is handled entirely in software, which also allows
-to fully support IGMPv3 packet which are the standard in present-day networks.
+how this works. Software handles multiple IGMPv3 mode changes (types 3 and 4)
+with empty source lists. Source-specific multicast is not implemented.
 
 ## IP-MC control
 The relevant registers for controlling IP-MC switching are:

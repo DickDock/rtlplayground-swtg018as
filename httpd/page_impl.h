@@ -23,7 +23,7 @@ void send_cmd_log(void) __banked;
 void send_lag(void) __banked;
 void send_stp(void) __banked;
 void send_lacp(void) __banked;
-void send_vlanlist(void) __banked;
+void send_vlanlist(uint16_t first_vid) __banked;
 
 /*  Convert only the lower nibble to ascii HEX char.
     For convenience the upper nibble is masked out.

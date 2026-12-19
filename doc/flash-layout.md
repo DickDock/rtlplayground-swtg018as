@@ -77,3 +77,9 @@ SWTG018AS-A V2.0 板载 2 MB SPI NOR flash(容量由固件启动时读 JEDEC ID 
 - `make`:imagebuilder 输出必须恰为 `(bank 数+1)×64 KB`(当前 0xB0000),bank 数漂移会在构建期报错;最终 `.bin` 大小断言为 `IMAGESIZE`。
 - `tools/check_banking.py`(CI):跨 bank 平调、codeseg/constseg 错配、`__code` 字面量落点、ISR 位置、HOME 16 KB 预算。
 - CI `firmware.yml`:对每个机型报告十个 bank 的余量与栈余量(最低 150 字节)。
+
+## Flash 故障处理
+
+标准镜像的活动配置扇区为终止符保留 1 字节，为 CRC 保留 2 字节，因此打包时配置正文最多 4093 字节。旧 OEM 工具拒绝打包 1 MiB 镜像。
+
+写使能锁存失败时驱动恢复 MMIO 并拒绝操作。如果控制器持续忙，或替换活动程序后发生写入故障，CPU 会留在 HOME 并输出串口诊断，以免重启后运行不完整的程序。这项保护无法自动恢复中途断电的原地升级。

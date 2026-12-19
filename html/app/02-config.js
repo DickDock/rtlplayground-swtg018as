@@ -25,7 +25,7 @@ var CONF_RULES=[
   {re:/^hostname\s+\S{1,23}$/,ow:/^hostname\b/},
   {re:/^vlan\s+\d{1,4}\s+d$/},
   {re:/^vlan\s+\d{1,4}\s+mgmt$/,ow:/^vlan\s+\d{1,4}\s+mgmt$/},
-  {re:/^vlan\s+\d{1,4}(\s+[a-zA-Z]\w*)?(\s+\d{1,2}t?)+$/,ow:/^vlan\s+\d{1,4}(?!\s+mgmt\b)/},
+  {re:/^vlan\s+\d{1,4}(?!\s+mgmt\b)(\s+[a-zA-Z]\w*)?(\s+\d{1,2}t?)+$/,ow:/^vlan\s+\d{1,4}(?!\s+mgmt\b)/},
   {re:/^pvid\s+\d{1,2}\s+\d{1,4}$/,ow:/^pvid\s+\d{1,2}\b/},
   {re:/^ingress(\s+\d{1,2}[tua])+$/},
   {re:/^ingress\s+[tua]$/},
@@ -212,7 +212,7 @@ function doWriteConfig(txt,fromLog){
   var form=new FormData();
   form.append("configuration",new Blob([txt],{type:"application/octet-stream"}),"config.txt");
   toast(t("cw_writing"));
-  return api("/config",{method:"POST",body:form}).then(function(r){
+  return api(fromLog?"/config?rev="+fromLog:"/config",{method:"POST",body:form}).then(function(r){
     if(!r.ok)throw new Error(t("cw_failed",{n:r.status}));
     return getText("/config");
   }).then(function(back){
@@ -220,7 +220,7 @@ function doWriteConfig(txt,fromLog){
     if(cfgText(back)!==cfgText(txt))throw new Error(t("cw_verify_fail"));
     $("cfgedit").value=txt;cfgBytes();cfgParseKnown(txt);
     if(!fromLog)return;
-    return api("/cmd_log_clear",{cache:"no-store"}).then(function(r){
+    return api("/cmd_log_clear?rev="+fromLog,{cache:"no-store"}).then(function(r){
       if(!r.ok)throw new Error();
       setDirty(false);
     }).catch(function(){
@@ -235,7 +235,9 @@ function saveRun(){
   toast(t("cw_collect"));
   return Promise.all([getText("/config"),getText("/cmd_log")]).then(function(r){
     var cur=r[0].replace(/\0[\s\S]*$/,"").split(/\r?\n/).map(confLine).filter(Boolean);
-    var merged=mergeConf(cur,[r[1].replace(/\0[\s\S]*$/,"")]);
-    writeConfig(merged.join("\n"),t("cw_save_title"),true);
+    var header=/^@(\d+)\n/.exec(r[1]);
+    if(!header){setDirty(true);toast(t(r[1][0]==="!"?"cw_overflow":"cw_read_fail"),"err");return;}
+    var merged=mergeConf(cur,[r[1].slice(header[0].length).replace(/\0[\s\S]*$/,"")]);
+    writeConfig(merged.join("\n"),t("cw_save_title"),header[1]);
   },function(){toast(t("cw_read_fail"),"err")});
 }

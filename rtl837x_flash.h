@@ -26,9 +26,9 @@ void flash_read_uid(void);
 void flash_dump(uint8_t len);
 void flash_read_jedecid(void);
 void flash_read_security(void);
-void flash_sector_erase(void);
+bool flash_sector_erase(void);
 void flash_read_bulk(__xdata uint8_t *dst);
-void flash_write_bytes(__xdata uint8_t *ptr);
+bool flash_write_bytes(__xdata uint8_t *ptr);
 __code const char* get_flash_size_str(void);
 
 #endif

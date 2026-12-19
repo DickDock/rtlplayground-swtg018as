@@ -7,6 +7,7 @@
  */
 
 #include <stdint.h>
+extern __xdata uint32_t lacp_tick_last;
 
 void lacp_init(void) __banked;		/* boot init: clear per-LAG state */
 void lacp_in(void) __banked;

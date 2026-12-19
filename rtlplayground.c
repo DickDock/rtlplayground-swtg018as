@@ -89,7 +89,9 @@ __code const uint8_t netmask[] = { 255, 255, 255, 0};
 __xdata struct uip_eth_addr uip_ethaddr;
 
 volatile __xdata uint32_t ticks;
-volatile __xdata uint8_t sec_counter;
+static __xdata uint32_t last_second;
+__xdata uint32_t system_seconds;
+__xdata uint32_t loop_ticks;
 volatile __xdata uint16_t sleep_ticks;
 
 /* Wall-clock style uptime, kept as separate counters so that printing a
@@ -99,7 +101,7 @@ __xdata uint16_t uptime_days;
 __xdata uint8_t uptime_hours;
 __xdata uint8_t uptime_mins;
 __xdata uint8_t uptime_secs;
-__xdata uint8_t stp_tick_last;
+__xdata uint32_t stp_tick_last;
 __xdata uint16_t tcp_tick_last;
 __xdata uint8_t arp_age_secs;
 extern __xdata struct dhcp_state dhcp_state;
@@ -107,7 +109,7 @@ extern __xdata struct dhcp_state dhcp_state;
 #define STP_TICK_STEP (SYS_TICK_HZ / STP_HZ)
 #define STP_CATCH_UP 8
 #define SFP_TICK_STEP 10
-__xdata uint8_t sfp_tick_last;
+__xdata uint32_t sfp_tick_last;
 
 /* Buffer for serial input, SBUF_SIZE must be power of 2 < 256
  * Writing to this buffer is under the sole control of the serial ISR
@@ -226,7 +228,6 @@ void isr_timer2(void) __interrupt(5)
 	tick_pending = 1;
 	if (sleep_ticks > 0)
 		sleep_ticks--;
-	sec_counter++;
 
 	// Clear TF2 & EXF2 by software
 	T2CON &= ~0xC0;
@@ -1157,7 +1158,7 @@ void flash_default_config(void)
 	if (flash_size < CONFIG_START + CONFIG_LEN)
 		return;
 	flash_region.addr = CONFIG_START;
-	flash_sector_erase();
+	if (!flash_sector_erase()) return;
 
 	for (uint8_t i = 0; i < 8; i++) // 8 * 512 Byte = 4 kByte (1 sector)
 	{
@@ -1280,13 +1281,23 @@ void check_links(void)
 }
 
 
-//
-// An idle function that sleeps for 1 tick and does all the house-keeping
-//
+// A leaf in HOME lets SDCC overlay the subtraction temporaries.
+bool ticks_due(__xdata uint32_t *last, __xdata uint8_t period)
+{
+	return (uint32_t)(loop_ticks - *last) >= period;
+}
+
 static void handle_tick(void)
 {
-	if (sec_counter >= SYS_TICK_HZ) {
-		sec_counter -= SYS_TICK_HZ;
+	// One coherent sample, even across the 32-bit ISR counter wrap.
+	__xdata bool enabled = EA;
+	EA = 0;
+	loop_ticks = ticks;
+	EA = enabled;
+	// Preserve all elapsed seconds; sample the physical button only once.
+	while (TICKS_DUE(last_second, SYS_TICK_HZ)) {
+		last_second += SYS_TICK_HZ;
+		system_seconds++;
 		if (++uptime_secs >= 60) {
 			uptime_secs = 0;
 			if (++uptime_mins >= 60) {
@@ -1323,7 +1334,8 @@ static void handle_tick(void)
 		reg_read_m(RTL837X_REG_SEC_COUNTER);
 
 		// Check for button presses once a second
-		handle_button();
+		if (!TICKS_DUE(last_second, SYS_TICK_HZ))
+			handle_button();
 		link_irq = 1;
 		// Age the ARP cache: uip_arp_timer() expects a 10 s cadence
 		if (++arp_age_secs >= 10) {
@@ -1351,6 +1363,8 @@ static void handle_tick(void)
 			stp_tick_last += STP_TICK_STEP;
 			stp_timers();
 		}
+	} else {
+		stp_tick_last = loop_ticks;
 	}
 	// If LACP enabled, drive its machines (own tick divider lives in the banked module)
 	if (lacpEnabled)
@@ -1708,15 +1722,23 @@ void check_and_flash_update_image(void)
 #endif
 		if (i % (FLASH_SECTOR_SIZE / FLASH_BUF_SIZE) == 0) {
 			flash_region.addr = dest;
-			flash_sector_erase();
+			if (!flash_sector_erase()) {
+				if (!i) {
+					print_string("Erase refused; keeping current firmware.\n");
+					set_sys_led_state(SYS_LED_ON);
+					return;
+				}
+				goto update_failed;
+			}
 			if (i%16 == 0) write_char('.');
 		}
 		flash_region.addr = dest;
 		flash_region.len = FLASH_BUF_SIZE;
 		if (!flash_write_verified(flash_buf)) {
+update_failed:
 			// We cannot resume banked code after partially replacing it.
 			// Preserve staging, stay in HOME, and await physical recovery.
-			print_string("Firmware readback failed; recovery required.\n");
+			print_string("Flash update failed; recovery required.\n");
 			while (1) { }
 		}
 		dest += FLASH_BUF_SIZE;
@@ -1724,10 +1746,14 @@ void check_and_flash_update_image(void)
 	}
 	print_string("Done.\nDeleting uploaded flash image");
 	dest = FIRMWARE_UPLOAD_START;
-	for (uint16_t k=0; k < FIRMWARE_IMAGE_SIZE/FLASH_SECTOR_SIZE; k++) // TODO: Erasing the entire upload area is probably not necessary
+	for (__xdata uint16_t k=0; k < FIRMWARE_IMAGE_SIZE/FLASH_SECTOR_SIZE; k++) // TODO: Erasing the entire upload area is probably not necessary
 	{
 		flash_region.addr = dest;
-		flash_sector_erase();
+		if (!flash_sector_erase()) {
+			// A live commit would repeat the installation at every boot.
+			if (!k) goto update_failed;
+			break;
+		}
 		dest += FLASH_SECTOR_SIZE;
 		if (k%4 == 0) write_char('.');
 	}
@@ -1741,9 +1767,11 @@ void check_and_flash_update_image(void)
 void main(void)
 {
 	ticks = 0;
+	loop_ticks = last_second = system_seconds = 0;
+	uptime_days = uptime_hours = uptime_mins = uptime_secs = arp_age_secs = 0;
 	tcp_tick_last = 0; // XDATA 不由启动代码清零。
-	stp_tick_last = (uint8_t)ticks;
-	sfp_tick_last = (uint8_t)ticks;
+	stp_tick_last = 0;
+	sfp_tick_last = 0;
 	dhcp_state.state = DHCP_OFF;
 	sbuf_ptr = 0;
 
@@ -1927,6 +1955,12 @@ void main(void)
 	/* After the config: a name from it wins, otherwise derive one. */
 	set_hostname_default();
 	print_cmd_prompt();
+	// Do not replay protocol timers from before the NIC was ready.
+	EA = 0;
+	loop_ticks = ticks;
+	EA = 1;
+	stp_tick_last = sfp_tick_last = loop_ticks;
+	lacp_tick_last = loop_ticks;
 	idle_ready = 1;
 
 	set_sys_led_state(SYS_LED_ON);

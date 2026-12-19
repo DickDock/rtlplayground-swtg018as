@@ -26,7 +26,9 @@ BUILDDIR = build
 SUBTESTS := lacp port_hash sfp
 
 # One binary per subsystem under test.
-TESTS = $(BUILDDIR)/test_cmd_editor \
+TESTS = $(BUILDDIR)/test_update $(BUILDDIR)/test_update_bridge \
+        $(BUILDDIR)/test_runtime \
+        $(BUILDDIR)/test_cmd_editor \
         $(BUILDDIR)/test_atoi_hex \
         $(BUILDDIR)/test_port_tables \
         $(BUILDDIR)/test_page_json \
@@ -93,6 +95,15 @@ $(BUILDDIR)/test_machine_leds: test_machine_leds.c hw_mock.c $(SRCROOT)/machine.
 # description stays writable for the non-monotonic row-order case.
 $(BUILDDIR)/test_snmp: test_snmp.c support.c hw_mock.c $(SRCROOT)/cmd_editor.c $(SRCROOT)/snmp.c hw_mock.h | $(BUILDDIR)
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@ $(LDFLAGS)
+
+$(BUILDDIR)/test_runtime: test_runtime.c support.c hw_mock.c $(SRCROOT)/cmd_editor.c $(SRCROOT)/dhcp.c $(SRCROOT)/rtl837x_flash.c $(SRCROOT)/igmp_records.h | $(BUILDDIR)
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@ $(LDFLAGS)
+
+$(BUILDDIR)/update.inc: $(SRCROOT)/rtlplayground.c | $(BUILDDIR)
+	sed -n '/^void check_and_flash_update_image(void)/,/^}/p' $< > $@
+
+$(BUILDDIR)/test_update $(BUILDDIR)/test_update_bridge: test_update.c $(BUILDDIR)/update.inc $(SRCROOT)/rtl837x_flash.h $(SRCROOT)/rtl837x_common.h
+	$(CC) $(CFLAGS) $(if $(findstring bridge,$@),-DBRIDGE_LAYOUT) $< -o $@ $(LDFLAGS)
 
 run: $(TESTS)
 	@fail=0; for t in $(TESTS); do \

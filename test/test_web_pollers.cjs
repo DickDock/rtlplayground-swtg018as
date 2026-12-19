@@ -578,6 +578,15 @@ test("mergeConf: mirror off 清掉镜像配置，port name 与速率互不覆写
   assert.deepEqual(out2,["port 3 name up","port 3 1g"]);
 });
 
+test("VLAN 保留字和命令历史覆盖",async()=>{
+  let opened=false;
+  const {ctx}=harness({getText:async()=>"!42\nip dhcp\n",writeConfig:()=>{opened=true}},cfgFiles);
+  assert.equal(ctx.isConfCmd("vlan 20 mgmt 1 2t"),false);
+  assert.equal(ctx.isConfCmd("vlan 20 mgmt"),true);
+  await ctx.saveRun();
+  assert.equal(opened,false);
+  assert.equal(ctx.S.dirty,true);
+});
 const sysFiles=[...cfgFiles,"16-system.js"];
 test("管理面：改密按 UTF-8 字节数校验，提示和控制台均隐藏敏感参数",async()=>{
   const posted=[];
@@ -630,13 +639,13 @@ test("管理面：仅在回读相符且日志清除成功后撤销待保存标�
       getText:async()=>mode==="mismatch"?"syslog on\n":cfg,
       api:async p=>{
         calls.push(p);
-        if(p==="/config")return{ok:true};
+        if(p==="/config?rev=42")return{ok:true};
         if(mode==="offline")throw new Error("offline");
         return{ok:mode==="ok"};
       }},sysFiles);
     ctx.setDirty(true);
-    await ctx.doWriteConfig(cfg,true);
-    assert.deepEqual(calls,mode==="mismatch"?["/config"]:["/config","/cmd_log_clear"]);
+    await ctx.doWriteConfig(cfg,"42");
+    assert.deepEqual(calls,mode==="mismatch"?["/config?rev=42"]:["/config?rev=42","/cmd_log_clear?rev=42"]);
     assert.equal(ctx.S.dirty,mode!=="ok");
     assert.equal(msg.at(-1)[1],mode==="ok"?"ok":"err");
   }

@@ -17,13 +17,19 @@ volatile uint32_t ticks;
 #define STP_TICK_STEP (SYS_TICK_HZ / STP_HZ)
 #define STP_CATCH_UP 8
 
-static uint8_t stp_tick_last;
+uint32_t loop_ticks;
+bool ticks_due(uint32_t *last, uint8_t period)
+{
+	return (uint32_t)(loop_ticks - *last) >= period;
+}
+static uint32_t stp_tick_last;
 static uint16_t tx_tick_last, tcp_tick_last;
 static unsigned stp_calls, tx_calls, tcp_calls, poll_calls;
 
 /* One pass of the loop: the STP block of idle() and the gate of handle_tx() */
 static void pass(void)
 {
+	loop_ticks = ticks;
 	uint8_t n = STP_CATCH_UP;
 	while (n-- && TICKS_DUE(stp_tick_last, STP_TICK_STEP)) {
 		stp_tick_last += STP_TICK_STEP;
@@ -68,7 +74,7 @@ static void t_rates(void)
 	CHECK(stp_calls == 10 * STP_HZ, "a 0.6 ms pass, the loop no longer sleeping: still 500 (was 4166)");
 	CHECK(tx_calls == 10 * SYS_TICK_HZ, "TX periodic capped at the tick rate");
 	run(1300000, 13);
-	CHECK(stp_calls <= 10 * STP_CATCH_UP, "a 1.3 s pass loses time instead of firing 65 steps at once");
+	CHECK(stp_calls <= 10 * STP_CATCH_UP, "a 1.3 s pass caps catch-up instead of firing 65 steps at once");
 }
 
 static void t_tcp_rates(void)
@@ -90,9 +96,12 @@ static void t_tcp_rates(void)
 
 static void t_wrap(void)
 {
-	printf("[test] the byte arithmetic survives the tick counter wrapping\n");
+	printf("[test] the tick arithmetic survives the tick counter wrapping\n");
+	ticks = 300; stp_tick_last = stp_calls = 0;
+	for (int i = 0; i < 10; i++) pass();
+	CHECK(stp_calls == 75, "bounded catch-up preserves a 300 tick delay");
 	ticks = 0xfffffffeUL;
-	stp_tick_last = (uint8_t)ticks;
+	stp_tick_last = ticks;
 	stp_calls = 0;
 	for (int i = 0; i < 8; i++) { ticks++; pass(); }
 	CHECK(stp_calls == 2, "two STP steps across 0xffffffff -> 0x00000006");

@@ -35,12 +35,31 @@ __xdata uint8_t flash_capacity_code;
 #define STATUS_REG_BUSY_MASK	0x01
 #define STATUS_REG_WEL_MASK		0x02
 
+/* Run entirely in HOME. If the controller cannot return to MMIO or
+ * the chip remains busy, neither a banked return nor a reboot into a
+ * possibly incomplete image is safe. Never issue another erase here. */
+static void flash_stalled(void)
+{
+	print_string_no_syslog("Flash BUSY timeout; recovery required.\n");
+	for (;;) { }
+}
+
+static void controller_ready(void)
+{
+	if (SFR_FLASH_EXEC_BUSY) {
+		static __xdata uint16_t polls;
+		polls = 65535;
+		while (SFR_FLASH_EXEC_BUSY)
+			if (!--polls) flash_stalled();
+	}
+}
+
 /*
  * Configure Memory Managed IO
  */
 static void flash_configure_mmio(void)
 {
-	while(SFR_FLASH_EXEC_BUSY);
+	controller_ready();
 
 	// Set configuration for MMIO access by controller
 	if (dio_enabled) {
@@ -57,7 +76,7 @@ static void flash_configure_mmio(void)
 
 static void flash_configure_sio(void)
 {
-	while(SFR_FLASH_EXEC_BUSY);
+	controller_ready();
 
 	// Set configuration for SIO access by controller
 	SFR_FLASH_MODEB = 0x0;
@@ -70,7 +89,7 @@ static uint8_t flash_read_status(void)
     uint8_t old_cmd_r;
     uint8_t old_tconf;
 
-    while(SFR_FLASH_EXEC_BUSY);
+    controller_ready();
 
     // SAVE SPI peripheral state at entry
     old_cmd_r = SFR_FLASH_CMD_R;
@@ -80,7 +99,7 @@ static uint8_t flash_read_status(void)
     SFR_FLASH_CMD_R = CMD_READ_STATUS; 
     
     SFR_FLASH_EXEC_GO = 1;
-    while(SFR_FLASH_EXEC_BUSY);
+    controller_ready();
     status = SFR_FLASH_DATA0;
 
     // RESTORE SPI peripheral state
@@ -90,17 +109,38 @@ static uint8_t flash_read_status(void)
     return status;
 }
 
-static void flash_write_enable(void)
+/* Count polls rather than relying on interrupts during startup. The
+ * sector erase gets a much longer budget than an individual transfer. */
+static void flash_ready(void)
 {
-    while (flash_read_status() & STATUS_REG_BUSY_MASK);
-	while(SFR_FLASH_EXEC_BUSY);
+	static __xdata uint32_t polls;
+	polls = 4000000UL;
+	while (flash_read_status() & STATUS_REG_BUSY_MASK)
+		if (!--polls) flash_stalled();
+}
+
+static bool flash_write_enable(void)
+{
+    flash_ready();
+	controller_ready();
 
 	SFR_FLASH_TCONF = 0x18;
 	SFR_FLASH_CMD = CMD_WRITE_ENABLE;
 
 	SFR_FLASH_EXEC_GO = 1;
-	while (SFR_FLASH_EXEC_BUSY);
-	while (!(flash_read_status() & STATUS_REG_WEL_MASK));
+	controller_ready();
+	// A write-protected part can still serve reads. Restore MMIO and
+	// reject the transaction before sending a program/erase command.
+	static __xdata uint16_t polls;
+	polls = 65535;
+	while (!(flash_read_status() & STATUS_REG_WEL_MASK)) {
+		if (!--polls) {
+			flash_ready();
+			flash_configure_mmio();
+			return false;
+		}
+	}
+	return true;
 }
 
 
@@ -124,7 +164,7 @@ void flash_init(uint8_t enable_dio)
 		SFR_FLASH_CONF_DIV = 8;
 	}
 	// Test Controller Busy
-	while(SFR_FLASH_EXEC_BUSY);
+	controller_ready();
 
 	// Write 0 to status register
 	SFR_FLASH_DUMMYCYCLES = 8;
@@ -133,7 +173,7 @@ void flash_init(uint8_t enable_dio)
 	SFR_FLASH_CMD = CMD_WRITE_STATUS;
 	SFR_FLASH_DATA0 = 0;
 	SFR_FLASH_EXEC_GO = 1;
-	while(SFR_FLASH_EXEC_BUSY);
+	controller_ready();
 
 	dio_enabled = enable_dio;
 	flash_configure_mmio();
@@ -142,7 +182,7 @@ void flash_init(uint8_t enable_dio)
 void flash_read_uid(void)
 {
 	flash_configure_sio();
-	while (flash_read_status() & STATUS_REG_BUSY_MASK);
+	flash_ready();
 
 	// Set slow read mode for UID
 	SFR_FLASH_CMD_R = CMD_READ_UNIQUE_ID;
@@ -155,7 +195,7 @@ void flash_read_uid(void)
 	SFR_FLASH_ADDR0 = 0;
 
 	SFR_FLASH_EXEC_GO = 1;
-	while(SFR_FLASH_EXEC_BUSY);
+	controller_ready();
 
 	print_byte(SFR_FLASH_DATA0);
 	print_byte(SFR_FLASH_DATA8);
@@ -165,7 +205,7 @@ void flash_read_uid(void)
 
 	SFR_FLASH_DUMMYCYCLES = 24;	// Doesn't seem to work; we get the same data as for the first transfer
 	SFR_FLASH_EXEC_GO = 1;
-	while(SFR_FLASH_EXEC_BUSY);
+	controller_ready();
 
 	print_byte(SFR_FLASH_DATA0);
 	print_byte(SFR_FLASH_DATA8);
@@ -193,7 +233,7 @@ void flash_read_jedecid(void)
 {
 	flash_configure_sio();
 
-	while (flash_read_status() & STATUS_REG_BUSY_MASK);
+	flash_ready();
 
 	// Set read mode for JEDEC ID
 	SFR_FLASH_CMD_R = CMD_READ_JEDEC_ID;
@@ -202,7 +242,7 @@ void flash_read_jedecid(void)
 	SFR_FLASH_TCONF = 0x13;
 
 	SFR_FLASH_EXEC_GO = 1;
-	while(SFR_FLASH_EXEC_BUSY);
+	controller_ready();
 
 	print_string("Flash information:\n");
 	print_string("  Manufacturer ID: 0x");
@@ -232,7 +272,7 @@ void flash_read_bulk(__xdata uint8_t *dst)
 		return;
 
 	flash_configure_sio();
-	while (flash_read_status() & STATUS_REG_BUSY_MASK);
+	flash_ready();
 	flash_configure_mmio();
 
 
@@ -246,7 +286,7 @@ void flash_read_bulk(__xdata uint8_t *dst)
 		SFR_FLASH_TCONF = 4;
 
 		SFR_FLASH_EXEC_GO = 1;
-		while(SFR_FLASH_EXEC_BUSY);
+		controller_ready();
 
 		*dst++ = SFR_FLASH_DATA0;
 		if (flash_region.len == 1)
@@ -272,7 +312,7 @@ void flash_read_security(void)
 
 	flash_configure_sio();
 
-	while (flash_read_status() & STATUS_REG_BUSY_MASK);
+	flash_ready();
 
 	// Set slow read mode
 	SFR_FLASH_CMD_R = CMD_READ_SECURITY_REGS;		// read security register
@@ -286,7 +326,7 @@ void flash_read_security(void)
 		flash_region.addr += 4;
 
 		SFR_FLASH_EXEC_GO = 1;
-		while(SFR_FLASH_EXEC_BUSY);
+		controller_ready();
 
 		print_byte(SFR_FLASH_DATA0);
 		if (flash_region.len == 1)
@@ -306,12 +346,12 @@ void flash_read_security(void)
 }
 
 
-void flash_sector_erase(void)
+bool flash_sector_erase(void)
 {
 	if (flash_region.addr >= flash_size || flash_region.addr % FLASH_SECTOR_SIZE)
-		return;
+		return false;
 	flash_configure_sio();
-	flash_write_enable();
+	if (!flash_write_enable()) return false;
 	SFR_FLASH_TCONF = 8;
 	SFR_FLASH_CMD = CMD_SECTOR_ERASE;
 
@@ -320,9 +360,10 @@ void flash_sector_erase(void)
 	SFR_FLASH_ADDR0 = flash_region.addr;
 
 	SFR_FLASH_EXEC_GO = 1;
-	while (flash_read_status() & STATUS_REG_BUSY_MASK);
+	flash_ready();
 
 	flash_configure_mmio();
+	return true;
 }
 
 
@@ -332,14 +373,14 @@ static bool flash_write_allowed(void)
 	       flash_region.len <= flash_size - flash_region.addr;
 }
 
-void flash_write_bytes(__xdata uint8_t *ptr)
+bool flash_write_bytes(__xdata uint8_t *ptr)
 {
     if (!flash_write_allowed())
-        return;
+        return false;
     flash_configure_sio();
     
     while(1) {
-        flash_write_enable();
+        if (!flash_write_enable()) return false;
         SFR_FLASH_CMD = CMD_PAGE_PROGRAM;
         
 		// Last transfer?
@@ -369,8 +410,9 @@ void flash_write_bytes(__xdata uint8_t *ptr)
         flash_region.addr += 4;
     };
     
-    while (flash_read_status() & STATUS_REG_BUSY_MASK);
+    flash_ready();
     flash_configure_mmio();
+    return true;
 }
 
 bool flash_update_allowed(void)
@@ -396,7 +438,7 @@ bool flash_write_verified(__xdata uint8_t *ptr)
 		return false;
 	addr = flash_region.addr;
 	left = flash_region.len;
-	flash_write_bytes(expected);
+	if (!flash_write_bytes(expected)) return false;
 	while (left) {
 		n = left > FLASH_PAGE_SIZE ? FLASH_PAGE_SIZE : left;
 		flash_region.addr = addr;

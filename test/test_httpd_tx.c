@@ -109,8 +109,8 @@ void flash_read_bulk(uint8_t *dst)
 }
 
 void flash_init(uint8_t enable_dio) { (void)enable_dio; }
-void flash_sector_erase(void) { }
-void flash_write_bytes(uint8_t *ptr) { (void)ptr; }
+bool flash_sector_erase(void) { return true; }
+bool flash_write_bytes(uint8_t *ptr) { (void)ptr; return true; }
 bool flash_update_allowed(void) { return flash_size >= FIRMWARE_UPLOAD_START + FIRMWARE_IMAGE_SIZE; }
 static unsigned writes, resets;
 static uint8_t first_byte;
@@ -136,7 +136,9 @@ void set_sys_led_state(uint8_t state) { (void)state; }
 void cmd_parser(void) { }
 void execute_config(void) { }
 void execute_commands(uint8_t *p) { (void)p; }
-void clear_command_history(void) { }
+uint16_t history_revision;
+uint8_t history_lost;
+void clear_command_history(void) { history_revision++; }
 /* The UDP application, here only a counter with the data length uIP handed it. */
 static unsigned udp_calls;
 static uint16_t udp_datalen;
@@ -186,7 +188,8 @@ void send_lacp(void) { }
 void send_lag(void) { }
 void send_stp(void) { }
 void send_stp_counters(void) { }
-void send_vlanlist(void) { }
+static uint16_t requested_vid;
+void send_vlanlist(uint16_t first_vid) { requested_vid = first_vid; }
 
 extern uint8_t authenticated;
 
@@ -1152,6 +1155,42 @@ static void scenario_upload_commit(uint32_t image_size, uint8_t tag)
 	CHECK(resets == 1, "upload: reset on verdict ACK");
 }
 
+static void management_request(const char *request)
+{
+	extern char session_id[13];
+	extern uint32_t last_session_use;
+	session_start(MSS_FULL);
+	last_session_use = 0;
+	strcpy(session_id, "testsession1");
+	client_send(TCP_ACK | TCP_PSH, request, (int)strlen(request));
+}
+
+static void scenario_history_revision(void)
+{
+#define HEADERS " HTTP/1.1\r\nCookie: session=testsession1\r\n"
+#define CFG_BODY "Content-Type: multipart/form-data; boundary=cfg\r\n\r\n" \
+	"--cfg\r\nContent-Disposition: form-data; name=\"configuration\"; filename=\"config.txt\"\r\n" \
+	"Content-Type: application/octet-stream\r\n\r\nip dhcp\n\r\n--cfg--\r\n"
+	history_revision = 42;
+	writes = 0;
+	management_request("POST /config?rev=41" HEADERS CFG_BODY);
+	CHECK(!writes, "stale preview cannot write configuration");
+	management_request("POST /config?rev=42" HEADERS CFG_BODY);
+	CHECK(writes == 1 && flash_region.addr == CONFIG_START, "current preview writes configuration");
+	management_request("GET /cmd_log_clear?rev=41" HEADERS "\r\n");
+	CHECK(history_revision == 42, "stale save cannot clear later commands");
+	history_lost = 1;
+	management_request("GET /cmd_log_clear?rev=42" HEADERS "\r\n");
+	CHECK(history_revision == 42, "overflow needs manual reconciliation");
+	history_lost = 0;
+	management_request("GET /cmd_log_clear?rev=42" HEADERS "\r\n");
+	CHECK(history_revision == 43, "current save can clear history");
+	management_request("GET /vlanlist?vid=257" HEADERS "\r\n");
+	CHECK(requested_vid == 257, "VLAN page cursor reaches generator");
+#undef CFG_BODY
+#undef HEADERS
+}
+
 int main(int argc, char **argv)
 {
 	if (argc > 1 && !strcmp(argv[1], "-v"))
@@ -1185,6 +1224,7 @@ int main(int argc, char **argv)
 	scenario_urg_inline();
 	scenario_urg_get();
 	scenario_session_timeout_guard();
+	scenario_history_revision();
 	scenario_upload_commit(FIRMWARE_IMAGE_SIZE, FW_STAGE_FULL);
 #ifdef BRIDGE_LAYOUT
 	scenario_upload_commit(FIRMWARE_IMAGE_SIZE / 2, FW_STAGE_LEGACY);

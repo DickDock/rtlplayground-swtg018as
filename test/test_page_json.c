@@ -102,7 +102,7 @@ static void t_vlanlist(void)
 	name_vlan(10, "lab");
 	name_vlan(4094, "top");
 	management_vlan = 10;
-	send_vlanlist();
+	send_vlanlist(1);
 	CHECK(has("\"mgmt\":10"), "management VLAN");
 	CHECK(has("{\"id\":10,\"name\":\"lab\"}"), "VLAN 10 with its name");
 	CHECK(has("{\"id\":20,\"name\":\"\"}"), "VLAN 20 without a name");
@@ -110,9 +110,20 @@ static void t_vlanlist(void)
 	CHECK(count("\"id\":") == 3, "and nothing else");
 	CHECK(balanced(), "valid JSON");
 	vlan_delete(20);
-	send_vlanlist();
+	send_vlanlist(1);
 	CHECK(count("\"id\":") == 2 && !has("\"id\":20"), "a deleted VLAN drops out");
 	management_vlan = 1;
+	hw_reset(); out_reset();
+	for (int j = 1; j <= 150; j++) make_vlan(j, 1, 0);
+	send_vlanlist(1);
+	int shown = count("\"id\":");
+	CHECK(shown > 0 && shown < 150 && balanced(), "page 1 bounded");
+	char cursor[32];
+	snprintf(cursor, sizeof cursor, "\"next\":%d}", shown + 1);
+	CHECK(has(cursor), "cursor points at first omitted VID");
+	out_reset();
+	send_vlanlist(shown + 1);
+	CHECK(count("\"id\":") + shown == 150 && has("\"next\":0}") && balanced(), "complete second page");
 }
 
 static const uint8_t base_mac[6] = { 0x00, 0x11, 0x22, 0x33, 0x44, 0x00 };
@@ -251,6 +262,15 @@ int main(void)
 	printf("== httpd/page_impl.c JSON tests ==\n");
 	t_vlan();
 	t_vlanlist();
+	extern unsigned config_mock_len, flash_reads;
+	const unsigned sizes[] = {0, 255, 256, 257, 2048};
+	for (unsigned i = 0; i < sizeof sizes / sizeof sizes[0]; i++) {
+		config_mock_len = sizes[i];
+		flash_reads = 0;
+		out_reset();
+		send_config();
+		CHECK(flash_reads == sizes[i] / 256 + 2, "one scan per page plus body read");
+	}
 	t_l2();
 	t_l2_page();
 	t_status_counters();

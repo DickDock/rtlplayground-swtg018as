@@ -103,8 +103,7 @@ __xdata uint8_t  lacp_ntt[10];			/* Need-To-Transmit flag         */
  * main loop; a long pass is caught up on, a few steps at a time. */
 #define LACP_TICK_STEP	(SYS_TICK_HZ / 50)
 #define LACP_CATCH_UP	8
-__xdata uint8_t lacp_tick_last;
-extern volatile __xdata uint32_t ticks;
+__xdata uint32_t lacp_tick_last;
 
 /* Per-LAG state: the hardware trunk groups run LACP independently. */
 __xdata uint16_t lacp_lag_ports[LACP_NUM_LAGS];
@@ -525,7 +524,7 @@ static uint8_t lacp_any_lag(void)
  */
 static void lacp_engine_on(void)
 {
-	lacp_tick_last = (uint8_t)ticks;
+	lacp_tick_last = loop_ticks;
 	lacpEnabled = 1;
 	REG_SET(RTL837X_RMA2_CONF, RTL837X_RMA_ACT_FORWARD);
 }

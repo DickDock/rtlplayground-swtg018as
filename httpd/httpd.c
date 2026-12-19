@@ -69,6 +69,8 @@ __xdata uint8_t boundary[72];
 // sized for a full config sector plus the multipart framing around it
 #define CONFIG_UPLOAD_BUF (CONFIG_LEN + 384)
 __xdata uint8_t config_upload;
+static __xdata uint16_t config_revision;
+static __xdata uint8_t config_conditional;
 __xdata uint8_t config_buf[CONFIG_UPLOAD_BUF];
 // bytes buffered in config_buf so far (config body, or a firmware part
 // header); accumulates across TCP segments
@@ -262,7 +264,7 @@ uint8_t parse_short(__xdata uint8_t *p)
 		c = *p++ - '0';
 		if (c > 9) { break; }
 		err = 0;
-		if (short_parsed > 6552)
+		if (short_parsed > 6553 || (short_parsed == 6553 && c > 5))
 			short_parsed = 0xffff;
 		else
 			short_parsed = (short_parsed * 10) + c;
@@ -481,9 +483,12 @@ static uint8_t config_take(void)
 				}
 				if (flash_size < CONFIG_START + CONFIG_LEN)
 					return 2;
+				// A command may arrive while the save preview is open.
+				if (config_conditional && (history_lost || config_revision != history_revision))
+					return 2;
 				config_buf[cfg_end] = 0;
 				flash_region.addr = CONFIG_START;
-				flash_sector_erase();
+				if (!flash_sector_erase()) return 2;
 				flash_region.addr = CONFIG_START;
 				flash_region.len = cfg_end - cfg_body + 1;
 				return flash_write_verified(config_buf + cfg_body) ? 1 : 2;
@@ -602,7 +607,7 @@ uint8_t stream_upload(void)
 				}
 				if (uptr % FLASH_SECTOR_SIZE == 0) {
 					flash_region.addr = uptr;
-					flash_sector_erase();
+					if (!flash_sector_erase()) goto reject;
 				}
 				flash_region.addr = uptr;
 				flash_region.len = FLASH_PAGE_SIZE;
@@ -836,6 +841,7 @@ void handle_post(void)
 		// Find end of request path
 		while (*p && !is_separator(*p))
 			p++;
+		config_conditional = *p == '?';
 		*p++ = NUL;
 
 		// Find end of request header
@@ -870,6 +876,13 @@ void handle_post(void)
 				return;
 			}
 			dbg_string("Configuration upload\n");
+			if (config_conditional) {
+				if (!strstart(request_path + 7, "rev=") || parse_short(request_path + 11)) {
+					send_bad_request();
+					return;
+				}
+				config_revision = short_parsed;
+			}
 			config_upload = 1;
 			pre_acc = 0;
 		}
@@ -1053,6 +1066,7 @@ void httpd_appcall(void)
 		__xdata uint8_t *q = p;
 		while (*p && !is_separator(*p))
 			p++;
+		uint8_t has_query = *p == '?';
 		*p = NUL;
 		dbg_string_x(q);
 		dbg_char('\n');
@@ -1101,12 +1115,20 @@ void httpd_appcall(void)
 			} else if (is_word(q, "/lacp.json")) {
 				send_lacp();
 			} else if (is_word(q, "/vlanlist")) {
-				send_vlanlist();
+				if (has_query && strstart(p + 1, "vid=") && !parse_short(p + 5))
+					send_vlanlist(short_parsed);
+				else
+					send_vlanlist(1);
 			} else if (is_word(q, "/config")) {
 				send_config();
 			} else if (is_word(q, "/cmd_log")) {
 				send_cmd_log();
 			} else if (is_word(q, "/cmd_log_clear")) {
+				if (!has_query || !strstart(p + 1, "rev=") || parse_short(p + 5) ||
+				    short_parsed != history_revision || history_lost) {
+					send_bad_request();
+					goto do_send;
+				}
 				clear_command_history();
 				send_mtu(); // dummy response
 			} else if (is_word(q, "/reset")) {

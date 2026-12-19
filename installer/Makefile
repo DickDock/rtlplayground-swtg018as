@@ -42,7 +42,11 @@ $(BUILDDIR)/%.rel: %.c
 $(BUILDDIR)/rtlinstaller.ihx: $(BUILDDIR)/crtstart.rel $(OBJS)
 	$(CC) $(CC_FLAGS) -Wl-bHOME=${INSTALLER_ADDRESS} -Wl-r -o $@ $^
 
-$(BUILDDIR)/rtlplayground_oem_upgrade.bin: $(BUILDDIR)/rtlinstaller.ihx ../$(BUILDDIR)/rtlplayground.bin
+.PHONY: check_layout
+check_layout:
+	@test "$$(wc -c < ../output/rtlplayground.bin)" -eq 524288 || { echo "Incompatible OEM image. Do not flash old output." >&2; exit 1; }
+
+$(BUILDDIR)/rtlplayground_oem_upgrade.bin: $(BUILDDIR)/rtlinstaller.ihx ../$(BUILDDIR)/rtlplayground.bin $(BUILDDIR)/updatebuilder check_layout
 	./$(BUILDDIR)/updatebuilder -i $< -o $(BUILDDIR)/rtlplayground_oem_upgrade.bin ../$(BUILDDIR)/rtlplayground.bin
 
 clean:

@@ -230,6 +230,9 @@ $(BUILDDIR)/rtlplayground.img: $(BUILDDIR)/rtlplayground.ihx
 	objcopy --input-target=ihex -O binary $< $@
 
 $(BUILDDIR)/rtlplayground-$(FILENAME_EXTENSION).bin: $(BUILDDIR)/rtlplayground.img config.txt $(PACK_TOOLS) | check_machine
+	@limit=$$(( $(IMAGESIZE) - $(CONFIG_LOCATION) - 3 )); \
+	[ $$limit -le 4095 ] || limit=4095; \
+	test "$$(wc -c < config.txt)" -le "$$limit" || { echo "config.txt exceeds $$limit bytes (sector, NUL and CRC)" >&2; exit 1; }
 	if [ -e $@ ]; then rm $@; fi
 	tools/output/imagebuilder -i $< $@
 	# The packed code area must end exactly at 0xB0000: banks 1-10 packed
