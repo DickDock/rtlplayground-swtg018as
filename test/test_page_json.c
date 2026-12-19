@@ -257,6 +257,26 @@ static void t_information_session(void)
 	CHECK(slen <= TCP_OUTBUF_SIZE, "fits the buffer");
 }
 
+static void t_monitor_policy(void)
+{
+	hw_reset(); out_reset();
+	loop_ticks = 0xfffffe00;
+	hw_counter_set(0,0,0x20000000000001ULL);
+	hw_counter_set(0,1,0x100000005ULL);
+	hw_reg_set(RTL837X_REG_SEC_COUNTER, 123);
+	send_monitor();
+	CHECK(has("\"rx\":\"0x20000000000001\",\"tx\":\"0x100000005\""), "independent 64-bit octets");
+	CHECK(has("\"ticks\":\"0xfffffe00\"") && has("\"uptime\":\"0x7b\""), "device clock");
+	CHECK(balanced() && slen < TCP_OUTBUF_SIZE, "bounded monitor");
+	out_reset();
+	hw_reg_set(RTL837X_PORT_PRI, 0x1234567);
+	hw_reg_set(RTL837X_PORT_ISOLATION_BASE, 0x301);
+	hw_reg_set(RTL837x_REG_INGRESS, 2);
+	send_policy();
+	CHECK(has("\"priority\":\"0x1234567\"") && has("\"ingress\":2,\"allow\":769"), "policy preserves CPU and SFP bits");
+	CHECK(balanced() && slen < TCP_OUTBUF_SIZE, "bounded policy");
+}
+
 int main(void)
 {
 	printf("== httpd/page_impl.c JSON tests ==\n");
@@ -274,6 +294,7 @@ int main(void)
 	t_l2();
 	t_l2_page();
 	t_status_counters();
+	t_monitor_policy();
 	t_information_session();
 	printf("\n%d checks, %d failed\n", tests_run, tests_failed);
 	return tests_failed ? 1 : 0;

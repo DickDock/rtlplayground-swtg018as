@@ -134,7 +134,9 @@ function confirmModal(title,detail,onok){
 
 var TABS=[
   {id:"dash",  grp:"overview",icon:"M3 13h4v8H3zM10 8h4v13h-4zM17 3h4v18h-4z"},
+  {id:"monitor",grp:"overview",icon:"M2 12h5l3-8 4 16 3-8h5"},
   {id:"ports", grp:"switch",  icon:"M2 7h20v10H2zM6 11v2M10 11v2M14 11v2M18 11v2"},
+  {id:"policy",grp:"switch",icon:"M4 7h5m4 0h7M4 17h10m4 0h2M9 4h4v6H9zM14 14h4v6h-4z"},
   {id:"vlan",  grp:"switch",  icon:"M12 3v6M12 9l-7 5M12 9l7 5M5 14v5M19 14v5M3 21h4M17 21h4"},
   {id:"l2",    grp:"switch",  icon:"M4 5h16M4 12h16M4 19h10"},
   {id:"links", grp:"switch",  icon:"M7 8a4 4 0 100 8h3M17 8a4 4 0 110 8h-3M9 12h6"},

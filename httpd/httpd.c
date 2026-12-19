@@ -1083,6 +1083,10 @@ void httpd_appcall(void)
 			dbg_string("Not file entry\n");
 			if (!strcmp(q, "/status.json")) {
 				send_status();
+			} else if (!strcmp(q, "/monitor.json")) {
+				send_monitor();
+			} else if (!strcmp(q, "/policy.json")) {
+				send_policy();
 			} else if (!strcmp(q, "/information.json")) {
 				send_basic_info();
 			} else if (!strcmp(q, "/vlan.json")) {

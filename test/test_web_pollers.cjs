@@ -811,7 +811,7 @@ test("Boot: 全部分片加载，旧 hash 映射到合并后的页面",async()=>
   assert.ok(el("nv-links").classList.contains("act"));
   assert.equal(el("ttitle").textContent,ctx.t("nav_links"));
   assert.equal(ctx.curTab,"links");
-  assert.equal(ctx.TABS.length,7);
+  assert.equal(ctx.TABS.length,9);
   await flush();
   const current=el("nv-links").firstChild;
   assert.equal(current.getAttribute("aria-current"),"page");
@@ -915,4 +915,36 @@ test("Ports: empty, missing and failed fields stay distinct and preserve drafts"
   assert.equal(el("pmtu1").value,"9000");
   assert.equal(el("pmtu0").value,"");
   assert.equal(el("pmac1").textContent,ctx.t("pt_failed"));
+});
+
+test("Monitor: exact octet deltas across a tick rollover, link changes and resets",()=>{
+  const {ctx}=harness({},[...CORE,"17-monitor.js"]);
+  const base=9007199254740993n;
+  const sample=(ticks,uptime,rx,link=6)=>({ticks,hz:200,uptime,ports:[
+    {portNum:1,link,rx:String(rx),tx:"5"}
+  ]});
+  const first=sample(0xffffff00,100,base),next=sample(344,103,base+375000000n);
+  assert.equal(ctx.meterRates(null,first)[0].busy,null);
+  const value=ctx.meterRates(first,next)[0];
+  assert.equal(value.rx,1000);
+  assert.equal(value.tx,0);
+  assert.equal(value.busy,40);
+  assert.equal(ctx.meterRates(first,sample(344,103,base+1n))[0].rx,8/3/1e6);
+  for(const bad of [sample(344,103,2),sample(344,1,base),sample(344,103,base,3),sample(8000,140,base)]){
+    assert.equal(ctx.meterRates(first,bad)[0].busy,null);
+  }
+});
+test("Port policy: priorities follow logical ports, isolation retains the CPU",async()=>{
+  const {ctx}=harness({getJSON:async()=>({priority:"0x06000000",ports:[
+    {portNum:2,logPort:0,allow:1023},{portNum:1,logPort:8,allow:512}
+  ]})},[...CORE,"02-config.js","18-policy.js"]);
+  const d=await ctx.readPolicy();
+  assert.equal(d.ports[0].level,6);
+  assert.equal(d.ports[1].level,0);
+  assert.equal(ctx.isolationCommand(d.ports[0],[],9),"isolate 1 0");
+  assert.equal(ctx.isolationCommand(d.ports[0],[2],2),"isolate 1 off");
+  const cmd=ctx.isolationCommand(d.ports[0],[3,7,9],9);
+  assert.equal(cmd,"isolate 1 0 3 7 9");
+  assert.ok(ctx.isConfCmd(cmd));
+  assert.throws(()=>ctx.isolationCommand({portNum:1,allow:1},[],9));
 });

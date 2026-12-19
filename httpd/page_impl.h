@@ -8,6 +8,8 @@ extern __code const uint8_t * __code const HTTP_RESPONCE_TXT;
 void itoa16_html(uint16_t v);
 
 bool send_counters(uint8_t phys_port) __banked;
+void send_monitor(void) __banked;
+void send_policy(void) __banked;
 void send_status(void) __banked;
 void send_vlan(uint16_t vlan) __banked;
 void send_basic_info(void) __banked;

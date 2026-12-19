@@ -1005,6 +1005,76 @@ void send_mtu(void) __banked
 }
 
 
+static uint8_t web_link_speed(uint8_t port)
+{
+	reg_read_m(RTL837X_REG_LINKS_STS);
+	if (!((sfr_data[(port / 8) + 1] >> (port % 8)) & 1))
+		return 0;
+	reg_read_m(port < 8 ? RTL837X_REG_LINKS : RTL837X_REG_LINKS_89);
+	uint8_t pair = sfr_data[3 - ((port & 7) >> 1)];
+	return ((port & 1) ? pair >> 4 : pair & 15) + 1;
+}
+
+/* Separate from /status.json: the SFP diagnostics already use much of
+ * that response buffer. Only the live bandwidth page requests octets. */
+extern __xdata uint32_t loop_ticks;
+void send_monitor(void) __banked
+{
+	slen = strtox(outbuf, HTTP_RESPONCE_JSON);
+	slen += strtox(outbuf + slen, "{\"ticks\":\"0x");
+	byte_to_html(loop_ticks >> 24);
+	byte_to_html(loop_ticks >> 16);
+	byte_to_html(loop_ticks >> 8);
+	byte_to_html(loop_ticks);
+	slen += strtox(outbuf + slen, "\",\"hz\":");
+	itoa_html(SYS_TICK_HZ);
+	slen += strtox(outbuf + slen, ",\"uptime\":\"0x");
+	reg_to_html(RTL837X_REG_SEC_COUNTER);
+	slen += strtox(outbuf + slen, "\",\"ports\":[");
+	for (uint8_t i = machine.min_port; i <= machine.max_port; i++) {
+		if (i != machine.min_port) char_to_html(',');
+		slen += strtox(outbuf + slen, "{\"portNum\":");
+		itoa_html(machine.log_to_phys_port[i]);
+		slen += strtox(outbuf + slen, ",\"link\":");
+		itoa_html(web_link_speed(i));
+		/* Same 64-bit MIB indices as SNMP ifHCIn/OutOctets. */
+		slen += strtox(outbuf + slen, ",\"rx\":\"0x");
+		STAT_GET(0, i);
+		counter_to_html();
+		slen += strtox(outbuf + slen, "\",\"tx\":\"0x");
+		STAT_GET(1, i);
+		counter_to_html();
+		slen += strtox(outbuf + slen, "\"}");
+	}
+	slen += strtox(outbuf + slen, "]}");
+}
+
+/* Register masks and priority fields use logical (not faceplate) indices. */
+void send_policy(void) __banked
+{
+	slen = strtox(outbuf, HTTP_RESPONCE_JSON);
+	slen += strtox(outbuf + slen, "{\"priority\":\"0x");
+	reg_to_html(RTL837X_PORT_PRI);
+	slen += strtox(outbuf + slen, "\",\"weights\":\"0x");
+	reg_to_html(RTL837X_PRI_WEIGHT);
+	slen += strtox(outbuf + slen, "\",\"weights2\":\"0x");
+	reg_to_html(RTL837X_PRI_WEIGHT + 4);
+	slen += strtox(outbuf + slen, "\",\"ports\":[");
+	for (uint8_t i = machine.min_port; i <= machine.max_port; i++) {
+		if (i != machine.min_port) char_to_html(',');
+		slen += strtox(outbuf + slen, "{\"portNum\":");
+		itoa_html(machine.log_to_phys_port[i]);
+		slen += strtox(outbuf + slen, ",\"logPort\":");
+		itoa_html(i);
+		slen += strtox(outbuf + slen, ",\"ingress\":");
+		itoa_html(port_ingress_filter_get(i));
+		slen += strtox(outbuf + slen, ",\"allow\":");
+		itoa16_html(port_isolation_get(i) & 0x3ff);
+		char_to_html('}');
+	}
+	slen += strtox(outbuf + slen, "]}");
+}
+
 void send_status(void) __banked
 {
 	slen = strtox(outbuf, HTTP_RESPONCE_JSON);
@@ -1092,25 +1162,7 @@ void send_status(void) __banked
 
 		slen += strtox(outbuf + slen, ",\"link\":");
 		
-		uint8_t b = 0;
-		// Determine link state
-		reg_read_m(RTL837X_REG_LINKS_STS);
-		if(!((sfr_data[(i / 8) + 1] >> (i % 8 ) & 1)))
-		{
-			b = 0; //link down
-		}
-		else
-		{
-				//Determine link speed
-				if (i < 8)
-					reg_read_m(RTL837X_REG_LINKS);
-				else
-					reg_read_m(RTL837X_REG_LINKS_89);
-				
-				b = sfr_data[3 - ((i & 7) >> 1)];
-				b = ((i & 1) ? b >> 4 : b & 0xf) + 1;
-		}
-		char_to_html('0' + b);
+		itoa_html(web_link_speed(i));
 
 		STAT_GET(STAT_COUNTER_TX_PKTS, i);
 		slen += strtox(outbuf + slen, ",\"txG\":\"0x");

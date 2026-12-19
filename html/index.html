@@ -837,6 +837,41 @@ table.t tbody tr:hover{background:var(--s2)}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+/* Live port measurements and forwarding rules */
+.meter-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.meter-grid>div{background:var(--s2);padding:16px;border-radius:12px}
+.meter-grid span,.meter-head{color:var(--fg3);font-size:13px}
+.meter-grid strong{display:block;font-size:clamp(16px,1.55vw,24px);margin-top:6px;font-weight:630}
+#meterRx{color:var(--ac-t)}
+#meterTx{color:var(--tx)}
+#meterOrder{margin-left:auto;width:auto}
+.meter-row{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.2fr 2fr;align-items:center;gap:10px;padding:13px 6px;border-bottom:1px solid var(--bd)}
+.meter-row>span{font-variant-numeric:tabular-nums}
+.usage{display:flex;align-items:center;gap:10px}
+.usage i{flex:1;border-radius:6px;background:var(--s3);height:8px;overflow:hidden}
+.usage b{display:block;background:var(--ac);height:100%;border-radius:inherit}
+.usage em{font:550 13px var(--mono);min-width:6ch;text-align:right}
+#meterGuard,#policyState,#qosSource{margin-top:14px}
+#policyEditor{display:grid;gap:18px}
+#policyPorts,#destinations{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px}
+#destinations{margin:18px 0}
+#destinations label,#policyPorts button{display:flex;gap:6px;justify-content:center;align-items:center;background:var(--s2);color:var(--fg2);border:1px solid var(--bd);border-radius:9px;padding:11px 2px;cursor:pointer}
+#destinations input{accent-color:var(--ac)}
+#policyPorts button[aria-pressed=true],#destinations label:has(:checked){color:var(--ac-t);background:var(--sel);border-color:var(--ac-bd)}
+.ing-row .ing-current{display:block;margin:4px 0 0;font:400 12px var(--font)}
+@media(max-width:1020px){
+ .meter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .meter-grid>div{padding:12px}
+ #policyPorts,#destinations{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:680px){
+ .meter-head{display:none}
+ #meterRows .meter-row{grid-template-columns:1fr 1fr;padding:14px 0}
+ .meter-row>span:nth-child(even){text-align:right}
+ .meter-row>span:nth-child(3):before{content:"收 ";color:var(--fg3)}
+ .meter-row>span:nth-child(4):before{content:"发 ";color:var(--fg3)}
+ .usage{grid-column:1/-1}
+}
 </style>
 </head>
 <body>
@@ -946,6 +981,45 @@ table.t tbody tr:hover{background:var(--s2)}
       </div>
     </section>
 
+    <section class="tab" id="tab-monitor">
+      <div class="card">
+        <h2>实时带宽 <span class="hint" id="meterState" role="status">正在采样</span></h2>
+        <div class="meter-grid">
+          <div><span>总接收</span><strong id="meterRx">–</strong></div>
+          <div><span>总发送</span><strong id="meterTx">–</strong></div>
+          <div><span>运行时间</span><strong id="meterUp">–</strong></div>
+          <div><span>芯片温度</span><strong id="meterTemp">–</strong></div>
+        </div>
+        <p class="note" id="meterGuard"></p>
+      </div>
+      <div class="card">
+        <h2>端口带宽 <span class="hint">利用率取收发两个方向中较高的一侧</span>
+          <select class="in" id="meterOrder" aria-label="端口排序"><option value="port">按端口号</option><option value="busy">按利用率</option></select>
+        </h2>
+        <div class="meter-row meter-head"><span>端口</span><span>链路</span><span>接收</span><span>发送</span><span>利用率</span></div>
+        <div id="meterRows"></div>
+      </div>
+    </section>
+    <section class="tab" id="tab-policy">
+      <div class="card">
+        <h2>选择来源端口 <button class="text-action" id="policyRefresh">重新读取</button></h2>
+        <div id="policyPorts"></div><p class="note" role="status" id="policyState"></p>
+      </div>
+      <div id="policyEditor" hidden>
+        <div class="card">
+          <h2>端口隔离 <span class="hint" id="isoSource"></span></h2>
+          <p class="note">选择该端口允许转发到的目标端口。仅影响这个方向，反向规则需单独设置。管理 CPU 始终保留，VLAN 限制仍然有效。</p>
+          <div id="destinations"></div>
+          <div class="hrow"><button class="ctl pri" id="isoApply">应用转发范围</button><button class="ctl" id="isoAll">选择全部目标</button></div>
+        </div>
+        <div class="card">
+          <h2>QoS 端口优先级</h2>
+          <div class="hrow"><label>默认优先级 <select class="in" id="qosLevel"></select></label><button id="qosApply" class="ctl pri">应用优先级</button></div>
+          <p class="note">0 最低，7 最高。实际排队还取决于优先级来源和队列映射。这里不会改变全局调度方式。</p>
+          <p class="note" id="qosSource"></p>
+        </div>
+      </div>
+    </section>
     <section class="tab" id="tab-ports">
       <div class="section-links" role="group" data-i18n-a="c_jump">
         <button type="button" data-jump="port-settings" data-i18n="pt_title">Port settings</button>

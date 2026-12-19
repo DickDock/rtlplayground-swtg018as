@@ -160,3 +160,6 @@ uint16_t lacp_lag_ports[LACP_NUM_LAGS];
 uint8_t  lacp_agg_sys[LACP_NUM_LAGS][6];
 uint8_t  lacp_agg_valid[LACP_NUM_LAGS];
 uint16_t lacp_members_last[LACP_NUM_LAGS];
+
+/* Foreground clock snapshot used by the bandwidth endpoint. */
+uint32_t loop_ticks;

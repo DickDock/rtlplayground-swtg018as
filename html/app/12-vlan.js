@@ -99,6 +99,7 @@ function buildIngress(){
   S.ports.forEach(function(port){
     var num=port.portNum,label=t("c_port")+" "+num,head=h("b",{text:label});
     if(port.name||port.isSFP)head.appendChild(h("small",{text:port.name||"SFP+"}));
+    head.appendChild(h("small",{class:"ing-current",id:"ingCurrent"+num,text:"正在读取"}));
     var group=h("div",{class:"ing-options",role:"radiogroup","aria-label":label+" 接收规则"});
     [["","v_unchanged"],["a","v_ing_all"],["u","v_ing_u"],["t","v_ing_t"]].forEach(function(pair){
       var input=h("input",{type:"radio",name:"ing"+num,value:pair[0],onchange:ingressSummary});
@@ -222,7 +223,7 @@ function ingressApply(){
   var changes=ingressChanges();
   if(!changes.ports.length)return;
   $("ingress").inert=$("ingapply").disabled=$("ingreset").disabled=true;
-  return postCmd(changes.cmd).then(ingressReset).catch(ingressSummary).finally(function(){
+  return postCmd(changes.cmd).then(function(){ingressReset();if(typeof ingressRead==="function")return ingressRead()}).catch(ingressSummary).finally(function(){
     $("ingress").inert=false;
   });
 }
@@ -233,7 +234,7 @@ function vlanMgmt(){
     function(){postCmd("vlan "+vid+" mgmt").then(vlanRefresh).catch(function(){})});
 }
 tabHooks.vlan={
-  enter:function(){needPorts(function(){buildVlanEdit();vlanRefresh().catch(function(){toast("无法读取 VLAN 列表，请重新进入页面","err")})})},
+  enter:function(){needPorts(function(){buildVlanEdit();if(typeof ingressRead==="function")ingressRead();vlanRefresh().catch(function(){toast("无法读取 VLAN 列表，请重新进入页面","err")})})},
 };
 $("vchoice").addEventListener("change",vlanLoad);
 $("vload").addEventListener("click",vlanLoad);
