@@ -19,45 +19,45 @@
 })();
 </script>
 <style>
-/* Precision hardware console — unified Obsidian Dark & Alabaster Light system */
+/* Console palette */
 :root{
   color-scheme:dark;
   --font:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
-  --bg:#090c12;--rail:#0d1119;--s1:#121722;--s2:#171d2b;--s3:#1e2638;--s4:#28334a;--s-in:#0b0f17;
-  --top-bg:rgba(13,17,25,.82);
+  --bg:#0c151e;--rail:#0d1119;--s1:#14212d;--s2:#101c27;--s3:#20303d;--s4:#293d4a;--s-in:#101c27;
+  --top-bg:#14212df5;
   --bd:rgba(148,163,184,.12);--bd2:rgba(148,163,184,.22);--bd-hi:rgba(255,255,255,.05);--grid:rgba(148,163,184,.11);
   --fg:#f1f5f9;--fg2:#cbd5e1;--fg3:#94a3b8;--fg4:#64748b;
-  --ac:#3b82f6;--ac2:#2563eb;--ac-t:#60a5fa;--ac-ink:#fff;--tx:#10b981;
-  --sel:rgba(59,130,246,.14);--ac-bd:rgba(96,165,250,.36);--ring:rgba(59,130,246,.28);
+  --ac:#17b7a2;--ac2:#129783;--ac-t:#5ee4c8;--ac-ink:#042d2b;--tx:#80aaff;
+  --sel:#183c3d;--ac-bd:#21655f;--ring:#2dd4bf50;
   --ok:#34d399;--ok-bd:rgba(52,211,153,.28);--ok-dim:rgba(16,185,129,.12);
   --warn:#fbbf24;--warn-bd:rgba(251,191,36,.32);--warn-dim:rgba(245,158,11,.13);
   --err:#fb7185;--err-bd:rgba(251,113,133,.32);--err-dim:rgba(244,63,94,.13);
   --down:#94a3b8;--down-bd:rgba(148,163,184,.20);--down-dim:rgba(148,163,184,.08);
-  --s10:#fb923c;--s100:#facc15;--s1g:#34d399;--s2g5:#38bdf8;--s5g:#818cf8;--s10g:#c084fc;
+  --s10:#fb923c;--s100:#facc15;--s1g:#34d399;--s2g5:#48dec0;--s5g:#818cf8;--s10g:#c084fc;
   --mask:rgba(5,8,15,.72);
   --shadow-card:0 1px 2px rgba(0,0,0,.35),inset 0 1px 0 var(--bd-hi);
   --shadow-pop:0 20px 50px rgba(0,0,0,.55),0 0 0 1px var(--bd2);
   --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --ac-strong:var(--ac);--up:var(--ok);--bad:var(--err);--pc:var(--s1g);
-  --r-s:6px;--r:8px;--r-l:14px;--t1:.14s;--t2:.2s;--ease:cubic-bezier(.2,.8,.2,1);
-  --pad:20px;--gutter:clamp(16px,2.2vw,32px);
+  --r-s:6px;--r:8px;--r-l:16px;--t1:.14s;--t2:.2s;--ease:cubic-bezier(.2,.8,.2,1);
+  --pad:22px;--gutter:clamp(20px,2.6vw,42px);
 }
 [data-theme="light"]{
   color-scheme:light;
-  --bg:#f3f5f9;--rail:#fff;--s1:#fff;--s2:#f8fafc;--s3:#eef2f7;--s4:#e2e8f0;--s-in:#fff;
-  --top-bg:rgba(255,255,255,.86);
-  --bd:#e4e9f1;--bd2:#cbd5e1;--bd-hi:transparent;--grid:#e7ecf3;
-  --fg:#0f172a;--fg2:#334155;--fg3:#64748b;--fg4:#94a3b8;
-  --ac:#2563eb;--ac2:#1d4ed8;--ac-t:#2563eb;--ac-ink:#fff;--tx:#059669;
-  --sel:#eff6ff;--ac-bd:#bfdbfe;--ring:rgba(37,99,235,.18);
+  --bg:#f3f6f9;--rail:#fff;--s1:white;--s2:#f6f9fb;--s3:#edf2f6;--s4:#dde6ef;--s-in:white;
+  --top-bg:#ffffffef;
+  --bd:#dfe7ed;--bd2:#cbd6df;--bd-hi:transparent;--grid:#dfe7ed;
+  --fg:#142538;--fg2:#354b5d;--fg3:#607285;--fg4:#708397;
+  --ac:#008b7c;--ac2:#006c61;--ac-t:#007969;--ac-ink:white;--tx:#507beb;
+  --sel:#e1f6f1;--ac-bd:#9eddd3;--ring:#039d8938;
   --ok:#059669;--ok-bd:#a7f3d0;--ok-dim:#ecfdf5;
   --warn:#b45309;--warn-bd:#fde68a;--warn-dim:#fffbeb;
   --err:#dc2626;--err-bd:#fecaca;--err-dim:#fef2f2;
   --down:#64748b;--down-bd:#dde4ee;--down-dim:#f1f5f9;
-  --s10:#c2410c;--s100:#a16207;--s1g:#047857;--s2g5:#0284c7;--s5g:#4f46e5;--s10g:#7e22ce;
+  --s10:#c2410c;--s100:#a16207;--s1g:#047857;--s2g5:#008674;--s5g:#4f46e5;--s10g:#7e22ce;
   --mask:rgba(15,23,42,.42);
-  --shadow-card:0 1px 2px rgba(15,23,42,.04),0 4px 12px rgba(15,23,42,.025);
+  --shadow-card:0 2px 4px #182e4005,0 4px 18px #182e4003;
   --shadow-pop:0 20px 48px rgba(15,23,42,.16),0 0 0 1px var(--bd);
   --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
@@ -90,40 +90,38 @@ svg{display:block;flex:none}
 
 /* Sidebar Navigation */
 #nav{
+  --rail:#102434;--fg:#f6fcff;--fg2:#cbdae3;--fg3:#9cb4c2;--fg4:#8ca6b6;--bd:#ffffff15;
+  --ac-t:#72efd3;--sel:#194443;--s2:#1c3444;--s3:#ffffff0f;
+
   width:224px;flex:none;background:var(--rail);color:var(--fg);display:flex;flex-direction:column;
   position:sticky;top:0;height:100vh;height:100dvh;z-index:30;border-right:1px solid var(--bd);
 }
 #brand{
-  display:flex;align-items:center;gap:11px;height:60px;padding:0 16px;flex:none;
+  display:flex;align-items:center;gap:13px;height:78px;padding:0 22px;flex:none;
   border-bottom:1px solid var(--bd);
 }
 .brand-mark{
   width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;
-  background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;
-  box-shadow:0 2px 10px rgba(59,130,246,.32),inset 0 1px 0 rgba(255,255,255,.25);
 }
 .btxt{min-width:0;line-height:1.25}
-#brandname{display:block;font-size:14.5px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bsub{display:block;font:500 11px/1.3 var(--mono);color:var(--fg3);margin-top:1px;letter-spacing:.04em}
-#navlist{list-style:none;padding:8px 10px 20px;overflow-y:auto;flex:1}
-#navlist li+li{margin-top:2px}
+#brandname{display:block;font-size:18px;font-weight:700;letter-spacing:.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bsub{display:block;font:12px var(--font);color:var(--fg3);margin-top:1px;letter-spacing:.02em}
+#navlist{list-style:none;padding:12px 14px;overflow-y:auto;flex:1}
+#navlist li+li{margin-top:4px}
 #navlist button{
-  position:relative;display:flex;align-items:center;gap:10px;min-height:38px;width:100%;padding:7px 11px;
+  position:relative;display:flex;align-items:center;gap:13px;min-height:44px;width:100%;padding:11px 14px;
   border-radius:var(--r);border:0;background:transparent;text-align:left;color:var(--fg2);
-  font:500 13.5px/1.35 var(--font);transition:background var(--t1) var(--ease),color var(--t1) var(--ease);
+  font:500 14px/1.35 var(--font);transition:background var(--t1) var(--ease),color var(--t1) var(--ease);
 }
 #navlist button svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;color:var(--fg3);transition:color var(--t1) var(--ease)}
 #navlist button:hover,#navclose:hover{background:var(--s2);color:var(--fg)}
 #navlist button:hover svg{color:var(--fg2)}
 #navlist li.act button{background:var(--sel);color:var(--ac-t);font-weight:620}
-#navlist li.act button:before{
-  content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--ac);
-}
 #navlist li.act svg{color:var(--ac-t)}
-#navlist li.act .nav-count{background:var(--ac);color:var(--ac-ink)}
+#navlist li.act .nav-count{background:#ffffff14;color:var(--ac-t)}
 #nav button:focus-visible{outline-offset:1px}
 #navlist .navgrp{
-  padding:18px 11px 6px;color:var(--fg4);font-size:10.5px;font-weight:680;
+  padding:21px 14px 6px;color:var(--fg4);font-size:11.5px;font-weight:500;
   letter-spacing:.09em;text-transform:uppercase;
 }
 #navlist .navgrp:first-child{padding-top:8px}
@@ -133,19 +131,18 @@ svg{display:block;flex:none}
 }
 .nav-count:empty{display:none}
 #navfoot{
-  flex:none;margin:10px;padding:11px 12px;border-radius:10px;
-  background:var(--s2);border:1px solid var(--bd);
+  flex:none;display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-top:1px solid var(--bd);
   color:var(--fg3);font-size:11px;font-weight:550;line-height:1.35;
 }
-#navfoot dt{color:var(--fg4);font-size:10.5px;letter-spacing:.04em;text-transform:uppercase}
-#fver{margin:3px 0 0;color:var(--fg);font:600 12.5px/1.4 var(--mono);overflow-wrap:anywhere;user-select:all}
+#navfoot dt{color:var(--fg3);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+#fver{color:var(--fg3);font:600 12px/1.4 var(--mono);overflow-wrap:anywhere;user-select:all}
 #navfoot:has(#fver:empty){display:none}
 #navshade,#navclose,#burger{display:none}
 
 /* Header Bar */
 #wrap{flex:1;min-width:0;display:flex;flex-direction:column}
 #top{
-  position:sticky;top:0;z-index:25;flex:none;display:flex;align-items:center;gap:10px;min-height:60px;
+  position:sticky;top:0;z-index:25;flex:none;display:flex;align-items:center;gap:10px;min-height:70px;
   padding:10px var(--gutter);background:var(--top-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   border-bottom:1px solid var(--bd);
 }
@@ -153,8 +150,7 @@ svg{display:block;flex:none}
 #burger:hover{background:var(--s2);color:var(--fg)}
 #navclose{margin-left:auto;font-size:21px}
 .topcopy{display:flex;align-items:baseline;gap:12px;flex:1;min-width:0}
-#ttitle{font-size:18px;font-weight:700;letter-spacing:-.025em;line-height:1.25;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tsub{font-size:13px;color:var(--fg3);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ttitle{font-size:21px;font-weight:700;letter-spacing:-.025em;line-height:1.25;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .icon-btn{
   display:inline-flex;align-items:center;justify-content:center;height:34px;min-width:34px;padding:0 9px;
   border-radius:var(--r);border:1px solid var(--bd);background:var(--s1);color:var(--fg2);
@@ -169,15 +165,11 @@ svg{display:block;flex:none}
 #dirty.show{display:inline-flex;align-items:center;gap:6px}
 #dirty:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor;flex:none}
 #saveBtn{
-  height:34px;flex:none;padding:0 13px;border-radius:var(--r);
-  background:var(--s1);border:1px solid var(--bd2);color:var(--fg2);font-weight:600;
+  display:flex;align-items:center;gap:8px;height:37px;flex:none;padding:0 13px;border-radius:var(--r);
+  background:var(--ac);border:0;color:var(--ac-ink);font-weight:600;
 }
-#saveBtn:hover{background:var(--s2);color:var(--fg);border-color:var(--fg4)}
-#dirty.show+#saveBtn{
-  background:var(--ac);border-color:var(--ac);color:var(--ac-ink);
-  box-shadow:0 2px 10px var(--ring);
-}
-#dirty.show+#saveBtn:hover{background:var(--ac2);border-color:var(--ac2)}
+#saveBtn:hover{background:var(--ac2);color:white}
+#dirty.show+#saveBtn{box-shadow:0 2px 10px var(--ring)}
 
 /* Controls & Inputs */
 button.ctl,select.ctl{
@@ -205,7 +197,18 @@ select.in,select.ctl{
   background-image:var(--chev);background-repeat:no-repeat;background-position:right 9px center;
 }
 textarea.in{height:auto;padding:8px 10px;resize:vertical;line-height:1.55}
-input.in::placeholder,textarea.in::placeholder{color:var(--fg4)}
+input.in::placeholder,textarea.in::placeholder,textarea.cfg::placeholder{color:var(--fg3);opacity:1;font:400 13px var(--font)}
+#ptable input[id^="pname"]:placeholder-shown:not(:focus){
+  background:transparent;border-color:transparent;box-shadow:none;
+  padding-left:24px;background-repeat:no-repeat;background-position:3px center;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%23708397' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4'/%3E%3C/svg%3E");
+}
+#ptable input[id^="pname"]:placeholder-shown:not(:focus):hover{background-color:var(--s1);border-color:var(--ac-bd)}
+#ptable input[id^="pname"]:hover::placeholder{color:var(--ac-t)}
+#ptable td[id^="pmac"].mut{font:400 13px var(--font)}
+#ptable input[id^="pmtu"]{padding-inline:6px}
+#btable input:disabled:placeholder-shown{background:transparent;border-color:transparent}
+#sctable input:placeholder-shown:not(:focus):not(:hover){background:var(--s2);border-color:var(--bd)}
 input.in:hover,select.in:hover,textarea.in:hover{border-color:var(--fg4)}
 input.in:focus,select.in:focus,textarea.in:focus,textarea.cfg:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px var(--ring)}
 input.in:disabled,select.in:disabled,textarea.in:disabled{color:var(--fg4);cursor:not-allowed;border-color:var(--bd);background-color:var(--s2)}
@@ -283,124 +286,63 @@ section.tab.act{display:grid}
 #tab-system>.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
 #tab-system>.grid2>.card:last-child{grid-column:1/-1}
 #tab-system>.grid2>.card:last-child label.row{max-width:360px}
-.dashgrid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:16px}
+.dashgrid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(294px,1fr);gap:16px}
 #dsfpcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:16px}
 #dsfpcards:empty{display:none}
 
-/* Inline Section Anchor Bar */
-.section-links{
-  display:flex;align-items:center;flex-wrap:wrap;gap:6px;
-  padding:6px 8px;border-radius:10px;background:var(--s1);border:1px solid var(--bd);
-}
-.section-hint{font-size:11.5px;font-weight:650;color:var(--fg4);padding:0 6px;letter-spacing:.03em}
-.section-links button{
-  min-height:28px;padding:4px 11px;border:0;border-radius:6px;
-  background:transparent;color:var(--fg2);font-size:12.5px;font-weight:550;text-align:left;
-  transition:background var(--t1) var(--ease),color var(--t1) var(--ease);
-}
-.section-links button:hover{background:var(--sel);color:var(--ac-t)}
-.card h2[tabindex]{scroll-margin-top:78px}
-.card h2:focus-visible{outline:2px solid var(--ac);outline-offset:4px;border-radius:4px}
+.section-links{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:6px;border-radius:12px;background:var(--s1);border:1px solid var(--bd)}
+#tab-system .grid2>.card:only-child,#tab-system .grid2>.card:not([hidden]):not(:has(#system-network)):not([data-with]){grid-column:1/-1}
+#tab-system .grid2 .card:has(#system-password) label{max-width:480px}
 
-/* Front Panel Hardware Chassis (always dark anodized aluminum in both themes) */
-#panel{padding:0;overflow:hidden}
-.face{
-  padding:18px var(--pad) 16px;color:#f1f5f9;
-  background:
-    radial-gradient(ellipse 80% 100% at 50% 0%,rgba(59,130,246,.09),transparent 70%),
-    linear-gradient(180deg,#141a26 0%,#0c1018 100%);
-  border-bottom:1px solid rgba(148,163,184,.14);
-}
-#panel h2{
-  color:#f8fafc;font-size:14.5px;margin:0 0 14px;padding-bottom:12px;
-  border-bottom:1px solid rgba(148,163,184,.13);
-}
-#ddevice{
-  font:500 11.5px/1.3 var(--mono);color:#94a3b8;
-  background:rgba(148,163,184,.10);border:1px solid rgba(148,163,184,.16);
-  padding:3px 9px;border-radius:99px;
-}
-#dstate{
-  font:550 12px/1.3 var(--font);color:#94a3b8;
-  display:inline-flex;align-items:center;gap:6px;
-}
-#dstate:before{content:"";width:6px;height:6px;border-radius:50%;background:#34d399;box-shadow:0 0 6px #34d399}
-#dstate.warning{color:#fbbf24}
-#dstate.warning:before{background:#fbbf24;box-shadow:0 0 6px #fbbf24}
-#panel.stale :is(#strip,.dashchips){filter:grayscale(.85);opacity:.68}
-#strip{
-  /* Luminous LED palette inside the dark chassis regardless of light/dark page theme */
-  --s10:#fb923c;--s100:#facc15;--s1g:#34d399;--s2g5:#38bdf8;--s5g:#818cf8;--s10g:#c084fc;
-  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;
-  padding:12px 14px;border-radius:11px;
-  background:linear-gradient(180deg,#090c13,#0e131d);
-  border:1px solid rgba(148,163,184,.16);
-  box-shadow:inset 0 2px 8px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.04);
-}
-#strip:empty,.face:has(#strip:empty) .guide{display:none}
+/* Port map */
+#panel h2{gap:12px}
+#panel .connected{font:500 13px var(--font);color:var(--ac-t)}
+#panel .connected b{font-weight:700}
+#ddevice{font:12px var(--mono);color:var(--fg3);margin-right:10px}
+#panel #dstate{margin:0;font-size:12px;font-weight:400}
+#panel #dstate.warning{color:var(--warn)}
+#panel.stale #strip{filter:grayscale(.85);opacity:.65}
+.text-action{display:inline-flex;align-items:center;gap:7px;border:0;background:none;color:var(--ac-t);font:600 13px var(--font);margin-left:auto;min-height:30px}
+.text-action span{font-size:17px}
+.text-action:hover{text-decoration:underline}
+#strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+#strip:empty{min-height:86px}
 .port{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
-  position:relative;min-width:0;padding:10px 4px 9px;border-radius:9px;
-  background:rgba(255,255,255,.025);border:1px solid rgba(148,163,184,.10);color:#94a3b8;
-  transition:transform var(--t1) var(--ease),background var(--t1) var(--ease),border-color var(--t1) var(--ease),box-shadow var(--t1) var(--ease);
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px 0;
+  min-width:0;padding:13px 14px;border-radius:11px;background:var(--s2);
+  border:1px solid var(--bd);color:var(--fg3);text-align:left;transition:background var(--t1),border-color var(--t1);
 }
-.port .pn{
-  font:600 12px/1 var(--mono);color:#e2e8f0;display:flex;align-items:center;gap:6px;
-}
-.port .pn:before{
-  content:"";width:7px;height:7px;border-radius:50%;background:#334155;
-  box-shadow:inset 0 1px 1px rgba(0,0,0,.6);transition:background var(--t1),box-shadow var(--t1);
-}
-.port.sfp .pn:after{
-  content:"SFP";font:700 9px/1 var(--font);letter-spacing:.05em;
-  color:#94a3b8;background:rgba(148,163,184,.15);padding:2px 4px;border-radius:3px;
-}
-.port:not(.sfp)+.sfp{margin-left:8px}
-.port:not(.sfp)+.sfp:before{
-  content:"";position:absolute;top:10px;bottom:10px;left:-9px;
-  border-left:1px dashed rgba(148,163,184,.28);
-}
-.port .jack{display:block;width:50px;max-width:88%;aspect-ratio:52/32;color:#475569;transition:color var(--t1)}
-.port .ps{
-  font:600 11px/1 var(--mono);white-space:nowrap;padding:3px 7px;border-radius:99px;
-  color:#64748b;background:rgba(148,163,184,.08);border:1px solid transparent;
-}
-.port.up{
-  background:linear-gradient(180deg,color-mix(in srgb,var(--pc) 11%,rgba(255,255,255,.02)),rgba(255,255,255,.015));
-  border-color:color-mix(in srgb,var(--pc) 34%,transparent);
-}
-.port.up .jack{color:var(--pc)}
-.port.up .pn:before{background:var(--pc);box-shadow:0 0 8px var(--pc),0 0 2px #fff}
-.port.up .ps{
-  color:var(--pc);
-  background:color-mix(in srgb,var(--pc) 14%,transparent);
-  border-color:color-mix(in srgb,var(--pc) 32%,transparent);
-}
-.port.dis{opacity:.72}
-.port.dis .jack{color:#926626}
-.port.dis .pn:before{background:#f59e0b;box-shadow:0 0 5px rgba(245,158,11,.5)}
-.port.dis .ps{color:#fbbf24;background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.28)}
-.port:hover,.port:focus-visible{
-  transform:translateY(-2px);background:rgba(255,255,255,.07);border-color:rgba(96,165,250,.55);
-  box-shadow:0 6px 16px rgba(0,0,0,.35);
-}
-.port:focus-visible{outline:2px solid #60a5fa;outline-offset:0}
-.face .guide{margin-top:10px;text-align:center;font-size:11.5px;color:#64748b}
-
-/* KPI Strip inside Panel */
-.dashchips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--s1)}
-.chip{
-  display:flex;flex-direction:column;gap:5px;padding:16px var(--pad);
-  border-left:1px solid var(--bd);font-size:12px;font-weight:550;color:var(--fg3);
-}
-.chip:first-child{border-left:0}
-.chip span{display:flex;align-items:center;gap:7px;line-height:1.3}
-.chip:nth-child(1) span:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
-.chip:nth-child(2) span:before{content:"";width:12px;height:2.5px;border-radius:2px;background:var(--ac)}
-.chip:nth-child(3) span:before{content:"";width:12px;height:2.5px;border-radius:2px;background:var(--tx)}
-.chip:nth-child(4) span:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--fg4)}
-.chip b{color:var(--fg);font:700 clamp(20px,1.7vw,25px)/1.15 var(--mono);letter-spacing:-.03em}
+.port .pn{font:650 20px/1.2 var(--font);color:var(--fg2)}
+.port .jack{color:var(--fg4);display:grid}
+.port.sfp .jack svg{display:none}
+.port.sfp .jack:after{content:"SFP+";font:600 10px var(--font)}
+.port .ps{grid-column:1/-1;font:550 12px/1.4 var(--font);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.port .ps:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--bd2)}
+.port.up{background:var(--sel);border-color:var(--ac-bd)}
+.port.up .pn{color:var(--fg)}
+.port.up .jack,.port.up .ps{color:var(--ac-t)}
+.port.up .ps:before{background:var(--pc)}
+.port.dis .ps{color:var(--warn)}
+.port.dis .ps:before{background:var(--warn)}
+.port:hover,.port:focus-visible{border-color:var(--ac);box-shadow:0 0 0 2px var(--ring)}
+.metrics{display:flex;gap:clamp(20px,4vw,64px);margin:2px 0 22px}
+.metrics span{display:flex;gap:7px;align-items:center;color:var(--fg3);font-size:12px}
+.metrics span:before{content:"";width:9px;height:9px;border-radius:3px;background:var(--ac)}
+.tx span:before{background:var(--tx)}
+.errors span:before{background:var(--fg4)}
+.metrics b{display:block;font-size:26px;font-weight:620;line-height:1.25;letter-spacing:-.035em;margin-top:4px}
 #derrs.nz{color:var(--err)}
+#chartspan{flex-wrap:nowrap;border:0;background:var(--s3);padding:3px}
+#chartspan button{padding:4px 10px;white-space:nowrap}
+#chartspan button.on{background:var(--s1);color:var(--ac-t);box-shadow:0 1px 4px #14273718}
+.views button,.section-links button{color:var(--fg3);font:550 14px/1.4 var(--font);background:none;min-height:38px;border:0;padding:8px 12px;border-radius:8px}
+.views button:hover,.section-links button:hover{color:var(--ac-t);background:var(--s2)}
+.views button[aria-pressed=true],.section-links button[aria-pressed=true]{background:var(--sel);color:var(--ac-t);font-weight:650}
+.activity .views{gap:4px}
+#trafficFilter{width:auto;margin-left:auto}
+#traffic .portlink{font-weight:650;min-width:48px}
+#traffic td:first-child{min-width:74px}
+[hidden]{display:none!important}
 
 /* Live Traffic Chart */
 .chartwrap{display:flex;gap:8px;margin:4px 0 2px}
@@ -409,7 +351,7 @@ section.tab.act{display:grid}
 .yaxis span:nth-child(1){top:2.9%}
 .yaxis span:nth-child(2){top:50%}
 .yaxis span:nth-child(3){top:97.1%}
-.chartbox{position:relative;flex:1;height:176px;min-width:0}
+.chartbox{position:relative;flex:1;height:146px;min-width:0}
 .chartbox svg{width:100%;height:100%;display:block}
 .chartbox .gl{stroke:var(--grid);stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke;fill:none}
 .chartbox .gl:last-of-type{stroke-dasharray:none}
@@ -429,10 +371,6 @@ section.tab.act{display:grid}
 .tip i{display:inline-block;width:9px;height:2.5px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .tip b{font:600 11.5px var(--mono);float:right;margin-left:14px}
 .charttime{display:flex;justify-content:space-between;margin:6px 0 0 50px;color:var(--fg4);font:11px/1.4 var(--mono)}
-.legend{display:flex;gap:14px;font-size:12px;color:var(--fg2);align-items:center}
-.legend i{display:inline-block;width:13px;height:0;border-top:2.5px solid;border-radius:2px;margin-right:6px;vertical-align:middle}
-.legend b{font:600 12px var(--mono);margin-left:3px}
-.chartfoot{justify-content:flex-end;flex-wrap:wrap;gap:14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}
 #chartwait{position:absolute;inset:44% 0 auto;text-align:center;pointer-events:none}
 
 /* Recent Link Events */
@@ -454,21 +392,17 @@ section.tab.act{display:grid}
   background:var(--s2);border:1px dashed var(--bd);font-size:12.5px;color:var(--fg4);
 }
 
-/* System Info Telemetry Grid (keeps <table><tr><td> DOM for tests) */
-#sysinfo{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px;border:0}
-#sysinfo tr{
-  display:flex;flex-direction:column;gap:4px;padding:11px 14px;
-  background:var(--s2);border:1px solid var(--bd);border-radius:10px;
-}
-#sysinfo tr[hidden]{display:none}
-#sysinfo tr:has(td[colspan]){
-  grid-column:1/-1;background:transparent;border:0;padding:2px 0 0;align-items:flex-start;
-}
-#sysinfo td{padding:0;border:0;white-space:normal;overflow-wrap:anywhere;background:transparent!important}
-#sysinfo td.mut{width:auto;font-size:11.5px;font-weight:550;color:var(--fg3)}
-#sysinfo td.mono{font-size:13.5px;font-weight:620;color:var(--fg);text-align:left}
-#sysinfo button.ctl{min-height:28px;color:var(--ac-t);border:0;background:none;padding:2px 0;font-size:12.5px}
-#sysinfo button.ctl:hover{text-decoration:underline;background:none}
+/* Device information */
+#sysinfo{display:block;width:100%;border:0}
+#sysinfo tr{display:flex;gap:12px;padding:10px 0;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--bd)}
+#sysinfo tr:has(td[colspan]){padding:10px 0 0;border:0}
+#sysinfo td{padding:0;border:0;white-space:normal;overflow-wrap:anywhere}
+#sysinfo td.mut{font-size:13px;color:var(--fg3);flex:none}
+#sysinfo td.mono{font:550 13.5px var(--font);text-align:right;color:var(--fg)}
+#sysinfo button.ctl{min-height:30px;color:var(--ac-t);border:0;background:none;padding:0;font-size:13px;box-shadow:none}
+#sysinfo button.ctl:after{content:"⌄";margin-left:5px}
+#sysinfo button[aria-expanded=true]:after{transform:rotate(180deg)}
+#sysinfo button.ctl:hover{text-decoration:underline}
 
 /* SFP DDM Sensor Cards */
 .sensgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
@@ -516,21 +450,77 @@ table.t td:first-child:not(.mut){font:600 13px var(--mono)}
 #ptable tr.draft .ctl:hover{background-color:var(--ac2)}
 .arrow{font-size:10px;color:var(--ac-t)}
 table.t tr.pdown td.num{color:var(--fg4)}
-#stable td.nz,#traffic td.nz,#dnowerr.nz{color:var(--err);font-weight:650}
+#stable td.nz,#traffic td.nz{color:var(--err);font-weight:650}
 #stable td.nz0,#traffic td.nz0{color:var(--fg4)}
 
 /* VLAN Matrix & STP Editor */
-#vedit,#ingress{table-layout:fixed;min-width:960px}
-#vedit td:first-child,#ingress td:first-child{width:124px}
-#vedit td,#ingress td{padding:8px 5px}
-#vedit td.vh,#ingress td.vh{font:600 11px var(--mono);color:var(--fg3);text-align:center;padding:6px}
-#vedit td.rlab,#ingress td.rlab{font-size:12px;font-weight:600;color:var(--fg3);text-align:right;padding-right:14px;white-space:nowrap;overflow:hidden}
-#vedit td:not(.rlab),#ingress td:not(.rlab){text-align:center}
-#vedit .seg button{padding:3px 6px;min-width:24px}
-#vedit .seg button[data-v="0"].on{background:var(--s3);color:var(--fg2);box-shadow:none}
-#vedit .seg button[data-v="1"].on{background:var(--ok-dim);color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok-bd)}
-#vedit .seg button[data-v="2"].on{background:var(--ac);color:var(--ac-ink)}
-#ingress select{max-width:100%}
+.ing-form h2{margin-bottom:6px}
+.ing-intro{color:var(--fg3);font-size:13px}
+.ing-form .vcols{margin:18px 0 0}
+.ing-row{display:grid;grid-template-columns:minmax(92px,1fr) minmax(342px,2.6fr);align-items:center;gap:12px;padding:9px 12px;border-top:1px solid var(--bd)}
+.ing-row b{font-weight:600;overflow-wrap:anywhere}
+.ing-row small{font-weight:400;color:var(--fg3);margin-left:8px}
+.ing-row:has(input:checked:not([value=""])){background:var(--sel)}
+.ing-options{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--s3);padding:3px;border-radius:9px}
+.ing-options label{position:relative;cursor:pointer}
+.ing-options input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.ing-options span{display:block;font:550 13px/32px var(--font);color:var(--fg3);text-align:center;border-radius:6px;white-space:nowrap}
+.ing-options label:hover span{color:var(--fg);background:var(--s2)}
+.ing-options input:checked+span{background:var(--ac);color:var(--ac-ink);box-shadow:0 1px 3px #10243420}
+.ing-options input[value=""]:checked+span{background:var(--s1);color:var(--fg2)}
+.ing-options input:focus-visible+span{outline:2px solid var(--ac-t);outline-offset:1px}
+.ing-actions{padding:15px 0 0;border-top:1px solid var(--bd);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#ing-summary{margin-right:auto;font-size:13px;color:var(--fg3);overflow-wrap:anywhere}
+#ing-summary strong{color:var(--ac-t);margin-right:10px}
+.ing-form .vhelp{margin:0}
+@media(max-width:570px){
+  .ing-row{grid-template-columns:minmax(0,1fr);padding:10px 0;gap:7px}
+  .ing-options span{font-size:12px;line-height:36px}
+  #ing-summary{flex-basis:100%}
+  .ing-actions button{flex:auto}
+}
+.vfields,.vfooter{display:flex;align-items:end;flex-wrap:wrap;gap:12px}
+.vfields{padding-bottom:20px;border-bottom:1px solid var(--bd)}
+.vfields .in{width:100%}
+.vfields label{width:180px;max-width:100%}
+.vfields label:nth-child(2){width:110px}
+.vfields input:read-only{background:var(--s2);color:var(--fg3)}
+.vcols{display:grid;grid-template-columns:minmax(0,2fr) minmax(252px,1fr);align-items:start;gap:24px;margin:20px 0}
+.vcols h2{margin-bottom:8px}
+.vhelp{background:var(--s2);padding:18px;border-radius:12px;font-size:13px;line-height:1.65}
+.vhelp summary{font-size:15px;font-weight:650;cursor:pointer}
+.vhelp dt{font-weight:650;margin-top:14px}
+.vhelp dd{color:var(--fg3);margin-top:3px}
+.vhelp p{margin-top:16px;border-top:1px solid var(--bd);padding-top:14px;color:var(--ac-t)}
+.vrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.vrow b{font-weight:600;overflow-wrap:anywhere}
+.vrow small{display:block;color:var(--fg3)}
+.vrow .seg button{min-height:30px;padding-inline:14px;font-size:13px}
+.vrow .seg button[data-v="0"].on{background:var(--s1);color:var(--fg);box-shadow:0 1px 4px #10243420}
+.vrow .seg button[data-v="2"].on{background:#4265c4;color:white}
+.vrow label{display:flex;align-items:center;gap:7px;justify-self:end;font-size:13px;cursor:pointer}
+.vrow input{width:16px;height:16px;accent-color:var(--ac)}
+.vrow label:has(:checked){color:var(--ac-t)}
+.vfooter{align-items:center}
+.vfooter .note{margin:0}
+#vmgmt{margin-left:auto}
+@media(max-width:1120px){
+  .vcols{grid-template-columns:minmax(0,1fr)}
+  .vhelp{grid-row:1}
+  .vhelp dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin-top:8px}
+  .vhelp dt,.vhelp dd{margin:0}
+}
+@media(max-width:680px){
+  .vrow{grid-template-columns:1fr auto;padding-block:12px}
+  .vrow .seg{grid-column:1/-1;grid-row:2}
+  .vrow .seg button{flex:1;padding:4px;min-height:34px}
+  .vfields label,.vfields label:nth-child(2){width:auto;flex:1 1 105px;min-width:0}
+  .vfields label:first-child{flex-basis:100%}
+  .vhelp{padding:12px}
+  .vhelp summary{font-size:13px}
+  .vhelp p{margin-top:8px;padding-top:8px}
+  #vmgmt{margin-left:0}
+}
 #stpcfg tr[data-dirty] td{background-color:var(--warn-dim)}
 #stpcfg tr[data-dirty] td:first-child{box-shadow:inset 3px 0 var(--warn),1px 0 var(--bd)}
 #stpcfg tr[data-dirty] .ctl{border-color:var(--warn-bd);color:var(--warn)}
@@ -713,17 +703,36 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
 #mfoot{padding:12px 18px;border-top:1px solid var(--bd);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex:none;background:var(--s2)}
 #mfoot:empty{display:none}
 
+#themeToggle{width:37px;height:37px}
+main{padding-top:24px}
+section.tab,.dashgrid{gap:20px}
+.card h2{font-size:16px;letter-spacing:0}
+.card:has(#chartbox){align-self:start}
+table.t td{font-size:13px}
+table.t thead th{font-size:12px}
+table.t tbody tr:hover{background:var(--s2)}
+@media(max-width:760px){
+  #top{min-height:58px}
+  section.tab,.dashgrid{gap:12px}
+}
+@media(max-width:480px){
+  .dashgrid .card h2>.hint{display:none}
+  .activity .views button{padding-inline:6px}
+  #trafficFilter{max-width:102px}
+}
 /* Responsive Breakpoints */
 @media(max-width:1150px){
   :root{--pad:16px;--gutter:16px}
   #nav{width:200px}
+  #navlist button{gap:8px;padding-inline:10px}
   .dashgrid{grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr)}
-  #strip{gap:6px;padding:10px}
+  #strip{gap:6px}
+  .port{padding:11px 8px}
 }
 @media(max-width:970px){
   .dashgrid,.ls-layout,#tab-system>.grid2{grid-template-columns:minmax(0,1fr)}
-  #tsub{display:none}
-  .port .jack{max-width:86%}
+  #ddevice{display:none}
+
 }
 @media(max-width:760px){
   #nav{
@@ -743,7 +752,6 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
   button.ctl,input.in,select.in,select.ctl{min-height:38px}
   .seg button{min-height:30px}
   label.pchk span{height:36px}
-  .section-hint{flex-basis:100%}
   .actionbar{padding:10px}
   .actionbar .action-end{margin-inline-start:0}
   #mback{padding:4vh 10px}
@@ -778,34 +786,39 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
   #ptable td:nth-child(7){grid-area:mtu}
   #ptable td:last-child{grid-area:apply}
   #ptable tr :is(.in,.ctl){width:100%;max-width:none;min-width:0;font-size:14px}
-  #vedit td:first-child,#ingress td:first-child{width:100px;white-space:normal}
+}
+@media(max-width:970px){
+  .port{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:10px 1px}
+  .port .jack{display:none}
+  .port.sfp .pn:after{content:" SFP+";font:600 10px var(--font)}
+  .port .ps{gap:4px;font-size:11px}
+}
+@media(max-width:680px),(min-width:761px) and (max-width:880px){
+  #strip{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #strip:has(>:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+  .port{flex-direction:row;gap:8px;flex-wrap:wrap}
+  .port .pn{font-size:16px}
+  .port.sfp .pn:after{display:block}
+  .port.sfp{gap:5px}
 }
 @media(max-width:640px){
   :root{--pad:14px}
-  #strip{grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:10px 8px}
-  #strip:has(>:nth-child(9):last-child.sfp)>.sfp:last-child{grid-column:5;grid-row:1/3;margin-left:0}
-  #strip:has(>:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
-  .port:not(.sfp)+.sfp{margin-left:0}
-  .port:not(.sfp)+.sfp:before{display:none}
-  #ddevice{order:3;flex-basis:auto;max-width:100%}
-  .port{padding:8px 2px;gap:5px}
-  .port .pn{gap:4px;font-size:11.5px}
-  .port .ps{font-size:10px;padding:2px 5px}
-  .chip{padding:12px 14px;font-size:11.5px}
-  .chip b{font-size:19px}
+  .metrics{justify-content:space-between;gap:8px;margin-bottom:14px}
+  .metrics b{font-size:22px}
+  #chartspan button{padding:4px 6px;font-size:11px}
+  #panel h2{gap:6px 10px}
+  #panel #dstate{display:none}
+  #panel #dstate.warning{display:block;order:4;width:100%}
+  .views button,.section-links button{padding:7px 9px;font-size:13px}
+  #trafficFilter{font-size:13px;padding-left:7px}
 }
 @media(max-width:570px){
   main{padding-inline:10px}
-  #top{flex-wrap:wrap;gap:6px 6px}
+  #top{flex-wrap:wrap;gap:6px}
   #dirty.show{order:4;flex-basis:100%;justify-content:center}
-  .icon-btn{height:32px;min-width:32px;padding:0 7px}
-  #saveBtn{height:32px;padding:0 10px;font-size:12px}
-  .dashchips{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .chip:nth-child(odd){border-left:0}
-  .chip:nth-child(n+3){border-top:1px solid var(--bd)}
-  #sysinfo{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .icon-btn{height:34px;min-width:34px;padding:0 7px}
+  #saveBtn{padding:0 10px;font-size:12px}
   .chartbox{height:155px}
-  .legend.chartfoot{justify-content:flex-start;gap:8px 14px}
   .charttime{margin-left:46px}
   label.row span.lb{width:92px}
   input.in,select.in,textarea.in,textarea.cfg{font-size:16px}
@@ -831,10 +844,9 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
 <a class="skip" href="#main" data-i18n="nav_skip">Skip to main content</a>
 <nav id="nav">
   <div id="brand">
-    <span class="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg>
+    <span class="brand-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path fill="#59e6c2" d="M2 10 16 2l14 8-7 4-7-4-7 4z"/><path fill="#1bbda5" d="m2 17 7-4 7 4 7-4 7 4-14 8z"/><path fill="#77f4d3" d="m2 24 7-4 7 4 7-4 7 4-14 8z"/></svg>
     </span>
-    <span class="btxt"><span id="brandname">RTLPlayground</span><span class="bsub">RTL837x</span></span>
+    <span class="btxt"><span id="brandname">RTLPlayground</span><span class="bsub">RTLPlayground</span></span>
     <button type="button" id="navclose" aria-label="Close" data-i18n-t="c_close">×</button>
   </div>
   <ul id="navlist"></ul>
@@ -850,47 +862,47 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
     <button type="button" id="burger" aria-controls="nav" aria-expanded="false" data-i18n-t="nav_menu" aria-label="Menu">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
-    <div class="topcopy"><h1 id="ttitle"></h1><p id="tsub" data-i18n="hdr_sub"></p></div>
+    <div class="topcopy"><h1 id="ttitle"></h1></div>
+    <span id="ddevice"></span>
     <button type="button" class="icon-btn" id="themeToggle" data-i18n-t="sy_theme" data-i18n-a="sy_theme">
       <svg class="ic-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 14.2A8.3 8.3 0 019.8 3.6a8.3 8.3 0 1010.6 10.6z"/></svg>
       <svg class="ic-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.3 4.3l1.6 1.6M18.1 18.1l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.3 19.7l1.6-1.6M18.1 5.9l1.6-1.6"/></svg>
     </button>
     <span id="dirty" data-i18n="hdr_dirty" data-i18n-t="hdr_dirty_t">unsaved changes</span>
-    <button class="ctl" id="saveBtn" data-i18n="hdr_save" data-i18n-t="hdr_save_t">Save to flash</button>
+    <button class="ctl" id="saveBtn" data-i18n-t="hdr_save_t"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 3h12l5 5v13H3V3zM8 3v6h8V3M7 21v-8h10v8"/></svg><span data-i18n="hdr_save"></span></button>
   </header>
 
   <main id="main" tabindex="-1">
     <section class="tab act" id="tab-dash">
       <div class="card" id="panel">
-        <div class="face">
-          <h2><span data-i18n="d_ports">Port map</span><span id="ddevice"></span>
-            <span id="dstate" class="hint" role="status"></span></h2>
-          <div id="strip"></div>
-          <div class="guide hint" data-i18n="d_ports_h">Select a port for details and settings</div>
-        </div>
-        <div class="dashchips">
-          <div class="chip"><span data-i18n="d_conn">Links up</span><b id="dconn">–</b></div>
-          <div class="chip"><span data-i18n="d_rx">RX · pps</span><b id="dtotrx">–</b></div>
-          <div class="chip"><span data-i18n="d_tx">TX · pps</span><b id="dtottx">–</b></div>
-          <div class="chip"><span data-i18n="d_err_total">Total errors</span><b id="derrs">–</b></div>
-        </div>
+        <h2><span data-i18n="d_ports"></span>
+          <span class="connected"><b id="dconn">–</b> 已连接</span>
+          <span id="dstate" class="hint" role="status"></span>
+          <button type="button" id="goPorts" class="text-action">管理端口 <span aria-hidden="true">→</span></button>
+        </h2>
+        <div id="strip"></div>
       </div>
       <div class="dashgrid">
         <div class="card"><h2><span data-i18n="d_live">Live traffic</span> <span class="hint" data-i18n="d_live_h">packets/s</span>
             <span class="seg" id="chartspan">
-              <button type="button" data-n="48">2m</button><button type="button" data-n="120" class="on">5m</button><button type="button" data-n="360">15m</button>
+              <button type="button" data-n="48">2 分钟</button><button type="button" data-n="120" class="on">5 分钟</button><button type="button" data-n="360">15 分钟</button>
             </span></h2>
+          <div class="metrics">
+            <div class="rx"><span>接收</span><b id="dtotrx">–</b></div>
+            <div class="tx"><span>发送</span><b id="dtottx">–</b></div>
+            <div class="errors"><span>累计错误包</span><b id="derrs">–</b></div>
+          </div>
           <div class="chartwrap">
             <div class="yaxis" aria-hidden="true"><span id="ytop">-</span><span id="ymid">-</span><span>0</span></div>
             <div class="chartbox" id="chartbox"><svg viewBox="0 0 600 170" preserveAspectRatio="none" aria-hidden="true">
               <defs>
                 <linearGradient id="grx" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#3b82f6" stop-opacity=".22"/>
-                  <stop offset="1" stop-color="#3b82f6" stop-opacity="0"/>
+                  <stop offset="0" stop-color="var(--ac)" stop-opacity=".22"/>
+                  <stop offset="1" stop-color="var(--ac)" stop-opacity="0"/>
                 </linearGradient>
                 <linearGradient id="gtx" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#10b981" stop-opacity=".14"/>
-                  <stop offset="1" stop-color="#10b981" stop-opacity="0"/>
+                  <stop offset="0" stop-color="var(--tx)" stop-opacity=".14"/>
+                  <stop offset="1" stop-color="var(--tx)" stop-opacity="0"/>
                 </linearGradient>
               </defs>
               <line class="gl" x1="0" y1="5" x2="600" y2="5"/>
@@ -905,33 +917,37 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
             </svg><span id="chartwait" class="small mut" data-i18n="d_wait">Measuring traffic…</span><div class="tip" id="charttip" style="display:none"></div></div>
           </div>
           <div class="charttime"><span id="chartage"></span><span data-i18n="d_chart_now">now</span></div>
-          <div class="legend chartfoot">
-            <span><i style="border-color:var(--ac)"></i>RX <b id="dnowrx">-</b></span>
-            <span><i style="border-color:var(--tx)"></i>TX <b id="dnowtx">-</b></span>
-            <span><i style="border-top-style:dashed;border-color:var(--err)"></i><span data-i18n="d_errs">errors</span> <b id="dnowerr">-</b></span>
-          </div>
         </div>
-        <section class="card event-card" aria-labelledby="d-events-title">
-          <h2><span id="d-events-title" data-i18n="d_events">Recent link changes</span>
+        <div class="card identity"><h2 data-i18n="d_system"></h2><table id="sysinfo"></table></div>
+      </div>
+      <div id="dsfpcards"></div>
+      <div class="card activity">
+        <h2 class="views">
+          <button id="trafficTab" aria-pressed="true" aria-controls="trafficView">端口流量</button>
+          <button id="eventTab" aria-pressed="false" aria-controls="eventView">链路变化<span id="eventCount"></span></button>
+          <select class="in" id="trafficFilter" aria-label="筛选端口">
+            <option value="all">全部端口</option><option value="up">已连接</option>
+            <option value="down">未连接</option><option value="disabled">已禁用</option><option value="errors">有错误包</option>
+          </select>
+        </h2>
+        <section class="event-card" id="eventView" hidden aria-labelledby="d-events-title">
+          <h2><span class="hint" id="d-events-title" data-i18n="d_event_scope"></span>
             <button type="button" class="ctl" id="deventclear" data-i18n="d_event_clear" disabled>Clear</button>
           </h2>
-          <p class="hint" data-i18n="d_event_scope">Recorded by this page while viewing Dashboard or Ports. Reloading clears the list.</p>
           <p class="event-empty" id="deventempty" data-i18n="d_event_empty">No changes observed yet</p>
           <ol class="event-list" id="devents" aria-labelledby="d-events-title"></ol>
         </section>
-      </div>
-      <div class="card"><h2 data-i18n="d_system">System</h2><table class="t" id="sysinfo"></table></div>
-      <div id="dsfpcards"></div>
-      <div class="card"><h2><span data-i18n="d_traffic">Traffic</span> <span class="hint" data-i18n="d_traffic_h">packets/s, live</span></h2>
-        <div class="scrollx"><table class="t" id="traffic">
+        <div id="trafficView">
+        <div class="scrollx"><table class="t" id="traffic" aria-label="端口流量">
           <thead><tr><th data-i18n="c_port">Port</th><th data-i18n="c_link">Link</th><th class="num" data-i18n="d_txpps">TX pps</th><th class="num" data-i18n="d_rxpps">RX pps</th><th class="num" data-i18n="d_txbad">TX bad</th><th class="num" data-i18n="d_rxbad">RX bad</th></tr></thead>
           <tbody></tbody></table></div>
+          <p class="event-empty" id="trafficEmpty" hidden>没有符合条件的端口</p>
+        </div>
       </div>
     </section>
 
     <section class="tab" id="tab-ports">
       <div class="section-links" role="group" data-i18n-a="c_jump">
-        <span class="section-hint" data-i18n="c_jump">On this page</span>
         <button type="button" data-jump="port-settings" data-i18n="pt_title">Port settings</button>
         <button type="button" data-jump="port-counters" data-i18n="st_title">Port statistics</button>
         <button type="button" data-jump="port-energy" data-i18n="e_title">Energy Efficient Ethernet</button>
@@ -957,7 +973,6 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
 
     <section class="tab" id="tab-vlan">
       <div class="section-links" role="group" data-i18n-a="c_jump">
-        <span class="section-hint" data-i18n="c_jump">On this page</span>
         <button type="button" data-jump="vlan-overview" data-i18n="v_title">VLANs</button>
         <button type="button" data-jump="vlan-editor" data-i18n="v_editor">VLAN editor</button>
         <button type="button" data-jump="vlan-ingress" data-i18n="v_ingress">Ingress filtering</button>
@@ -968,20 +983,58 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
           <tbody></tbody></table></div>
         <p class="note" id="vempty" style="display:none;margin-top:6px" data-i18n="v_empty">No VLANs configured.</p>
       </div>
-      <div class="card"><h2 data-i18n="v_editor" id="vlan-editor" tabindex="-1">VLAN editor</h2>
-        <div class="hrow actionbar">
-          <label class="mini-field"><span data-i18n="v_vid">VID</span> <input class="in sm" id="vvid" type="number" min="1" max="4094"></label>
-          <label class="mini-field"><span data-i18n="c_name">Name</span> <input class="in" id="vname" size="12" maxlength="15" data-i18n-p="v_optional"></label>
-          <button class="ctl" id="vload" data-i18n="c_load">Load</button>
-          <button class="ctl pri" id="vapply" data-i18n="c_apply">Apply</button>
-          <button class="ctl action-end caution" id="vmgmt" aria-describedby="v-mgmt-summary" data-i18n="v_setmgmt" data-i18n-t="v_setmgmt_t">Set as mgmt VLAN</button>
+      <div class="card vlan-form">
+        <h2 id="vlan-editor" tabindex="-1">选择 VLAN</h2>
+        <div class="vfields">
+          <label class="mini-field"><span>要配置的 VLAN</span><select id="vchoice" class="in"><option value="">新建 VLAN</option></select></label>
+          <label class="mini-field"><span>VLAN ID</span><input class="in" id="vvid" type="number" min="1" max="4094" placeholder="1–4094"></label>
+          <label class="mini-field"><span>名称（可选）</span><input class="in" id="vname" maxlength="15" placeholder="如 Office"></label>
+          <button class="ctl" id="vload" hidden>重新读取</button>
         </div>
-        <div class="scrollx"><table class="t" id="vedit"><tbody></tbody></table></div>
-        <p class="note" data-i18n="v_legend">U = untagged member, T = tagged member, - = not a member. PVID assigns this VLAN to untagged ingress traffic.</p>
+        <div class="vcols">
+          <div>
+            <h2>分配端口 <span class="hint" id="vcount" role="status"></span></h2>
+            <div id="vedit"></div>
+          </div>
+          <details class="vhelp" id="vhelp" open>
+            <summary>端口怎么选？</summary>
+            <dl>
+              <dt>不加入</dt><dd>此端口不属于这个 VLAN。</dd>
+              <dt>不带标签</dt><dd>常用于电脑、打印机等普通设备。交换机发出数据时去掉 VLAN 标签。</dd>
+              <dt>带标签</dt><dd>常用于连接另一台交换机、路由器或 AP。对端需配置相同的 VLAN ID。</dd>
+              <dt>默认 VLAN（PVID）</dt><dd>该端口收到没有标签的数据时，会把它归入这个 VLAN。要更换默认值，请在目标 VLAN 中勾选该端口。</dd>
+            </dl>
+            <p>例如，电脑接在端口 3，想让它使用 VLAN 10。选择 VLAN 10，将端口 3 设为「不带标签」，再勾选「设为默认」。</p>
+          </details>
+        </div>
+        <div class="vfooter">
+          <button class="ctl pri" id="vapply" disabled>应用 VLAN 配置</button>
+          <span class="note">应用后，点击顶部「保存配置」可在重启后保留。</span>
+          <button class="ctl caution" id="vmgmt" hidden aria-describedby="v-mgmt-summary" data-i18n="v_setmgmt" data-i18n-t="v_setmgmt_t"></button>
+        </div>
       </div>
-      <div class="card"><h2 id="vlan-ingress" tabindex="-1"><span data-i18n="v_ingress">Ingress filtering</span> <span class="hint warn-pill" data-i18n="v_ingress_h">write-only: the state is not readable from the switch</span></h2>
-        <div class="scrollx"><table class="t" id="ingress"><tbody></tbody></table></div>
-        <div class="hrow" style="margin:12px 0 0"><button class="ctl pri" id="ingapply" data-i18n="v_ing_apply">Apply ingress modes</button></div>
+      <div class="card ing-form">
+        <h2 id="vlan-ingress" tabindex="-1">端口接收规则</h2>
+        <p class="ing-intro" data-i18n="v_ingress_h"></p>
+        <div class="vcols">
+          <div>
+            <div id="ingress"></div>
+            <div class="ing-actions">
+              <div id="ing-summary" role="status">尚未选择端口</div>
+              <button class="ctl" id="ingreset" disabled>清空选择</button>
+              <button class="ctl pri" id="ingapply" data-i18n="v_ing_apply" disabled></button>
+            </div>
+          </div>
+          <details class="vhelp" id="inghelp" open>
+            <summary>接收规则怎么选？</summary>
+            <dl>
+              <dt>全部接收</dt><dd>允许带标签和不带标签的数据进入。适合两种流量共用一条线路的情况。</dd>
+              <dt>仅无标签</dt><dd>只接收没有 VLAN 标签的数据。常用于直连普通电脑或打印机的端口。</dd>
+              <dt>仅带标签</dt><dd>丢弃没有 VLAN 标签的数据。适用于对端已为所有流量打上标签的链路。</dd>
+            </dl>
+            <p>如果你正通过这个端口管理交换机，请先确认管理流量是否带标签。选错规则可能导致连接中断。</p>
+          </details>
+        </div>
       </div>
     </section>
 
@@ -1034,10 +1087,10 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
             <div class="hrow actionbar" id="stpbridge">
               <label class="mini-field"><span data-i18n="stp_version">Version</span><select class="in" id="stpver"><option value="rstp">RSTP</option><option value="stp" data-i18n="stp_v_stp">STP compatible</option></select></label>
               <label class="mini-field"><span data-i18n="stp_prio">Bridge priority</span><select class="in" id="stpprio"></select></label>
-              <label class="mini-field"><span data-i18n="stp_hello">Hello [s]</span><input class="in sm" id="stphello" type="number" min="1" max="10"></label>
-              <label class="mini-field"><span data-i18n="stp_maxage">Max age [s]</span><input class="in sm" id="stpmaxage" type="number" min="6" max="40"></label>
-              <label class="mini-field"><span data-i18n="stp_fwd">Forward delay [s]</span><input class="in sm" id="stpfwd" type="number" min="4" max="30"></label>
-              <label class="mini-field"><span data-i18n="stp_txhold">TX hold</span><input class="in sm" id="stptxhold" type="number" min="1" max="10"></label>
+              <label class="mini-field"><span data-i18n="stp_hello">Hello [s]</span><input class="in sm" id="stphello" placeholder="1–10" type="number" min="1" max="10"></label>
+              <label class="mini-field"><span data-i18n="stp_maxage">Max age [s]</span><input class="in sm" id="stpmaxage" placeholder="6–40" type="number" min="6" max="40"></label>
+              <label class="mini-field"><span data-i18n="stp_fwd">Forward delay [s]</span><input class="in sm" id="stpfwd" placeholder="4–30" type="number" min="4" max="30"></label>
+              <label class="mini-field"><span data-i18n="stp_txhold">TX hold</span><input class="in sm" id="stptxhold" placeholder="1–10" type="number" min="1" max="10"></label>
             </div>
             <div class="hrow" style="margin:12px 0 0"><button class="ctl pri" id="stpbapply" disabled data-i18n="stp_bridge_apply">Apply bridge settings</button></div>
             <p class="note" data-i18n="stp_prio_note">Lower priority wins the root election (default 8 = 32768). Settings apply immediately; use Save to flash to keep them.</p>
@@ -1068,7 +1121,6 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
 
     <section class="tab" id="tab-flows">
       <div class="section-links" role="group" data-i18n-a="c_jump">
-        <span class="section-hint" data-i18n="c_jump">On this page</span>
         <button type="button" data-jump="flow-bandwidth" data-i18n="bw_title">Bandwidth limits</button>
         <button type="button" data-jump="flow-storm" data-i18n="sc_title">Storm control</button>
         <button type="button" data-jump="flow-mirror" data-i18n="m_title">Port mirroring</button>
@@ -1098,7 +1150,6 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
 
     <section class="tab" id="tab-system">
       <div class="section-links" role="group" data-i18n-a="c_jump">
-        <span class="section-hint" data-i18n="c_jump">On this page</span>
         <button type="button" data-jump="system-network" data-i18n="sy_network">Network</button>
         <button type="button" data-jump="system-password" data-i18n="sy_password">Admin password</button>
         <button type="button" data-jump="system-console" data-i18n="sy_console">Console</button>
@@ -1109,16 +1160,16 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
       </div>
       <div class="grid2">
         <div class="card"><h2 data-i18n="sy_network" id="system-network" tabindex="-1">Network</h2>
-          <label class="row"><span class="lb" data-i18n="i_host">Hostname</span><input class="in" id="sy-host" maxlength="23"></label>
-          <label class="row"><span class="lb" data-i18n="i_ip">IP address</span><input class="in" id="sy-ip" size="15"></label>
-          <label class="row"><span class="lb" data-i18n="i_mask">Netmask</span><input class="in" id="sy-mask" size="15"></label>
-          <label class="row"><span class="lb" data-i18n="i_gw">Gateway</span><input class="in" id="sy-gw" size="15"></label>
+          <label class="row"><span class="lb" data-i18n="i_host">Hostname</span><input class="in" id="sy-host" placeholder="输入主机名" maxlength="23"></label>
+          <label class="row"><span class="lb" data-i18n="i_ip">IP address</span><input class="in" id="sy-ip" placeholder="输入 IPv4 地址" size="15"></label>
+          <label class="row"><span class="lb" data-i18n="i_mask">Netmask</span><input class="in" id="sy-mask" placeholder="如 255.255.255.0" size="15"></label>
+          <label class="row"><span class="lb" data-i18n="i_gw">Gateway</span><input class="in" id="sy-gw" placeholder="输入网关地址" size="15"></label>
           <div class="hrow" style="margin:14px 0 0">
             <button class="ctl pri" id="sy-apply" data-i18n="c_apply">Apply</button>
             <button class="ctl" id="sy-dhcp" data-i18n="sy_dhcp" data-i18n-t="sy_dhcp_t">Use DHCP</button>
           </div>
         </div>
-        <div class="card"><h2 data-i18n="sy_services">Services</h2>
+        <div class="card" data-with="system-network"><h2 data-i18n="sy_services">Services</h2>
           <label class="row" style="justify-content:space-between"><span data-i18n="sy_igmp">IGMP snooping</span>
             <span class="switch"><input type="checkbox" id="sy-igmp"><i></i></span></label>
           <label class="row" style="justify-content:space-between"><span data-i18n="i_syslog">Syslog</span>
@@ -1127,15 +1178,15 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
             <label class="mini-field"><span data-i18n="sy_server">Server</span>
               <input class="in" id="sy-sysip" inputmode="decimal" data-i18n-p="sy_sysip" spellcheck="false"></label>
             <label class="mini-field"><span data-i18n="sy_port">Port</span>
-              <input class="in" id="sy-sysport" type="number" min="1" max="65535"></label>
+              <input class="in" id="sy-sysport" placeholder="1–65535" type="number" min="1" max="65535"></label>
           </div>
           <label class="row" style="justify-content:space-between"><span data-i18n="sy_sesstmo">Session timeout (s)</span>
-            <input class="in" id="sy-sesstmo" style="flex:0 0 96px;text-align:right" type="number" min="1" max="65535"></label>
+            <input class="in" id="sy-sesstmo" placeholder="1–65535" style="flex:0 0 96px;text-align:right" type="number" min="1" max="65535"></label>
           <p class="note" style="margin-top:4px" data-i18n="sy_services_note">Service state reflects the startup config; runtime state is not readable.</p>
         </div>
         <div class="card"><h2 data-i18n="sy_password" id="system-password" tabindex="-1">Admin password</h2>
-          <label class="row"><span class="lb" data-i18n="sy_newpw">New password</span><input class="in" id="sy-pw1" type="password" autocomplete="new-password" maxlength="20"></label>
-          <label class="row"><span class="lb" data-i18n="sy_repeat">Repeat</span><input class="in" id="sy-pw2" type="password" autocomplete="new-password" maxlength="20"></label>
+          <label class="row"><span class="lb" data-i18n="sy_newpw">New password</span><input class="in" id="sy-pw1" placeholder="输入新密码" type="password" autocomplete="new-password" maxlength="20"></label>
+          <label class="row"><span class="lb" data-i18n="sy_repeat">Repeat</span><input class="in" id="sy-pw2" placeholder="再次输入新密码" type="password" autocomplete="new-password" maxlength="20"></label>
           <button class="ctl pri" id="sy-pwapply" style="margin-top:10px" data-i18n="sy_pwapply">Change password</button>
           <p class="note" data-i18n="sy_pw_note">Takes effect immediately; save to flash to keep it after reboot.</p>
         </div>
@@ -1158,7 +1209,7 @@ pre.cfg u{color:var(--err);text-decoration-color:var(--err-bd)}
       </div>
       <div class="card"><h2 id="system-config" tabindex="-1"><span data-i18n="sy_startup">Startup configuration</span>
         <span class="hint"><span id="cfgbytes"></span>, <span data-i18n="sy_replayed">replayed on every boot</span></span></h2>
-        <textarea class="cfg" id="cfgedit" data-i18n-a="sy_startup" spellcheck="false"></textarea>
+        <textarea class="cfg" id="cfgedit" placeholder="输入启动配置，每行一条命令" data-i18n-a="sy_startup" spellcheck="false"></textarea>
         <p id="cfgstate" role="status" class="note" hidden></p>
         <div class="hrow" style="margin:12px 0 0">
           <button class="ctl" id="cfgreload" data-i18n="sy_reload">Reload from flash</button>

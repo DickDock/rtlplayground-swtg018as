@@ -143,6 +143,10 @@ var TABS=[
 ];
 var curTab="dash";
 var tabHooks={};
+function openPane(id){
+  var btn=document.querySelector('[data-jump="'+id+'"]');
+  if(btn)btn.click();
+}
 function showTab(id){
   closeModal();
   var old=tabHooks[curTab];
@@ -156,8 +160,6 @@ function showTab(id){
   });
   var tt=$("ttitle");
   if(tt)tt.textContent=t("nav_"+id);
-  var sub=$("tsub");
-  if(sub)sub.textContent=t("hint_"+id);
   var nav=$("nav");
   if(nav)nav.classList.remove("open");
   if(location.hash!=="#"+id)history.replaceState(null,"","#"+id);

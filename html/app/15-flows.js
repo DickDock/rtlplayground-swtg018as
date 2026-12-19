@@ -27,8 +27,12 @@ function bwLoad(){
       var ein=h("input",{class:"in sm",id:"bwev"+n,"aria-label":flowLabel(n,"bw_out"),type:"number",min:"0.016",max:"10000",step:"any"});
       if(eOn)ein.value=+eM.toFixed(3);
       tr.insertCell().appendChild(ein);
-      var iup=function(){$("bwiv"+n).disabled=!icb.checked;$("bwm"+n).disabled=!icb.checked};
-      var eup=function(){$("bwev"+n).disabled=!ecb.checked};
+      function limitState(input,on){
+        input.disabled=!on;
+        input.placeholder=t(on?"bw_rate":"bw_unlimited");
+      }
+      var iup=function(){limitState(iin,icb.checked);msel.disabled=!icb.checked};
+      var eup=function(){limitState(ein,ecb.checked)};
       icb.addEventListener("change",iup);ecb.addEventListener("change",eup);
       iup();eup();
       tr.insertCell().appendChild(h("button",{class:"ctl",text:t("c_apply"),"aria-label":flowLabel(n,"bw_title")+" · "+t("c_apply"),onclick:function(){bwApply(n)}}));
@@ -60,8 +64,9 @@ function bwApply(n){
 var SC_TYPES=["bcast","mcast","ucast","umcast"],scSig="";
 function scHint(ty,n){
   var sel=$("scu"+ty+n),input=$("scv"+ty+n);
-  input.placeholder=sel.value==="kbps"?"kbit/s":"pps";
-  input.setAttribute("aria-label",flowLabel(n,"sc_"+ty)+" · "+input.placeholder);
+  var unit=sel.value==="kbps"?"kbit/s":"pps";
+  input.placeholder=t("sc_empty");
+  input.setAttribute("aria-label",flowLabel(n,"sc_"+ty)+" · "+unit);
 }
 function scLoad(){
   return getJSON("/storm.json").then(function(s){
@@ -78,7 +83,7 @@ function scLoad(){
         tr.insertCell().textContent=n;
         SC_TYPES.forEach(function(ty){
           tr.insertCell().appendChild(h("span",{class:"hrow",style:"gap:4px;flex-wrap:nowrap;margin:0"},[
-            h("input",{class:"in sm",id:"scv"+ty+n,type:"number",min:"1",step:"1",placeholder:"pps"}),
+            h("input",{class:"in sm",id:"scv"+ty+n,type:"number",min:"1",step:"1",placeholder:t("sc_empty")}),
             h("select",{class:"in",id:"scu"+ty+n,"aria-label":flowLabel(n,"sc_"+ty)+" · "+t("sc_unit"),onchange:function(){scHint(ty,n)},style:"width:5.5em"},[
               h("option",{value:"pps",text:"pps"}),
               h("option",{value:"kbps",text:"kbit/s"}),
@@ -142,7 +147,7 @@ function buildMirror(){
   for(var q=1;q<=S.n;q++)(function(q){
     var hc=hd.insertCell();hc.className="mut";hc.innerHTML='<b class="mono">'+q+"</b>";
     var seg=h("span",{class:"seg",id:"mm"+q,role:"group"});
-    ["-","RX","TX",t("m_both")].forEach(function(s,ix){
+    [t("c_offc"),"RX","TX",t("m_both")].forEach(function(s,ix){
       seg.appendChild(h("button",{type:"button",text:s,"data-v":ix,
         "aria-label":flowLabel(q,"m_mirror")+" · "+(ix?s:t("c_off")),
         "aria-pressed":ix===0,onclick:function(){mirrorChoice(seg,ix)}}));

@@ -83,19 +83,9 @@ function needPorts(fn){
   if(S.n)return fn();
   pollStatus().then(fn).catch(function(){});
 }
-// Fixed artwork only. Device-provided names stay in text nodes and titles.
 function portJack(sfp){
-  var socket=sfp?
-    '<rect x="2" y="5" width="48" height="22" rx="3" fill="#151b26" stroke="currentColor" stroke-width="1.6"/>'
-    +'<rect x="5.5" y="8.5" width="41" height="15" rx="1.5" fill="#070a10"/>'
-    +'<path fill="#232d3f" d="M7.5 14.5h37v3.5h-37z"/>'
-    +'<path stroke="#e5c07b" stroke-width="1.5" stroke-dasharray="1.8 1.6" d="M10 16.2h32"/>'
-    +'<rect x="19" y="24" width="14" height="2" rx="1" fill="currentColor" fill-opacity=".6"/>':
-    '<rect x="4" y="2" width="44" height="28" rx="4" fill="#151b26" stroke="currentColor" stroke-width="1.6"/>'
-    +'<path fill="#070a10" d="M9 6h34v15h-6v3.5h-4v2.5H19v-2.5h-4V21H9z"/>'
-    +'<path stroke="#ffffff" stroke-opacity=".12" d="M9.5 6.5h33"/>'
-    +'<path stroke="#e5c07b" stroke-width="1.6" stroke-linecap="round" d="M13 8v5.5M16.7 8v5.5M20.4 8v5.5M24.1 8v5.5M27.8 8v5.5M31.5 8v5.5M35.2 8v5.5M39 8v5.5"/>';
-  return '<svg viewBox="0 0 52 32" width="100%" height="100%" aria-hidden="true">'+socket+'</svg>';
+  var path=sfp?"M2 6h20v12H2z M6 12h12":"M3 4h18v13h-5v3H8v-3H3z M8 8v3m4-3v3m4-3v3";
+  return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="'+path+'"/></svg>';
 }
 function buildStrip(){
   var st=$("strip");st.innerHTML="";

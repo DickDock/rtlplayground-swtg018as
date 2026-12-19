@@ -70,13 +70,21 @@ TABS.forEach(function(tb){
       }
     }
   });
-  document.querySelectorAll("[data-jump]").forEach(function(btn){
-    btn.addEventListener("click",function(){
-      var heading=$(btn.dataset.jump);
-      if(!heading)return;
-      heading.focus({preventScroll:true});
-      heading.scrollIntoView({block:"start"});
+  // Preserve unsent edits by keeping each pane mounted.
+  document.querySelectorAll(".section-links").forEach(function(bar){
+    var tab=bar.closest(".tab"),buttons=bar.querySelectorAll("[data-jump]");
+    function select(id){
+      buttons.forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.jump===id))});
+      tab.querySelectorAll(".card").forEach(function(card){
+        card.hidden=(card.dataset.with||card.querySelector("h2").id)!==id;
+      });
+      var grid=tab.querySelector(".grid2");
+      if(grid)grid.hidden=!grid.querySelector(".card:not([hidden])");
+    }
+    buttons.forEach(function(btn){
+      btn.addEventListener("click",function(){select(btn.dataset.jump)});
     });
+    select(buttons[0].dataset.jump);
   });
   document.querySelectorAll(".scrollx").forEach(function(el){
     el.tabIndex=0;
@@ -114,6 +122,17 @@ i18nApply();
 $("mx").addEventListener("click",closeModal);
 $("mback").addEventListener("click",function(e){if(e.target===this)closeModal()});
 $("saveBtn").addEventListener("click",saveRun);
+$("goPorts").onclick=function(){showTab("ports");openPane("port-settings");window.scrollTo(0,0)};
+$("trafficFilter").onchange=filterTraffic;
+["traffic","event"].forEach(function(id){
+  $(id+"Tab").onclick=function(){
+    ["traffic","event"].forEach(function(k){
+      $(k+"View").hidden=k!==id;
+      $(k+"Tab").setAttribute("aria-pressed",String(k===id));
+    });
+    $("trafficFilter").hidden=id!=="traffic";
+  };
+});
 
 // Live chart: span selector and the crosshair readout.
 $("chartspan").addEventListener("click",function(e){
@@ -128,14 +147,16 @@ $("chartbox").addEventListener("mousemove",chartHover);
 $("chartbox").addEventListener("mouseleave",chartLeave);
 
 // Old bookmarks pointed at the pre-merge tabs; map them so nothing 404s.
-var OLD_TABS={stp:"links",lag:"links",eee:"ports",stats:"ports",bw:"flows",mirror:"flows",fw:"system"};
+var OLD_PANES={ingress:"vlan-ingress",eee:"port-energy",stats:"port-counters",bw:"flow-bandwidth",mirror:"flow-mirror",fw:"system-firmware"};
+var OLD_TABS={ingress:"vlan",stp:"links",lag:"links",eee:"ports",stats:"ports",bw:"flows",mirror:"flows",fw:"system"};
 window.addEventListener("hashchange",function(){
-  var id=location.hash.slice(1);
+  var id=location.hash.slice(1),pane=OLD_PANES[id];
   if(OLD_TABS[id])id=OLD_TABS[id];
   if(TABS.some(function(tb){return tb.id===id})&&id!==curTab)showTab(id);
+  if(pane)openPane(pane);
 });
 (function(){
-  var id=location.hash.slice(1);
+  var id=location.hash.slice(1),pane=OLD_PANES[id];
   if(OLD_TABS[id])id=OLD_TABS[id];
   if(!TABS.some(function(tb){return tb.id===id}))id="dash";
   pollInfo().catch(function(){});
@@ -144,4 +165,5 @@ window.addEventListener("hashchange",function(){
     if(x[0]==="!"||x&&x.split(/\r?\n/).some(function(l){return isConfCmd(l.trim())}))setDirty(true);
   }).catch(function(){});
   showTab(id);
+  if(pane)openPane(pane);
 })();

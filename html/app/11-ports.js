@@ -12,6 +12,7 @@ function speedLabel(s){
 }
 function editPort(i){
   showTab("ports");
+  openPane("port-settings");
   var input=$("pname"+i);
   if(input){
     input.focus({preventScroll:true});
@@ -46,16 +47,18 @@ function buildPorts(){
     var tr=tb.insertRow();tr.setAttribute("id","prow"+i);
     tr.insertCell().textContent=p.portNum+(p.isSFP?" (SFP)":"");
     tr.insertCell().appendChild(h("input",{class:"in",id:"pname"+i,size:"9",maxlength:"15",value:p.name||"",
-      placeholder:"–","aria-label":portField(p,"c_name")}));
+      placeholder:t("pt_add"),"aria-label":portField(p,"c_name"),spellcheck:"false",autocomplete:"off",
+      onfocus:function(){this.placeholder=t("pt_example")},
+      onblur:function(){this.placeholder=this.portBase?"请输入名称":t("pt_add")}}));
     var link=tr.insertCell();link.id="plink"+i;link.innerHTML=linkBadge(p);
     if(!p.isSFP)spd.value=ADVSEL[parseInt(p.adv,2)]||"auto";
-    var mc=tr.insertCell();mc.id="pmac"+i;mc.className="mono";mc.textContent="-";
+    var mc=tr.insertCell();mc.id="pmac"+i;mc.className="mono mut";mc.textContent=t("pt_reading");
     tr.insertCell().appendChild(spd);
     var sw=h("label",{class:"switch"},[h("input",{type:"checkbox",id:"pen"+i,"aria-label":portField(p,"c_enabled")}),h("i")]);
     sw.firstChild.checked=!!p.enabled;
     tr.insertCell().appendChild(sw);
     tr.insertCell().appendChild(h("input",{class:"in sm",id:"pmtu"+i,type:"number",min:"64",max:"16383",
-      "aria-label":portField(p,"pt_mtu"),placeholder:"…"}));
+      "aria-label":portField(p,"pt_mtu"),placeholder:t("pt_reading")}));
     tr.insertCell().appendChild(h("button",{class:"ctl",id:"papply"+i,text:t("c_apply"),
       "aria-label":portField(p,"c_apply"),onclick:function(){applyPort(i)}}));
     ["c_port","c_name","c_link","pt_conn","pt_speed","c_enabled","pt_mtu",""].forEach(function(k,j){
@@ -70,21 +73,26 @@ function buildPorts(){
   loadMtu();
 }
 function loadMtu(){
-  return getJSON("/mtu.json").then(function(s){
-    s.forEach(function(m){
-      S.mtu[m.portNum-1]=parseInt(m.mtu,16);
-      var el=$("pmtu"+(m.portNum-1));
-      if(el&&!el.pending&&document.activeElement!==el){el.value=S.mtu[m.portNum-1];el.portBase=el.value;el.title="";}
-    });
-  }).catch(function(){
+  function render(rows){
+    var values={};
+    rows.forEach(function(m){values[m.portNum]=parseInt(m.mtu,16)});
     S.ports.forEach(function(p){
-      var el=$("pmtu"+(p.portNum-1));
-      if(el&&!el.pending){el.value=el.portBase="";el.placeholder="–";el.title=t("d_missing");}
+      var i=p.portNum-1,el=$("pmtu"+i),value=values[p.portNum];
+      var ok=Number.isInteger(value)&&value>=64&&value<=16383;
+      if(ok)S.mtu[i]=value;
+      else delete S.mtu[i];
+      if(!el)return;
+      el.placeholder=ok?"64–16383":t("pt_failed");
+      el.title=ok?"":t("d_missing");
+      if(!el.pending&&document.activeElement!==el){
+        el.value=ok?value:"";el.portBase=el.value;
+      }
     });
-  });
+  }
+  return getJSON("/mtu.json").then(render).catch(function(){render([])});
 }
 function portsMacs(){
-  l2Load().then(function(all){
+  return l2Load().then(function(all){
     var by={};
     all.forEach(function(e){
       if(e.pport==="CPU")return;
@@ -95,11 +103,17 @@ function portsMacs(){
       var el=$("pmac"+(p.portNum-1));
       if(!el)return;
       var m=by[p.portNum]||[];
-      el.innerHTML=!m.length?'<span class="mut">-</span>'
-        :(m.length===1?badge(m[0],"macb"):badge(m.length+" MAC","accent"));
+      el.classList.toggle("mut",!m.length);
+      if(!m.length)el.textContent=t("pt_no_mac");
+      else el.innerHTML=m.length===1?badge(m[0],"macb"):badge(m.length+" MAC","accent");
       el.title=m.join("\n");
     });
-  }).catch(function(){});
+  }).catch(function(){
+    S.ports.forEach(function(p){
+      var el=$("pmac"+(p.portNum-1));
+      if(el){el.title="";el.textContent=t("pt_failed");el.classList.add("mut")}
+    });
+  });
 }
 var _macTick=0;
 function portsStatus(){
@@ -256,7 +270,8 @@ function statsStatus(){
     var r=tb.rows[p.portNum-1];
     if(!r)return;
     r.cells[0].textContent=p.portNum;
-    r.cells[1].textContent=p.name||"";
+    r.cells[1].textContent=p.name||t("c_unnamed");
+    r.cells[1].classList.toggle("mut",!p.name);
     r.cells[2].innerHTML=linkBadge(p);
     /* compact auto-unit in the cell, exact value in the tooltip */
     r.cells[3].textContent=fmtBig(p.txG);r.cells[3].title=fmtGroup(p.txG);

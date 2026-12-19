@@ -21,9 +21,9 @@ function dashChips(){
   errCell($("derrs"),e);
 }
 function fmtRel(s){
-  if(s<60)return s+"s";
+  if(s<60)return s+" 秒";
   var m=Math.floor(s/60),r=Math.round(s%60);
-  if(m<60)return r?m+"m "+r+"s":m+"m";
+  if(m<60)return m+" 分"+(r?" "+r+" 秒":"钟");
   return Math.floor(m/60)+"h "+(m%60)+"m";
 }
 // Draw only real samples, newest on the right. Zoom into the available
@@ -41,8 +41,7 @@ function dashChart(){
   $("chartwait").hidden=n>=2;
   if(!n){
     ["rxline","txline","errline","rxarea","txarea"].forEach(function(k){$(k).setAttribute("d","")});
-    ["dnowrx","dnowtx","dnowerr","ytop","ymid","chartage"].forEach(function(k){$(k).textContent="–"});
-    $("dnowerr").classList.remove("nz");
+    ["ytop","ymid","chartage"].forEach(function(k){$(k).textContent="–"});
     chartLeave();return;
   }
   var a=chartRange(),i,x,y,m=1,dr="",dt="",de="";
@@ -54,18 +53,15 @@ function dashChart(){
     y=(165-S.histT[i]/m*160).toFixed(1); dt+=(i>a.lo?"L":"M")+x+","+y;
     y=(165-S.histE[i]/m*160).toFixed(1); de+=(i>a.lo?"L":"M")+x+","+y;
   }
-  $("chartage").textContent=a.ms?fmtRel(Math.round(a.ms/1000))+" "+t("d_chart_ago"):"";
+  $("chartage").textContent=a.ms?fmtRel(Math.round(a.ms/1000))+t("d_chart_ago"):"";
   $("ytop").textContent=fmtPps(m);
   $("ymid").textContent=fmtPps(m/2);
   $("rxline").setAttribute("d",dr);
   $("txline").setAttribute("d",dt);
-  $("errline").setAttribute("d",de);
+  $("errline").setAttribute("d",S.histE.slice(a.lo).some(Boolean)?de:"");
   $("rxarea").setAttribute("d",a.ms?dr+"L600,165L0,165Z":"");
   $("txarea").setAttribute("d",a.ms?dt+"L600,165L0,165Z":"");
-  $("dnowrx").textContent=fmtPps(S.histR[n-1]);
-  $("dnowtx").textContent=fmtPps(S.histT[n-1]);
-  $("dnowerr").textContent=fmtPps(S.histE[n-1]);
-  $("dnowerr").classList.toggle("nz",S.histE[n-1]>0);
+
 }
 function chartHover(ev){
   if(S.histR.length<2)return;
@@ -79,9 +75,9 @@ function chartHover(ev){
   cross.setAttribute("x1",xv);
   cross.setAttribute("x2",xv);
   var age=Math.round((sampleTimes[a.end]-sampleTimes[j])/1000);
-  var rows='<div class="tt">'+(age?fmtRel(age)+" "+t("d_chart_ago"):t("d_chart_now"))+"</div>"
-    +'<div><i style="background:var(--ac)"></i>RX <b>'+fmtPps(S.histR[j])+"</b></div>"
-    +'<div><i style="background:var(--tx)"></i>TX <b>'+fmtPps(S.histT[j])+"</b></div>"
+  var rows='<div class="tt">'+(age?fmtRel(age)+t("d_chart_ago"):t("d_chart_now"))+"</div>"
+    +'<div><i style="background:var(--ac)"></i>接收 <b>'+fmtPps(S.histR[j])+"</b></div>"
+    +'<div><i style="background:var(--tx)"></i>发送 <b>'+fmtPps(S.histT[j])+"</b></div>"
     +'<div><i style="background:var(--err)"></i>'+t("d_errs")+" <b>"+fmtPps(S.histE[j])+"</b></div>";
   tip.innerHTML=rows;
   tip.style.display="";
@@ -132,6 +128,7 @@ function dashEvents(){
   var top=linkEvents[0],list=$("devents");
   if(!list||top===renderedLinkEvent)return;
   renderedLinkEvent=top;
+  $("eventCount").textContent=linkEvents.length?" · "+linkEvents.length:"";
   list.textContent="";
   $("deventempty").hidden=!!top;
   $("deventclear").disabled=!top;
@@ -143,6 +140,21 @@ function dashEvents(){
       h("time",{datetime:d.toISOString(),text:d.toLocaleTimeString()})
     ]));
   });
+}
+function filterTraffic(){
+  var mode=$("trafficFilter").value,shown=0;
+  var rows=$("traffic").tBodies[0].rows;
+  S.ports.forEach(function(p){
+    var row=rows[p.portNum-1],up=p.enabled&&p.link>0;
+    if(!row)return;
+    var match=mode==="up"?up:
+      mode==="down"?p.enabled&&!up:
+      mode==="disabled"?!p.enabled:
+      mode==="errors"?BigInt(p.txB)||BigInt(p.rxB):true;
+    row.hidden=!match;
+    if(!row.hidden)shown++;
+  });
+  $("trafficEmpty").hidden=!S.n||shown>0;
 }
 function dashStatus(){
   var tb=$("traffic").tBodies[0];
@@ -162,7 +174,7 @@ function dashStatus(){
     var link=r.cells[0].firstChild;
     if(!link)link=r.cells[0].appendChild(h("button",{class:"portlink",type:"button",
       title:t("d_edit",{n:p.portNum}),onclick:function(){editPort(p.portNum-1)}}));
-    link.textContent=portLabel(p);
+    link.textContent="端口 "+portLabel(p);
     link.setAttribute("aria-label",t("d_edit",{n:portLabel(p)}));
     r.cells[1].innerHTML=linkBadge(p);
     r.cells[2].textContent=rt?fmtPps(rt.tx):"-";
@@ -173,6 +185,7 @@ function dashStatus(){
     errCell(r.cells[4],p.txB);
     errCell(r.cells[5],p.rxB);
   });
+  filterTraffic();
   dashEvents();
   dashChips();
   dashChart();

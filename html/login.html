@@ -21,10 +21,10 @@
 <style>
 :root{
   color-scheme:dark;
-  --bg:#090c12;--paper:#121722;--ink:#f1f5f9;--sub:#94a3b8;
+  --bg:#0c151e;--paper:#14212d;--ink:#f1f5f9;--sub:#94a3b8;
   --bd:rgba(148,163,184,.14);--line:rgba(148,163,184,.24);
-  --field:#0b0f17;--ac:#3b82f6;--hover:#2563eb;--on:#fff;--bad:#fb7185;
-  --ring:rgba(59,130,246,.30);--glow:rgba(59,130,246,.14);
+  --field:#101c27;--ac:#26cbb4;--hover:#17b7a2;--on:#042d2b;--bad:#fb7185;
+  --ring:rgba(23,183,162,.30);--glow:rgba(23,183,162,.14);
   --shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 1px var(--bd);
   --dot:rgba(148,163,184,.12);
   --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
@@ -33,8 +33,8 @@
   color-scheme:light;
   --bg:#f3f5f9;--paper:#fff;--ink:#0f172a;--sub:#64748b;
   --bd:#e4e9f1;--line:#cbd5e1;
-  --field:#fff;--ac:#2563eb;--hover:#1d4ed8;--on:#fff;--bad:#dc2626;
-  --ring:rgba(37,99,235,.20);--glow:rgba(37,99,235,.07);
+  --field:#fff;--ac:#007f71;--hover:#006c61;--on:#fff;--bad:#dc2626;
+  --ring:rgba(0,139,124,.20);--glow:rgba(0,139,124,.07);
   --shadow:0 20px 50px rgba(15,23,42,.10),0 2px 10px rgba(15,23,42,.04),0 0 0 1px var(--bd);
   --dot:#d7dfe9;
 }
@@ -63,16 +63,12 @@ svg{display:block}
 .device{
   padding:20px 26px 22px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;
   background:
-    radial-gradient(ellipse 80% 100% at 50% 0%,rgba(59,130,246,.16),transparent 70%),
-    linear-gradient(180deg,#151c29 0%,#0c1018 100%);
+    radial-gradient(ellipse 80% 100% at 50% 0%,rgba(23,183,162,.16),transparent 70%),
+    linear-gradient(180deg,#153644 0%,#102434 100%);
   color:#f8fafc;border-bottom:1px solid rgba(148,163,184,.16);
 }
 .brand{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;letter-spacing:-.02em}
-.brand-mark{
-  width:30px;height:30px;border-radius:8px;display:grid;place-items:center;
-  background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;
-  box-shadow:0 2px 10px rgba(59,130,246,.36),inset 0 1px 0 rgba(255,255,255,.25);
-}
+.brand-mark{width:30px;height:30px;display:grid;place-items:center}
 .host{
   font:500 11.5px/1.3 var(--mono);color:#94a3b8;overflow-wrap:anywhere;margin-left:auto;
   background:rgba(148,163,184,.10);border:1px solid rgba(148,163,184,.18);
@@ -126,8 +122,7 @@ h1{font-size:21px;letter-spacing:-.025em;line-height:1.3;font-weight:700}
 <main class="stage">
   <div class="device">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg>
+      <span class="brand-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path fill="#59e6c2" d="M2 10 16 2l14 8-7 4-7-4-7 4z"/><path fill="#1bbda5" d="m2 17 7-4 7 4 7-4 7 4-14 8z"/><path fill="#77f4d3" d="m2 24 7-4 7 4 7-4 7 4-14 8z"/></svg>
       </span>
       RTLPlayground
     </div>
@@ -140,22 +135,22 @@ h1{font-size:21px;letter-spacing:-.025em;line-height:1.3;font-weight:700}
           <path d="M6.5 4.5v4.5m3-4.5v4.5m3-4.5v4.5m3-4.5v4.5m3-4.5v4.5m3-4.5v4.5" stroke="#e5c07b" stroke-width="1.15" stroke-linecap="round"/>
         </g>
         <g id="jack-on">
-          <rect width="28" height="22" rx="3" fill="#111d2d" stroke="#38bdf8" stroke-width="1.2"/>
+          <rect width="28" height="22" rx="3" fill="#111d2d" stroke="#48dec0" stroke-width="1.2"/>
           <path d="M3.5 3.5h21v11h-4v2.5h-2.5v1.8h-8V17H7.5v-2.5h-4z" fill="#070a10"/>
           <path d="M6.5 4.5v4.5m3-4.5v4.5m3-4.5v4.5m3-4.5v4.5m3-4.5v4.5m3-4.5v4.5" stroke="#e5c07b" stroke-width="1.15" stroke-linecap="round"/>
         </g>
       </defs>
-      <rect x="1" y="6" width="386" height="52" rx="8" fill="#0b0f17" stroke="#263245" stroke-width="1.2"/>
+      <rect x="1" y="6" width="386" height="52" rx="8" fill="#101c27" stroke="#263245" stroke-width="1.2"/>
       <rect x="8" y="13" width="372" height="38" rx="5" fill="#0e131e" stroke="#1e293b"/>
       <g transform="translate(18 22)">
-        <circle cx="14" cy="-4.5" r="2" fill="#38bdf8"/>
-        <circle cx="48" cy="-4.5" r="2" fill="#38bdf8"/>
+        <circle cx="14" cy="-4.5" r="2" fill="#48dec0"/>
+        <circle cx="48" cy="-4.5" r="2" fill="#48dec0"/>
         <circle cx="82" cy="-4.5" r="2" fill="#34d399"/>
         <circle cx="116" cy="-4.5" r="2" fill="#334155"/>
         <circle cx="150" cy="-4.5" r="2" fill="#334155"/>
         <circle cx="184" cy="-4.5" r="2" fill="#334155"/>
-        <circle cx="218" cy="-4.5" r="2" fill="#38bdf8"/>
-        <circle cx="252" cy="-4.5" r="2" fill="#38bdf8"/>
+        <circle cx="218" cy="-4.5" r="2" fill="#48dec0"/>
+        <circle cx="252" cy="-4.5" r="2" fill="#48dec0"/>
         <use href="#jack-on"/><use href="#jack-on" x="34"/><use href="#jack-on" x="68"/><use href="#jack" x="102"/>
         <use href="#jack" x="136"/><use href="#jack" x="170"/><use href="#jack-on" x="204"/><use href="#jack-on" x="238"/>
       </g>
@@ -171,7 +166,7 @@ h1{font-size:21px;letter-spacing:-.025em;line-height:1.3;font-weight:700}
   <p class="sub" id="sub">登录后查看端口状态和修改设置。</p>
   <label class="flabel" for="pwd" id="pl">管理员密码</label>
   <div class="pw">
-    <input id="pwd" name="pwd" type="password" autocomplete="current-password" autofocus required
+    <input id="pwd" placeholder="输入管理员密码" name="pwd" type="password" autocomplete="current-password" autofocus required
            aria-describedby="err" autocapitalize="none" spellcheck="false">
     <button type="button" id="eye" title="显示密码" aria-label="显示密码" aria-controls="pwd">
       <svg id="eyeon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>

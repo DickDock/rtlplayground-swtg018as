@@ -711,7 +711,30 @@ test("Dashboard: chart and hover use the visible interval including error peaks"
   el("chartbox").getBoundingClientRect=()=>({left:0,width:600});
   ctx.chartHover({clientX:150});
   assert.equal(el("xcross").getAttribute("x1"),"150.0");
-  assert.match(el("charttip").innerHTML,/3s 前/);
+  assert.match(el("charttip").innerHTML,/3 秒前/);
+  ctx.S.histE.fill(0);
+  ctx.dashChart();
+  assert.equal(el("errline").getAttribute("d"),"");
+});
+test("Dashboard: filter distinguishes disabled, offline and error counters after refresh",()=>{
+  const {ctx,el}=harness({},[...CORE,"04-status.js","10-dash.js"]);
+  const rows=[{},{},{}];
+  el("traffic").tBodies=[{rows}];
+  ctx.S.n=3;
+  ctx.S.ports=[1,2,3].map(portNum=>({portNum,enabled:portNum!==3,link:portNum===1?1:0,txB:"0",rxB:"0"}));
+  function check(mode,visible){
+    el("trafficFilter").value=mode;
+    ctx.filterTraffic();
+    assert.deepEqual(rows.map(r=>!r.hidden),visible);
+    assert.equal(el("trafficEmpty").hidden,visible.some(Boolean));
+  }
+  check("up",[true,false,false]);
+  check("down",[false,true,false]);
+  check("disabled",[false,false,true]);
+  check("errors",[false,false,false]);
+  ctx.S.ports[1].rxB="0x20";
+  check("errors",[false,true,false]);
+  check("all",[true,true,true]);
 });
 test("Ports: settings shortcut focuses the requested row; polling preserves other pending edits",async()=>{
   let focused=false;
@@ -826,4 +849,70 @@ test("Link events: only keeps the newest twelve",()=>{
   for(let i=0;i<18;i++)ctx.watchLinks(i%2?up:down,i%2?down:up,2.5,2500*i);
   assert.equal(ctx.linkEvents.length,12);
   assert.equal(ctx.linkEvents.at(-1).time,15000);
+});
+
+test("VLAN: encode membership, only assign new PVIDs and reject a duplicate ID",async()=>{
+  let commands,warning;
+  const {ctx,el}=harness({
+    segVal:p=>[0,1,2,1,0][p],
+    toast:msg=>{warning=msg},
+    postCmds:async list=>{commands=Array.from(list)},
+    vlanRefresh:async()=>{}
+  },[...CORE,"12-vlan.js"]);
+  ctx.S.n=4;
+  el("vlan-editor").closest=()=>el("form");
+  el("vchoice").value="";
+  el("vchoice").appendChild(ctx.h("option",{value:"1"}));
+  el("vname").value="Office";
+  el("vvid").value="1";
+  ctx.vlanApply();
+  assert.match(warning,/已存在/);
+  assert.equal(commands,undefined);
+  el("vchoice").value="1";
+  el("vp1").defaultChecked=el("vp1").checked=true;
+  el("vp3").checked=true;
+  ctx.vlanApply();
+  assert.deepEqual(commands,["vlan 1 Office 1 2t 3","pvid 3 1"]);
+  await flush();
+  assert.equal(el("form").inert,false);
+});
+
+test("Ingress: submit selected ports only, preserve failed edits and clear successful ones",async()=>{
+  const sent=[];
+  const {ctx,el}=harness({postCmd:async cmd=>{
+    sent.push(cmd);
+    if(sent.length===1)throw new Error("offline");
+  }},[...CORE,"12-vlan.js"]);
+  ctx.S.n=4;
+  const choices=["u","","a","t"];
+  el("ingress").querySelector=selector=>({value:choices[Number(selector.match(/ing(\d+)/)[1])-1]});
+  el("ingress").querySelectorAll=()=>choices.map((_,i)=>({set checked(value){if(value)choices[i]=""}}));
+  await ctx.ingressApply();
+  assert.equal(el("ingapply").disabled,false);
+  assert.equal(el("ingress").inert,false);
+  assert.deepEqual(choices,["u","","a","t"]);
+  await ctx.ingressApply();
+  assert.deepEqual(choices,["","","",""]);
+  assert.equal(el("ingapply").disabled,true);
+  await ctx.ingressApply();
+  assert.deepEqual(sent,["ingress 1u 3a 4t","ingress 1u 3a 4t"]);
+});
+
+test("Ports: empty, missing and failed fields stay distinct and preserve drafts",async()=>{
+  const {ctx,el}=harness({getJSON:async()=>[{portNum:1,mtu:"05dc"}],l2Load:async()=>[]},[...CORE,"11-ports.js"]);
+  ctx.S.ports=[{portNum:1},{portNum:2}];
+  await ctx.loadMtu();
+  assert.equal(Number(el("pmtu0").value),1500);
+  assert.equal(el("pmtu1").value,"");
+  assert.equal(el("pmtu1").placeholder,ctx.t("pt_failed"));
+  await ctx.portsMacs();
+  assert.equal(el("pmac1").textContent,ctx.t("pt_no_mac"));
+  ctx.getJSON=ctx.l2Load=async()=>{throw new Error("offline")};
+  el("pmtu1").pending=true;
+  el("pmtu1").value="9000";
+  await ctx.loadMtu();
+  await ctx.portsMacs();
+  assert.equal(el("pmtu1").value,"9000");
+  assert.equal(el("pmtu0").value,"");
+  assert.equal(el("pmac1").textContent,ctx.t("pt_failed"));
 });

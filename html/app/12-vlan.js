@@ -7,7 +7,7 @@ function maskToPorts(mask){
   return out;
 }
 function rangeStr(list){
-  if(!list.length)return"-";
+  if(!list.length)return"无";
   var parts=[],s=list[0],e=list[0];
   for(var i=1;i<=list.length;i++){
     if(list[i]===e+1){e=list[i];continue}
@@ -16,6 +16,7 @@ function rangeStr(list){
   }
   return parts.join(", ");
 }
+var vlanRequest=0,vlanListReady=false;
 function vlanRefresh(){
   var tb=$("vtable").tBodies[0];
   var all=[];
@@ -32,16 +33,26 @@ function vlanRefresh(){
     $("vmgmtcur").textContent=d.mgmt?String(d.mgmt):t("v_mgmt_none");
     $("vempty").style.display=vl.length?"none":"";
     navCount("vlan",vl.length);
+    var select=$("vchoice"),old=select.value;
+    select.length=1;
+    vl.forEach(function(v){
+      select.appendChild(h("option",{value:v.id,text:"VLAN "+v.id+(v.name?" · "+v.name:"")}));
+    });
+    select.value=old;
+    if(old&&!select.value)resetVlan();
+    vlanListReady=true;
+    vlanSummary();
     tb.innerHTML="";
     var p=Promise.resolve();
     vl.forEach(function(v){
       p=p.then(function(){return getJSON("/vlan.json?vid="+v.id).catch(function(){return null})}).then(function(d){
         var tr=tb.insertRow();
         tr.insertCell().appendChild(h("a",{href:"#vlan",text:String(v.id),onclick:function(e){
-          e.preventDefault();$("vvid").value=v.id;vlanLoad();
+          e.preventDefault();openPane("vlan-editor");$("vchoice").value=v.id;vlanLoad();window.scrollTo(0,0);
         }}));
-        tr.insertCell().textContent=v.name||"";
-        if(!d){for(var c=0;c<4;c++)tr.insertCell().textContent="?";}
+        var name=tr.insertCell();name.textContent=v.name||t("c_unnamed");
+        if(!v.name)name.className="mut";
+        if(!d){var missing=tr.insertCell();missing.colSpan=4;missing.className="mut";missing.textContent=t("pt_failed");}
         else{
           var m=parseInt(d.members,16),mem=m&0x3ff,unt=((m>>10)&0x3ff)&mem;
           var pv=parseInt(d.pvid,16)&0x3ff;
@@ -62,35 +73,40 @@ function vlanRefresh(){
   });
 }
 function buildVlanEdit(){
-  var tb=$("vedit").tBodies[0];
-  if(tb.rows.length||!S.n)return;
-  var hd=tb.insertRow();hd.insertCell().className="mut";
-  var rM=tb.insertRow();rM.insertCell().className="rlab";rM.cells[0].textContent=t("v_member");
-  var rP=tb.insertRow();rP.insertCell().className="rlab";rP.cells[0].textContent=t("v_pvid");
+  var tb=$("vedit");
+  if(tb.firstChild||!S.n)return;
+  $("vhelp").open=!matchMedia("(max-width:1120px)").matches;
   for(var p=1;p<=S.n;p++)(function(p){
-    var hc=hd.insertCell();hc.className="vh";hc.innerHTML="<b>"+p+"</b>";
-    var label=t("c_port")+" "+p+" · ";
-    var seg=h("span",{class:"seg",id:"vm"+p,role:"group","aria-label":label+t("v_member")});
-    ["-","U","T"].forEach(function(s,ix){
-      var mode=[t("c_off"),t("v_untagged"),t("v_tagged")][ix];
-      seg.appendChild(h("button",{type:"button",text:s,"data-v":ix,title:mode,
-        "aria-label":label+mode,"aria-pressed":ix===0,onclick:function(){segSet(p,ix)}}));
+    var port=S.ports[p-1],label=t("c_port")+" "+p,head=h("b",{text:label});
+    if(port.name||port.isSFP)head.appendChild(h("small",{text:port.name||"SFP+"}));
+    var seg=h("span",{class:"seg",id:"vm"+p,role:"group","aria-label":label+" · 发出数据"});
+    ["不加入",t("v_untagged"),t("v_tagged")].forEach(function(mode,ix){
+      seg.appendChild(h("button",{type:"button",text:mode,"data-v":ix,
+        "aria-label":label+" · "+mode,"aria-pressed":ix===0,onclick:function(){
+          segSet(p,ix);vlanSummary();
+        }}));
     });
     seg.children[0].classList.add("on");
-    rM.insertCell().appendChild(seg);
-    rP.insertCell().appendChild(h("input",{type:"checkbox",id:"vp"+p,"aria-label":label+t("v_pvid")}));
+    var box=h("input",{type:"checkbox",id:"vp"+p,"aria-label":label+" · 设为默认 VLAN"});
+    tb.appendChild(h("div",{class:"vrow"},[head,seg,h("label",{},[box,h("span",{text:"设为默认"})])]));
+    segSet(p,0);
   })(p);
-  var it=$("ingress").tBodies[0];
-  var ih=it.insertRow();ih.insertCell().className="mut";
-  var ir=it.insertRow();ir.insertCell().className="rlab";ir.cells[0].textContent=t("v_accept");
-  for(var q=1;q<=S.n;q++)(function(q){
-    var hc=ih.insertCell();hc.className="vh";hc.innerHTML="<b>"+q+"</b>";
-    var sel=h("select",{class:"in",id:"ing"+q,"aria-label":t("c_port")+" "+q+" · "+t("v_accept")});
-    [["",t("v_unchanged")],["a",t("v_ing_all")],["u",t("v_untagged")],["t",t("v_tagged")]].forEach(function(o){
-      sel.appendChild(h("option",{value:o[0],text:o[1]}));
+  vlanSummary();
+  buildIngress();
+}
+function buildIngress(){
+  $("inghelp").open=$("vhelp").open;
+  S.ports.forEach(function(port){
+    var num=port.portNum,label=t("c_port")+" "+num,head=h("b",{text:label});
+    if(port.name||port.isSFP)head.appendChild(h("small",{text:port.name||"SFP+"}));
+    var group=h("div",{class:"ing-options",role:"radiogroup","aria-label":label+" 接收规则"});
+    [["","v_unchanged"],["a","v_ing_all"],["u","v_ing_u"],["t","v_ing_t"]].forEach(function(pair){
+      var input=h("input",{type:"radio",name:"ing"+num,value:pair[0],onchange:ingressSummary});
+      input.checked=!pair[0];
+      group.appendChild(h("label",{},[input,h("span",{text:t(pair[1])})]));
     });
-    ir.insertCell().appendChild(sel);
-  })(q);
+    $("ingress").appendChild(h("div",{class:"ing-row"},[head,group]));
+  });
 }
 function segVal(p){
   return Number($("vm"+p).querySelector("button.on").getAttribute("data-v"));
@@ -99,25 +115,60 @@ function segSet(p,v){
   $("vm"+p).querySelectorAll("button").forEach(function(b,i){
     b.classList.toggle("on",i===v);b.setAttribute("aria-pressed",i===v);
   });
+  var box=$("vp"+p);
+  box.disabled=box.defaultChecked||!v;
+  if(!v&&!box.defaultChecked)box.checked=false;
+  box.nextElementSibling.textContent=box.defaultChecked?"当前默认":"设为默认";
+}
+function vlanSummary(){
+  var count=0;
+  for(var p=1;p<=S.n;p++)if($("vm"+p)&&segVal(p))count++;
+  $("vcount").textContent="已加入 "+count+" / "+S.n;
+  var selected=!!$("vchoice").value;
+  $("vload").hidden=!selected;
+  $("vmgmt").hidden=!selected;
+  $("vvid").readOnly=selected;
+  $("vapply").disabled=!vlanListReady||!count||$("vedit").inert;
+}
+function resetVlan(){
+  vlanRequest++;
+  $("vvid").value=$("vname").value="";
+  $("vedit").inert=$("vname").disabled=$("vmgmt").disabled=false;
+  for(var p=1;p<=S.n;p++){
+    var box=$("vp"+p);
+    box.defaultChecked=box.checked=false;
+    segSet(p,0);
+  }
+  vlanSummary();
 }
 function vlanLoad(){
-  var vid=parseInt($("vvid").value,10);
-  if(!vid||vid<1||vid>4094){toast(t("v_vid_err"),"err");return;}
+  resetVlan();
+  var vid=Number($("vchoice").value),request=vlanRequest;
+  if(!vid)return;
+  $("vvid").value=vid;
+  $("vedit").inert=$("vname").disabled=$("vmgmt").disabled=true;
+  vlanSummary();
   getJSON("/vlan.json?vid="+vid).then(function(d){
+    if(request!==vlanRequest)return;
+    if(!Number.isFinite(parseInt(d.members,16))||!Number.isFinite(parseInt(d.pvid,16)))throw new Error("VLAN");
     $("vname").value=d.name||"";
     var m=parseInt(d.members,16),mem=m&0x3ff,unt=((m>>10)&0x3ff)&mem;
     var pv=parseInt(d.pvid,16)&0x3ff;
     for(var p=1;p<=S.n;p++){
       var bit=S.physToLog[p-1];
+      $("vp"+p).defaultChecked=$("vp"+p).checked=!!((pv>>bit)&1);
       segSet(p,(mem>>bit)&1?(((unt>>bit)&1)?1:2):0);
-      $("vp"+p).checked=!!((pv>>bit)&1);
     }
-    toast(t("v_loaded",{n:vid}),"ok");
-  }).catch(function(){toast(t("v_notfound",{n:vid}),"err")});
+    $("vedit").inert=$("vname").disabled=$("vmgmt").disabled=false;
+    vlanSummary();
+  }).catch(function(){if(request===vlanRequest)toast("读取失败，请重新读取 VLAN "+vid,"err")});
 }
 function vlanApply(){
-  var vid=parseInt($("vvid").value,10);
-  if(!vid||vid<1||vid>4094){toast(t("v_vid_err"),"err");return;}
+  var vid=Number($("vvid").value);
+  if(!Number.isInteger(vid)||vid<1||vid>4094){toast(t("v_vid_err"),"err");return;}
+  if(!$("vchoice").value&&Array.from($("vchoice").options).some(function(o){return Number(o.value)===vid})){
+    toast("该 VLAN 已存在，请从列表中选择后编辑","err");return;
+  }
   var name=$("vname").value.trim();
   if(name==="mgmt"||(name&&!/^[a-zA-Z]\w*$/.test(name))){toast(t("v_name_err"),"err");return;}
   var cmd="vlan "+vid+(name?" "+name:""),members=0;
@@ -128,17 +179,52 @@ function vlanApply(){
   }
   if(!members){toast(t("v_nomember"),"err");return;}
   var cmds=[cmd];
-  for(var q=1;q<=S.n;q++)if($("vp"+q).checked)cmds.push("pvid "+q+" "+vid);
-  postCmds(cmds).then(vlanRefresh).catch(function(){});
+  // Existing defaults are informational. Only send newly requested PVID assignments.
+  for(var q=1;q<=S.n;q++){
+    var box=$("vp"+q);
+    if(box.checked&&!box.defaultChecked)cmds.push("pvid "+q+" "+vid);
+  }
+  var request=vlanRequest;
+  var form=$("vlan-editor").closest(".card");
+  form.inert=true;
+  postCmds(cmds).then(vlanRefresh).then(function(){
+    if(request===vlanRequest&&Number($("vvid").value)===vid){
+      $("vchoice").value=vid;
+      if($("vchoice").value)vlanLoad();
+    }
+  }).catch(function(){}).finally(function(){form.inert=false});
+}
+function ingressChanges(){
+  var ports=[],cmd="ingress";
+  for(var p=1;p<=S.n;p++){
+    var selected=$("ingress").querySelector('input[name="ing'+p+'"]:checked');
+    if(selected&&selected.value){
+      ports.push(p);
+      cmd+=" "+p+selected.value;
+    }
+  }
+  return {ports:ports,cmd:cmd};
+}
+function ingressSummary(){
+  var ports=ingressChanges().ports,summary=$("ing-summary");
+  summary.textContent=ports.length?"":"尚未选择端口";
+  if(ports.length){
+    summary.appendChild(h("strong",{text:"待修改 "+ports.length+" 个端口"}));
+    summary.appendChild(h("span",{text:"端口 "+rangeStr(ports)}));
+  }
+  $("ingapply").disabled=$("ingreset").disabled=!ports.length;
+}
+function ingressReset(){
+  $("ingress").querySelectorAll('input[value=""]').forEach(function(el){el.checked=true});
+  ingressSummary();
 }
 function ingressApply(){
-  var cmd="ingress",any=false;
-  for(var p=1;p<=S.n;p++){
-    var v=$("ing"+p).value;
-    if(v){cmd+=" "+p+v;any=true;}
-  }
-  if(!any){toast(t("v_ing_none"),"err");return;}
-  postCmd(cmd).catch(function(){});
+  var changes=ingressChanges();
+  if(!changes.ports.length)return;
+  $("ingress").inert=$("ingapply").disabled=$("ingreset").disabled=true;
+  return postCmd(changes.cmd).then(ingressReset).catch(ingressSummary).finally(function(){
+    $("ingress").inert=false;
+  });
 }
 function vlanMgmt(){
   var vid=parseInt($("vvid").value,10);
@@ -147,9 +233,11 @@ function vlanMgmt(){
     function(){postCmd("vlan "+vid+" mgmt").then(vlanRefresh).catch(function(){})});
 }
 tabHooks.vlan={
-  enter:function(){needPorts(function(){buildVlanEdit();vlanRefresh().catch(function(){})})},
+  enter:function(){needPorts(function(){buildVlanEdit();vlanRefresh().catch(function(){toast("无法读取 VLAN 列表，请重新进入页面","err")})})},
 };
+$("vchoice").addEventListener("change",vlanLoad);
 $("vload").addEventListener("click",vlanLoad);
 $("vapply").addEventListener("click",vlanApply);
+$("ingreset").addEventListener("click",ingressReset);
 $("ingapply").addEventListener("click",ingressApply);
 $("vmgmt").addEventListener("click",vlanMgmt);

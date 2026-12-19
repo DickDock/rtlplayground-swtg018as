@@ -178,7 +178,7 @@ function stpBuild(ports){
     var sw=h("label",{class:"switch"},[h("input",{type:"checkbox",id:"sten"+p,onchange:stpTouch}),h("i")]);
     tr.insertCell().appendChild(sw);
     tr.insertCell().appendChild(stpSel("sted"+p,[["auto",t("c_auto")],["on",t("c_on")],["off",t("c_offc")]]));
-    tr.insertCell().appendChild(h("input",{class:"in",id:"stco"+p,type:"number",min:"0",max:"200000000",style:"width:9em",onchange:stpTouch}));
+    tr.insertCell().appendChild(h("input",{class:"in",id:"stco"+p,placeholder:"输入开销",type:"number",min:"0",max:"200000000",style:"width:9em",onchange:stpTouch}));
     var pr=[];
     for(var v=0;v<=240;v+=16)pr.push([String(v),String(v)]);
     tr.insertCell().appendChild(stpSel("stpr"+p,pr));
