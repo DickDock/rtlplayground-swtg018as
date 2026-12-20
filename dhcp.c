@@ -272,8 +272,8 @@ void parse_opts(void)
 		uint8_t code = DHCP_OPT[dhcp_state.opt_ptr];
 		if (code == DHCP_END) break;
 		if (!code) { dhcp_state.opt_ptr++; continue; }
-		if (dhcp_state.opt_ptr + 2 > uip_len - sizeof(struct dhcp_pkt) ||
-		    dhcp_state.opt_ptr + 2 + DHCP_OPT[dhcp_state.opt_ptr+1] > uip_len - sizeof(struct dhcp_pkt))
+		if (dhcp_state.opt_ptr + 2u > uip_len - sizeof(struct dhcp_pkt) ||
+		    dhcp_state.opt_ptr + 2u + DHCP_OPT[dhcp_state.opt_ptr+1] > uip_len - sizeof(struct dhcp_pkt))
 			break;
 		switch(DHCP_OPT[dhcp_state.opt_ptr]) {
 		case DHCP_SUBNET_MASK:

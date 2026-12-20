@@ -160,6 +160,7 @@ bool ops_mask(__xdata const uint8_t *bits) __banked
 	display_leds();
 	return true;
 #else
+	(void)bits;
 	return false;
 #endif
 }
@@ -180,6 +181,7 @@ bool ops_led(uint8_t mode) __banked
 	display_leds();
 	return true;
 #else
+	(void)mode;
 	return false;
 #endif
 }
