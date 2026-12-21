@@ -55,7 +55,7 @@ fires — so it drops straight into CI.
 | `lacp/` | `rtl837x_lacp.c` | state machines against a simulated 802.3ad partner: convergence, mis-cabling, expiry, re-election, two groups, LACPDU containment entries |
 | `port_hash/` | `port_lag_members_set()` | a LAG seeds its own hash register |
 | `test_i2c` | `rtl837x_pins.c` | normal/NACK reads, preflight and completion busy deadlines, frozen ticks, retry without overwriting a busy transaction, recovery |
-| `test_machine_leds` | actual `machine.c` + `rtl837x_leds.c` over `hw_mock` | hardware-confirmed green/yellow speed masks both gated by LINK, real `leds_setup()` packing (`0x00740041`), port-set/MUX/IO-EN/RLDP/SFP/system values unchanged; not the ASIC's physical LED behavior |
+| `test_machine_leds` | actual `machine.c` + `rtl837x_leds.c` over `hw_mock` | hardware-confirmed green/yellow speed masks both gated by LINK+ACT, real `leds_setup()` packing (`0x01740141`), port-set/MUX/IO-EN/RLDP/SFP/system values unchanged; not the ASIC's physical LED behavior |
 | `sfp/` | `sfp.c`, `page_impl.c`, CLI extracted from `cmd_parser.c` | single/dual-slot admin off/on, hot removal, pending/retry/ready state, unsupported rates, speed retention, command order and JSON |
 | `test_web_pollers.cjs` | actual definitions extracted from `html/app.js` | single-chain polling across stop/start, delayed LAG entry, all modal cleanup paths, hidden/idle suppression and unavailable DDM values |
 

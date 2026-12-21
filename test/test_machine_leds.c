@@ -37,8 +37,9 @@ int main(void)
 	CHECK((yellow & speeds) == (LEDS_1G | LEDS_100M | LEDS_10M), "LEDID1 实机黄灯仅选择 10M/100M/1G");
 	CHECK((yellow & green & speeds) == 0, "两通道的速率选择互斥");
 	CHECK((yellow & LEDS_LINK) && (green & LEDS_LINK), "两颗速率灯都必须启用 LINK 亮灯触发");
-	CHECK((yellow & ~(speeds | LEDS_LINK)) == 0 && (green & ~(speeds | LEDS_LINK)) == 0, "不混入 ACT/FLASH/RX/TX 等额外触发");
-	CHECK(green == 0x41 && yellow == 0x74, "实机确认的组合：绿灯 2G5|LINK，黄灯低速|LINK");
+	CHECK((yellow & LEDS_ACT) && (green & LEDS_ACT), "两颗速率灯都必须启用 ACT 活动闪烁触发");
+	CHECK((yellow & ~(speeds | LEDS_LINK | LEDS_ACT)) == 0 && (green & ~(speeds | LEDS_LINK | LEDS_ACT)) == 0, "不混入 FLASH/RX/TX 等额外触发");
+	CHECK(green == 0x141 && yellow == 0x174, "实机确认的组合：绿灯 2G5|LINK|ACT，黄灯低速|LINK|ACT");
 	for (unsigned port = 0; port < 8; port++)
 		CHECK(machine.port_led_set[port] == 0, "八个 RJ45 均使用同一速率灯组");
 	CHECK(machine.port_led_set[8] == 1, "SFP 保留独立灯组");
@@ -54,7 +55,7 @@ int main(void)
 	hw_reg_set(RTL837X_REG_LED_RLDP_1, 0xaabbccff);
 	hw_reg_set(RTL837X_REG_LED1_0_SET0, 0xffffffff);
 	leds_setup();
-	CHECK(hw_reg_get(RTL837X_REG_LED1_0_SET0) == 0x00740041, "真实驱动把实机确认的 LEDID0/1 打包成 SET0=00740041");
+	CHECK(hw_reg_get(RTL837X_REG_LED1_0_SET0) == 0x01740141, "真实驱动把实机确认的 LEDID0/1 打包成 SET0=01740141");
 	CHECK(hw_reg_get(RTL837X_REG_LED3_2_SET0) == 0, "真实驱动关闭 SET0 的另外两路");
 	CHECK(hw_reg_get(RTL837X_REG_LED1_0_SET1) == 0x00000175, "SFP SET1 低 16 位不变");
 	CHECK(hw_reg_get(RTL837X_REG_LED3_0_SET1) == 0x00010000, "SFP 10G 扩展位不变");

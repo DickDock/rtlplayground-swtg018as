@@ -32,7 +32,7 @@ make clean
 | `lacp/` | `rtl837x_lacp.c` | 针对模拟的 802.3ad 对端运行状态机:收敛、接线错误、超时、重新选举、双聚合组、LACPDU 捕获表项 |
 | `port_hash/` | `port_lag_members_set()` | LAG 会设置自己哈希寄存器的种子 |
 | `test_i2c` | `rtl837x_pins.c` | 正常/NACK 读取、启动前与完成阶段 busy 截止时间、tick 停止、重试不覆盖 busy 事务及恢复 |
-| `test_machine_leds` | 实际 `machine.c` + `rtl837x_leds.c` 配合 `hw_mock` | 实机确认的绿/黄速率掩码均带 LINK，真实 `leds_setup()` 打包 `0x00740041`，组选/MUX/输出使能/RLDP/SFP/系统灯不变；不模拟 ASIC 的物理亮灯行为 |
+| `test_machine_leds` | 实际 `machine.c` + `rtl837x_leds.c` 配合 `hw_mock` | 实机确认的绿/黄速率掩码均带 LINK+ACT，真实 `leds_setup()` 打包 `0x01740141`，组选/MUX/输出使能/RLDP/SFP/系统灯不变；不模拟 ASIC 的物理亮灯行为 |
 | `sfp/` | `sfp.c`、`page_impl.c`，从 `cmd_parser.c` 抽取 CLI | 单/双槽管理启停、热拔除、等待/重试/就绪状态、不支持速率、速率保留、命令顺序与 JSON |
 | `test_web_pollers.cjs` | 从 `html/app.js` 抽取的实际定义 | stop/start 后保持单轮询链、LAG 延迟进入、全部弹窗清理路径、隐藏/闲置抑制与不可用 DDM 值 |
 
